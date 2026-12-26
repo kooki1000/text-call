@@ -30,7 +30,7 @@ bun run start
 
 `bun run cert` also prints how to trust the certificate on a test phone. `bun run start` prints the address to open.
 
-To work on the code, run `bun run dev` and open http://localhost:5173. Check it with `bun test` and `bun run typecheck`.
+To work on the code, run `bun run dev` and open http://localhost:5173. Before committing, `bun run check` runs the format check, the linter, the type check and the tests. `bun run fmt` formats the code with [Oxfmt](https://oxc.rs), and `bun run lint:fix` fixes what [Oxlint](https://oxc.rs) can.
 
 ## Limitations
 
