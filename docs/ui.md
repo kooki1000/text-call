@@ -124,6 +124,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 - The headline is a funny line picked from that call's numbers.
 - Call length, longest pause and typed together are shared. Letters typed and taken back have a column for each person.
 - Rows are 52px with 1px dividers, and numbers use tabular figures.
+- On screens shorter than 750px the gaps tighten so the whole receipt shows. The buttons stay at the bottom, and on very short screens the rows scroll above them, fading out at the edge.
 - Deleted text is never shown.
 - **Share receipt** is the main button. **Done** goes to Home.
 - The shared image is the receipt on white, with the app's name at the bottom. Where the share sheet isn't available, it opens in a dialog to press and hold.
