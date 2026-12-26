@@ -99,6 +99,11 @@ export function ReceiptScreen({ receipt, onDone }: { receipt: Receipt; onDone: (
   );
 }
 
+// Below this height the mockup's spacing would push rows out of sight.
+const short = "@media (max-height: 750px)";
+// Too low even then, so the rows scroll and fade out to show there are more.
+const tiny = "@media (max-height: 660px)";
+
 const styles = stylex.create({
   // Scrolls on a short screen, so the buttons under it stay in reach.
   paper: {
@@ -108,20 +113,22 @@ const styles = stylex.create({
     flexShrink: 1,
     minHeight: 0,
     overflowY: "auto",
-    gap: 24,
+    gap: { default: 24, [short]: 12 },
     paddingInline: 20,
     paddingTop: "calc(env(safe-area-inset-top, 0px) + 20px)",
+    paddingBottom: { default: 0, [tiny]: 32 },
+    maskImage: { default: "none", [tiny]: "linear-gradient(black calc(100% - 32px), transparent)" },
   },
   // The margins add to the gap between blocks, to space them as in the mockup.
   title: {
-    marginBottom: 12,
+    marginBottom: { default: 12, [short]: 0 },
     fontWeight: 600,
   },
   headline: {
     display: "flex",
     flexDirection: "column",
-    gap: 16,
-    marginBottom: 8,
+    gap: { default: 16, [short]: 8 },
+    marginBottom: { default: 8, [short]: 0 },
     overflowWrap: "anywhere",
   },
   list: {
@@ -179,8 +186,12 @@ const styles = stylex.create({
     flexDirection: "column",
     flexShrink: 0,
     gap: 4,
-    padding: 20,
-    paddingBottom: "max(env(safe-area-inset-bottom, 0px), 20px)",
+    paddingInline: 20,
+    paddingTop: { default: 20, [short]: 12 },
+    paddingBottom: {
+      default: "max(env(safe-area-inset-bottom, 0px), 20px)",
+      [short]: "max(env(safe-area-inset-bottom, 0px), 12px)",
+    },
   },
   done: {
     color: colorVars["--color-text-accent"],
