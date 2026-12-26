@@ -1,0 +1,46 @@
+import { expect, test } from "bun:test";
+import { addChange, closingLine, emptyTally, formatDuration, isTally, type Receipt } from "./receipt";
+
+test("counts letters typed and taken back", () => {
+  let tally = addChange(emptyTally, "", "hell");
+  tally = addChange(tally, "hell", "hello 👋");
+  tally = addChange(tally, "hello 👋", "hel");
+  expect(tally).toEqual({ typed: 7, takenBack: 4 });
+  // Autocorrect that keeps the length changes nothing.
+  expect(addChange(tally, "teh", "the")).toBe(tally);
+});
+
+test("rejects totals that aren't counts", () => {
+  expect(isTally({ typed: 1, takenBack: 0 })).toBe(true);
+  expect(isTally({ typed: -1, takenBack: 0 })).toBe(false);
+  expect(isTally({ typed: 1.5, takenBack: 0 })).toBe(false);
+  expect(isTally(null)).toBe(false);
+});
+
+test("formats a duration as minutes and seconds", () => {
+  expect(formatDuration(768_900)).toBe("12:48");
+  expect(formatDuration(5000)).toBe("0:05");
+});
+
+const call = (changes: Partial<Receipt> = {}, koki = [100, 5], sam = [90, 3]): Receipt => ({
+  answeredOn: 0,
+  length: 600_000,
+  longestPause: 4000,
+  together: 0,
+  people: [
+    { name: "Koki", typed: koki[0]!, takenBack: koki[1]! },
+    { name: "Sam", typed: sam[0]!, takenBack: sam[1]! },
+  ],
+  ...changes,
+});
+
+test("picks the headline from the numbers", () => {
+  expect(closingLine(call({}, [1204, 312], [873, 96]))).toBe("Koki took back one letter in four");
+  expect(closingLine(call({}, [0, 0], [0, 0]))).toBe("A whole call without a single letter");
+  expect(closingLine(call({}, [30, 1], [200, 2]))).toBe("Sam did most of the talking");
+  expect(closingLine(call({ together: 9 }))).toBe("You talked over each other 9 times");
+  expect(closingLine(call({ longestPause: 41_000 }))).toBe("One silence went on for 0:41");
+  expect(closingLine(call({}, [100, 0], [90, 0]))).toBe("Not one letter taken back. Suspicious.");
+  expect(closingLine(call({ length: 9000 }, [10, 1], [8, 0]))).toBe("Short and to the point");
+  expect(closingLine(call())).toBe("190 letters, and not one of them kept");
+});

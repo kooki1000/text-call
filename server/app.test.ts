@@ -27,6 +27,7 @@ const next = <E extends keyof ServerToClient>(phone: Phone, event: E) =>
   new Promise<Parameters<ServerToClient[E]>[0]>((resolve) => phone.once(event, resolve as never));
 
 const hi: LineState = { n: 0, previous: "", current: "hi" };
+const tally = { typed: 2, takenBack: 0 };
 const friendKey = "f".repeat(32);
 
 test("a call rings, is answered, passes lines both ways and ends", async () => {
@@ -48,26 +49,33 @@ test("a call rings, is answered, passes lines both ways and ends", async () => {
   let overheard = false;
   third.once("line", () => (overheard = true));
   const toCaller = next(caller, "line");
-  third.emit("line", hi);
-  friend.emit("line", { ...hi, current: "x".repeat(500) });
-  friend.emit("line", { ...hi, extra: "dropped" } as LineState);
+  third.emit("line", hi, tally);
+  friend.emit("line", { ...hi, current: "x".repeat(500) }, tally);
+  friend.emit("line", { ...hi, extra: "dropped" } as LineState, tally);
   expect(await toCaller).toEqual(hi);
   const toFriend = next(friend, "line");
-  caller.emit("line", { ...hi, current: "hello" });
+  caller.emit("line", { ...hi, current: "hello" }, { typed: 5, takenBack: 1 });
   expect((await toFriend).current).toBe("hello");
   expect(overheard).toBe(false);
 
   // A phone that drops and comes back gets both lines again.
   const back = await connect();
   const restored = (await back.emitWithAck("rejoin", id, key))!;
-  expect(restored.lines.mine.current).toBe("hello");
-  expect(restored.lines.theirs.current).toBe("hi");
+  expect(restored).toMatchObject({
+    lines: { mine: { current: "hello" }, theirs: { current: "hi" }, tally: { typed: 5, takenBack: 1 } },
+  });
 
   const over = next(back, "call");
-  friend.emit("hangUp", id, friendKey);
-  expect((await over).phase).toBe("ended");
+  const receipt = await friend.emitWithAck("hangUp", id, friendKey);
+  expect(receipt!.people).toEqual([
+    { name: "Koki", typed: 5, takenBack: 1 },
+    { name: "Sam", typed: 2, takenBack: 0 },
+  ]);
+  expect(await over).toMatchObject({ phase: "ended", receipt });
   expect(await third.emitWithAck("open", id)).toEqual({ kind: "ended" });
-  expect(await back.emitWithAck("rejoin", id, key)).toBeNull();
+  expect(await back.emitWithAck("rejoin", id, key)).toEqual({ receipt: receipt! });
+  // Hanging up second still gets the receipt.
+  expect(await back.emitWithAck("hangUp", id, key)).toEqual(receipt);
 });
 
 test("the other phone hears about a rename, a decline and a lost connection", async () => {
@@ -102,7 +110,7 @@ test("what a phone queued while offline still counts before it has its seat back
   expect((await renamed).theirName).toBe("Kooki");
 
   const over = next(friend, "call");
-  back.emit("hangUp", id, "not the key");
-  back.emit("hangUp", id, key);
+  back.emit("hangUp", id, "not the key", () => {});
+  back.emit("hangUp", id, key, () => {});
   expect((await over).phase).toBe("ended");
 });

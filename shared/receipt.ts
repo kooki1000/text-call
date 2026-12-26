@@ -1,0 +1,80 @@
+/** How each number on a call receipt is counted, and the line picked from them. */
+
+import { clampLine, lineLength } from "./protocol";
+
+/** One person's running letter totals. */
+export interface Tally {
+  typed: number;
+  takenBack: number;
+}
+
+export const emptyTally: Tally = { typed: 0, takenBack: 0 };
+
+/** A pause in one person's typing shorter than this is still typing. */
+export const TYPING_MS = 1000;
+
+export interface Person extends Tally {
+  name: string;
+}
+
+export interface Receipt {
+  /** When the call was answered, in milliseconds since 1970. */
+  answeredOn: number;
+  /** Both in milliseconds. */
+  length: number;
+  longestPause: number;
+  /** How many times both were typing at once. */
+  together: number;
+  /** The caller first, so both phones show the same receipt. */
+  people: [Person, Person];
+}
+
+/**
+ * Adds one change of a line to the totals. Letters taken back are counted by the
+ * line getting shorter, since phone keyboards don't reliably report Backspace.
+ */
+export function addChange(tally: Tally, before: string, after: string): Tally {
+  const grew = lineLength(clampLine(after)) - lineLength(clampLine(before));
+  if (grew > 0) return { ...tally, typed: tally.typed + grew };
+  if (grew < 0) return { ...tally, takenBack: tally.takenBack - grew };
+  return tally;
+}
+
+const isCount = (value: unknown) => Number.isSafeInteger(value) && (value as number) >= 0;
+
+export function isTally(value: unknown): value is Tally {
+  if (typeof value !== "object" || value === null) return false;
+  const { typed, takenBack } = value as Record<string, unknown>;
+  return isCount(typed) && isCount(takenBack);
+}
+
+/** Minutes and seconds, such as 12:48. */
+export function formatDuration(ms: number) {
+  const seconds = Math.floor(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+const inWords = ["two", "three", "four", "five"];
+
+/** How much of what someone typed they took back. Too little typing to say is zero. */
+const share = (person: Person) => (person.typed >= 20 ? person.takenBack / person.typed : 0);
+
+/** The headline: the most remarkable thing about the call. */
+export function closingLine({ length, longestPause, together, people }: Receipt): string {
+  const typed = people[0].typed + people[1].typed;
+  if (typed === 0) return "A whole call without a single letter";
+
+  const unsure = share(people[0]) >= share(people[1]) ? people[0] : people[1];
+  if (share(unsure) >= 0.2) {
+    const oneIn = Math.max(2, Math.round(unsure.typed / unsure.takenBack));
+    return `${unsure.name} took back one letter in ${inWords[oneIn - 2] ?? oneIn}`;
+  }
+
+  const [louder, quieter] = people[0].typed >= people[1].typed ? people : [people[1], people[0]];
+  if (typed >= 40 && louder.typed >= quieter.typed * 3) return `${louder.name} did most of the talking`;
+  if (together >= 5) return `You talked over each other ${together} times`;
+  if (longestPause >= 30_000) return `One silence went on for ${formatDuration(longestPause)}`;
+  if (typed >= 40 && people[0].takenBack + people[1].takenBack === 0) return "Not one letter taken back. Suspicious.";
+  if (length < 30_000) return "Short and to the point";
+  return `${typed.toLocaleString("en")} letters, and not one of them kept`;
+}

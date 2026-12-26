@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SEND_INTERVAL_MS, clampLine, emptyLine, type LineState } from "../../../shared/protocol";
+import { addChange, emptyTally, type Tally } from "../../../shared/receipt";
 import { createThrottle } from "../lib/throttle";
 import { enterLine, typeLine } from "./line";
 
@@ -16,21 +17,34 @@ function useTypingFlag() {
   return [typing, touch] as const;
 }
 
-/** Your line, sent to the other phone as it changes. `send` must not change between renders. */
-export function useMyLine(send: (line: LineState) => void) {
+/**
+ * Your line, sent to the other phone as it changes, along with your letter totals
+ * for the receipt. `send` must not change between renders.
+ */
+export function useMyLine(send: (line: LineState, tally: Tally) => void) {
   const [line, setLine] = useState(emptyLine);
   const latest = useRef(emptyLine);
+  const tally = useRef(emptyTally);
   const [typing, touch] = useTypingFlag();
-  const [throttle] = useState(() => createThrottle(send, SEND_INTERVAL_MS));
+  const [throttle] = useState(() => createThrottle((update: [LineState, Tally]) => send(...update), SEND_INTERVAL_MS));
+
+  const push = useCallback(
+    (next: LineState) => throttle.push([{ ...next, current: clampLine(next.current) }, tally.current]),
+    [throttle],
+  );
 
   const change = useCallback(
     (next: LineState) => {
+      const before = latest.current;
+      // A new line keeps the finished one as `previous`, so that's what the old one became.
+      const became = next.n === before.n ? next.current : next.previous;
+      tally.current = addChange(tally.current, before.current, became);
       latest.current = next;
       setLine(next);
       touch();
-      throttle.push({ ...next, current: clampLine(next.current) });
+      push(next);
     },
-    [throttle, touch],
+    [push, touch],
   );
 
   // Send the last change before the phone suspends the page.
@@ -51,15 +65,17 @@ export function useMyLine(send: (line: LineState) => void) {
      * and one that has typed since keeps its own and sends it again.
      */
     restore: useCallback(
-      (saved: LineState) => {
+      (saved: LineState, counted: Tally) => {
+        tally.current = {
+          typed: Math.max(tally.current.typed, counted.typed),
+          takenBack: Math.max(tally.current.takenBack, counted.takenBack),
+        };
         if (latest.current === emptyLine) {
           latest.current = saved;
           setLine(saved);
-        } else {
-          throttle.push({ ...latest.current, current: clampLine(latest.current.current) });
-        }
+        } else push(latest.current);
       },
-      [throttle],
+      [push],
     ),
   };
 }

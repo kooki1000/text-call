@@ -81,10 +81,14 @@ The project also has commands to develop, build, start and test.
 
 Shown to both people after hang-up: call length, longest pause, time typed together, letters typed and letters taken back, plus a closing line picked from those numbers. It never shows deleted text.
 
-- The server times the call, pauses and overlaps on its own clock.
+- The server times the call, pauses and overlaps on its own clock. Time a phone is away isn't counted as a pause, and a call that ends because a phone never came back stops at the moment it dropped.
+- "Typed together" counts the times both people were typing at once: one typed in the middle of the other's typing. A quick reply doesn't count.
+- Hanging up leaves the call screen at once. The phone sends the hang-up again after each reconnect until the server answers, so a dead connection can't lose it or the receipt.
+- It arrives with the end of the call. A phone that missed the end can fetch it for 10 minutes. After that the server forgets it, and only the tab that shows it has it, until Done.
+- A call that never had both phones in it has no receipt.
 - Each phone counts its own letters and sends running totals with every update. The server holds them and returns them on rejoin, so a reload doesn't start from zero.
 - Letters taken back are counted by the line getting shorter, since phone keyboards don't reliably report Backspace. Starting a new line doesn't count.
-- It can be saved as an image through the share sheet or a long press.
+- It can be saved as an image through the share sheet or a long press. The share sheet needs HTTPS, so over plain HTTP the image is shown to press and hold.
 
 ## Phone limits
 
@@ -107,5 +111,5 @@ Shown to both people after hang-up: call length, longest pause, time typed toget
 
 ## Still open
 
-- Which receipt numbers stay.
+- Which receipt numbers stay. The app shows all of the ones above for now.
 - Ringing a closed app (suggested: no). It would mean saving a friend's notification address.

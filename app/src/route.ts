@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { socket } from "./socket";
-import { loadSeat } from "./storage";
+import { leaveCall } from "./call/leaving";
 
 /** The call a path points to, if it's a call link. */
 export const callId = (path: string) => /^\/c\/([a-z0-9]{1,32})\/?$/.exec(path)?.[1];
@@ -13,8 +12,7 @@ export function useRoute() {
     // Leaving a call with the browser's Back button hangs up.
     const onPop = () => {
       const left = callId(shown.current);
-      const key = left && loadSeat(left);
-      if (left && key) socket.emit("hangUp", left, key);
+      if (left) leaveCall(left);
       shown.current = location.pathname;
       setPath(location.pathname);
     };

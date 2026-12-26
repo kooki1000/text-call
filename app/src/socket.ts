@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { io, type Socket } from "socket.io-client";
 import type { ClientToServer, LineState, ServerToClient } from "../../shared/protocol";
+import type { Tally } from "../../shared/receipt";
 
 // Retries stay quick, because a call only waits so long for a dropped phone.
 export const socket: Socket<ServerToClient, ClientToServer> = io({ reconnectionDelayMax: 2000 });
@@ -18,6 +19,6 @@ function subscribe(onChange: () => void) {
 export const useConnected = () => useSyncExternalStore(subscribe, () => socket.connected);
 
 /** A line typed while disconnected is skipped: the latest is sent again on reconnect. */
-export function sendLine(line: LineState) {
-  if (socket.connected) socket.emit("line", line);
+export function sendLine(line: LineState, tally: Tally) {
+  if (socket.connected) socket.emit("line", line, tally);
 }
