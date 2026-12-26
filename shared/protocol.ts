@@ -70,22 +70,38 @@ export interface SeatView {
 /** What someone without a seat finds at a call's link. */
 export type LinkState = { kind: "ringing"; callerName: string } | { kind: Outcome | "full" | "unknown" };
 
-export interface Seat {
-  key: string;
-  view: SeatView;
+/**
+ * What opens one seat in a call: 32 hex digits. The friend's phone makes its own
+ * before answering, so it can take the seat back even if the reply is lost.
+ */
+export const isSeatKey = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{32}$/.test(value);
+
+/** Both people's lines as the server last had them. */
+export interface Lines {
+  mine: LineState;
+  theirs: LineState;
 }
 
+/**
+ * A phone that was offline sends what it queued before it has its seat back, so
+ * anything that must not be lost names the call and the key.
+ */
 export interface ClientToServer {
   /** Starts a call. The reply is null without a name. */
   create: (name: string, reply: (call: { id: string; key: string } | null) => void) => void;
   /** Looks at a link, and keeps hearing about changes to it. */
   open: (id: string, reply: (state: LinkState) => void) => void;
-  answer: (id: string, name: string, reply: (seat: Seat | null) => void) => void;
+  /** The reply is null if the call can't be answered. */
+  answer: (id: string, name: string, key: string, reply: (view: SeatView | null) => void) => void;
   decline: (id: string) => void;
   /** Takes back your own seat after a reload or a dropped connection. */
-  rejoin: (id: string, key: string, reply: (seat: (Seat & { role: Role; link: string }) | null) => void) => void;
-  hangUp: () => void;
-  name: (name: string) => void;
+  rejoin: (
+    id: string,
+    key: string,
+    reply: (seat: { role: Role; view: SeatView; link: string; lines: Lines } | null) => void,
+  ) => void;
+  hangUp: (id: string, key: string) => void;
+  name: (id: string, key: string, name: string) => void;
   line: (line: LineState) => void;
 }
 

@@ -9,7 +9,7 @@ import { Waiting } from "./Waiting";
 
 /** Whatever a call link shows this phone right now. */
 export function CallPage({ id, navigate }: { id: string; navigate: (path: string) => void }) {
-  const { state, answer, decline, hangUp } = useCall(id);
+  const { state, answer, decline, hangUp, rename } = useCall(id);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const home = () => navigate("/");
 
@@ -43,6 +43,13 @@ export function CallPage({ id, navigate }: { id: string; navigate: (path: string
     );
   }
   return (
-    <LiveCall view={state.view} startedAt={state.startedAt} joins={state.joins} inputRef={textarea} onHangUp={hangUp} />
+    <LiveCall
+      view={state.view}
+      startedAt={state.startedAt}
+      lines={state.lines}
+      inputRef={textarea}
+      onHangUp={hangUp}
+      onRename={rename}
+    />
   );
 }
