@@ -1,0 +1,147 @@
+# UI spec
+
+The design for the client app (working name Ringtype), drawn for a 390 × 844 phone. The screenshots come from the mockup. There is a light theme (Cobalt) and a dark one (Midnight). Only the colors differ.
+
+The caller goes through Home, Waiting, Live call and Receipt. The friend opens the link on Incoming call, then joins the Live call and gets the same Receipt.
+
+## Colors
+
+| Use | Light | Dark |
+| --- | --- | --- |
+| Background | `#FFFFFF` | `#0E1116` |
+| Text | `#101319` | `#F2F4F7` |
+| Secondary text | `#5C6370` | `#9AA4B2` |
+| Field fill | `#F1F2F5` | `#1A2029` |
+| Placeholder avatar and pulse | `#E3E5E9` | `#29313C` |
+| Dividers | `#E3E5E9` | `#29313C` |
+| Text links (Copy, Done) | `#174FB5` | `#A9C6FF` |
+| Cancel call text | `#C22D31` | `#FF7A7D` |
+| Friend's avatar, fill / letter | `#5C6370` / `#FFFFFF` | `#343D4A` / `#F2F4F7` |
+| Focus outline | `#1B5FD9` | `#A9C6FF` |
+
+Both themes share:
+
+- Brand blue `#1B5FD9` for primary buttons, the Home header, your half of the call and the caller's avatar
+- Red `#D13438` for Decline and End call
+- Green `#188A4B` for Answer
+- White text and icons on all three
+
+## Type
+
+Inter in weights 400, 500 and 600, falling back to the system font.
+
+| Size | Weight | Used for |
+| --- | --- | --- |
+| 40px, line height 1.1 | 600 | Home and Receipt headlines |
+| 28px | 600 | Screen title, caller's name |
+| 28px, line height 1.25 | 400 | Current line in a call (22px past 72 characters) |
+| 17px, line height 1.35 | 400, 500, 600 | Body text, buttons, names |
+| 13px | 400 | Call timer, characters left, column names, labels under call buttons |
+
+## Layout
+
+- Side margin: 20px on every screen. Decline and Answer sit 48px in.
+- Buttons and fields: 52px tall, 14px corner radius, 12px apart.
+- Round buttons: 72px for Decline and Answer, 44px for End call.
+- Tap targets are at least 44px.
+- No floating cards. Color blocks run to the screen edges with square corners.
+- Primary actions sit at the bottom.
+
+## Screens
+
+### Home
+
+| Light | Dark |
+| --- | --- |
+| <img src="screenshots/home-light.png" width="260" alt="Home, light"> | <img src="screenshots/home-dark.png" width="260" alt="Home, dark"> |
+
+- The blue block fills the screen down to the form. It holds the app name, the headline with a blinking caret, and one line saying what the app does.
+- "Your name" is one field, with the label on the left and the value on the right.
+- **New call** opens Waiting.
+
+### Waiting
+
+| Light | Dark |
+| --- | --- |
+| <img src="screenshots/waiting-light.png" width="260" alt="Waiting, light"> | <img src="screenshots/waiting-dark.png" width="260" alt="Waiting, dark"> |
+
+- A 120px placeholder avatar with a pulsing ring.
+- The link sits in one row and is cut off with "…" if too long. **Copy** reads "Copied" for 1.6s.
+- **Share link** opens the phone's share sheet. In the mockup it jumps to Incoming call so you can click through.
+- **Cancel call** goes back to Home.
+
+### Incoming call
+
+| Light | Dark |
+| --- | --- |
+| <img src="screenshots/incoming-light.png" width="260" alt="Incoming call, light"> | <img src="screenshots/incoming-dark.png" width="260" alt="Incoming call, dark"> |
+
+- The caller's initial in a 120px blue circle, then their name and "Incoming text call".
+- **Decline** goes to Home, **Answer** to the call.
+
+### Live call
+
+| Light | Dark |
+| --- | --- |
+| <img src="screenshots/live-call-light.png" width="260" alt="Live call, light"> | <img src="screenshots/live-call-dark.png" width="260" alt="Live call, dark"> |
+
+| Empty line | Near the limit |
+| --- | --- |
+| <img src="screenshots/live-call-empty.png" width="260" alt="Live call with an empty line"> | <img src="screenshots/live-call-long.png" width="260" alt="Live call with a long line"> |
+
+**Layout**
+
+- Your friend is on top, you are below in blue. The two text areas are about the same height.
+- The top row has their avatar (40px), name, call timer and the End call button. There is no other header.
+- Text is left-aligned and anchored to the bottom of each half, so typed words don't shift sideways.
+- Each half shows the previous line (17px, one line) above the current one.
+
+**Behavior**
+
+- Both sides update on every keystroke, including deletions. There is no send button.
+- A line holds up to 120 characters. "N left" appears for the last 20.
+- Return starts a new line. The current one becomes the previous line.
+- The clear button (✕) shows only when your line has text.
+- Tapping anywhere in your half opens the keyboard.
+- The caret is solid while that person types and blinks when they stop.
+- An empty line reads "Start typing".
+- **End call** opens the Receipt.
+
+### Receipt
+
+| Light | Dark |
+| --- | --- |
+| <img src="screenshots/receipt-light.png" width="260" alt="Receipt, light"> | <img src="screenshots/receipt-dark.png" width="260" alt="Receipt, dark"> |
+
+- The headline is a funny line picked from that call's numbers.
+- Call length, longest pause and typed together are shared. Letters typed and taken back have a column for each person.
+- Rows are 52px with 1px dividers, and numbers use tabular figures.
+- Deleted text is never shown.
+- **Share receipt** is the main button. **Done** goes to Home.
+- The set of numbers isn't final.
+
+## Motion
+
+| What | How |
+| --- | --- |
+| Caret | Blinks on a 1.1s cycle |
+| Waiting ring | Grows to 1.35× and fades, every 2s |
+| New line in a call | Slides up 20px from 30% opacity, 220ms, `cubic-bezier(0.2, 0.8, 0.2, 1)` |
+| Button press | Scales to 0.97 and dims to 0.88, 120ms ease-out |
+
+With reduced motion on, all of these stop.
+
+## When building
+
+- The keyboard in the mockup stands in for the phone's own. Don't build it.
+- The real keyboard's height varies, so split whatever space is left so both text areas stay equal.
+- The top and bottom padding stands in for the status bar and home indicator. Use `env(safe-area-inset-*)`.
+- Keep the caret on the same line as the last word. In the mockup it can wrap onto its own line.
+- The friend's words in the mockup are scripted.
+
+## Not designed yet
+
+- Where the friend enters their name before answering
+- Missed call, declined call and reconnecting
+- The image that Share receipt produces
+- Ringtone and other sounds
