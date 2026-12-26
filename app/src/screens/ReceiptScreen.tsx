@@ -183,8 +183,13 @@ const styles = stylex.create({
     flexDirection: "column",
     gap: 12,
   },
+  // Small enough to show whole above the button.
   picture: {
-    width: "100%",
-    height: "auto",
+    alignSelf: "center",
+    maxWidth: "100%",
+    maxHeight: "50dvh",
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: colorVars["--color-border"],
   },
 });
