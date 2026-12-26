@@ -6,7 +6,7 @@ A phone call made of typing. Your friend's screen rings, they answer, and you wa
 
 ## Features
 
-- Call a friend with a link. Their screen rings and they answer or decline, with no account and nothing to install.
+- Call a friend with a link or a QR code. Their screen rings and they answer or decline, with no account and nothing to install.
 - Watch each other type, letter by letter. Your last line stays above the one you're writing.
 - Change your name before the call or in the middle of it.
 - Lock your phone or lose Wi-Fi for up to 30 seconds and the call is still there.
@@ -59,7 +59,7 @@ bun run build
 bun run start
 ```
 
-`bun run cert` also prints how to trust the certificate on a test phone. Your own phone needs that for the share sheet, the copy button and Add to Home Screen. A friend who opens your link doesn't need it. `bun run start` prints the address to open. Enter your name, tap New call and send the link to the second phone. To try both sides on one computer, open the link in a private window.
+`bun run cert` also prints how to trust the certificate on a test phone. Your own phone needs that for the share sheet and Add to Home Screen. A friend who opens your link doesn't need it. `bun run start` prints the address to open. Enter your name, tap New call, then scan the code with the second phone or send it the link. To try both sides on one computer, open the link in a private window.
 
 To work on the code, run `bun run dev` and open http://localhost:5173. Before committing, `bun run check` runs the format check, the linter, the type check and the tests. `bun run fmt` formats the code with [Oxfmt](https://oxc.rs), and `bun run lint:fix` fixes what [Oxlint](https://oxc.rs) can.
 

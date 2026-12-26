@@ -1,6 +1,6 @@
 # UI spec
 
-The design for the client app (working name Ringtype), drawn for a 390 × 844 phone. The screenshots come from the mockup. There is a light theme (Cobalt) and a dark one (Midnight). Only the colors differ.
+The design for the client app (working name Ringtype), drawn for a 390 × 844 phone. The screenshots come from the mockup, except Waiting, which is from the app. There is a light theme (Cobalt) and a dark one (Midnight). Only the colors differ.
 
 The caller goes through Home, Waiting, Live call and Receipt. The friend opens the link on Incoming call, then joins the Live call and gets the same Receipt.
 
@@ -67,8 +67,10 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 | <img src="screenshots/waiting-light.png" width="260" alt="Waiting, light"> | <img src="screenshots/waiting-dark.png" width="260" alt="Waiting, dark"> |
 
 - A 120px placeholder avatar with a pulsing ring.
-- The link sits in one row and is cut off with "…" if too long. **Copy** reads "Copied" for 1.6s.
-- **Share link** opens the phone's share sheet. In the mockup it jumps to Incoming call so you can click through.
+- A QR code of the link fills the space above the link row, up to 200px. The friend can scan it to open the call. It is black on white in both themes, so any camera reads it.
+- On screens shorter than 700px the space at the top tightens, and under 640px the avatar hides to keep the code big enough to scan.
+- The link sits in one row and is cut off with "…" if too long. **Copy** reads "Copied" for 1.6s. It works over plain HTTP too.
+- **Share link** opens the phone's share sheet. It needs HTTPS, so it is missing without it. In the mockup it jumps to Incoming call so you can click through.
 - **Cancel call** goes back to Home.
 
 ### Incoming call
