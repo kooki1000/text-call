@@ -21,6 +21,8 @@ export const ringtypeTheme = defineTheme({
     "--color-success": "#188A4B",
     "--color-on-success": "#FFFFFF",
     "--focus-outline-color": ["#1B5FD9", "#A9C6FF"],
+    // A press takes 120ms. See the button rules below.
+    "--duration-fast": "120ms",
     "--radius-element": "14px",
     "--size-element-lg": "52px",
     "--text-body-leading": "1.35",
@@ -31,6 +33,14 @@ export const ringtypeTheme = defineTheme({
     "--text-heading-2-leading": "1.2",
   },
   components: {
+    // A press scales to 0.97 and dims to 0.88. Astryx already scales by 0.98 and
+    // stops for reduced motion, so only the amount is changed.
+    button: {
+      base: {
+        "--_astryx-press-scale": "0.97",
+        ":active": { opacity: "0.88" },
+      },
+    },
     // Grey behind a friend's initial, not a color of its own. A screen can set the variables to change it.
     "avatar-fallback": {
       base: {

@@ -39,7 +39,7 @@ export function Incoming({ callerName, onAnswer, onDecline }: Props) {
             label="Decline"
             size={72}
             tone="red"
-            icon={<Icon icon={HangUpIcon} size="lg" />}
+            icon={<Icon icon={HangUpIcon} size="lg" xstyle={styles.glyph} />}
             onClick={onDecline}
           />
           <Text type="supporting" color="secondary">
@@ -51,7 +51,7 @@ export function Incoming({ callerName, onAnswer, onDecline }: Props) {
             label="Answer"
             size={72}
             tone="green"
-            icon={<Icon icon={PhoneIcon} size="lg" />}
+            icon={<Icon icon={PhoneIcon} size="lg" xstyle={styles.glyph} />}
             onClick={() => onAnswer(name)}
           />
           <Text type="supporting" color="secondary">
@@ -68,10 +68,10 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 12,
+    gap: 8,
     flexGrow: 1,
     padding: 20,
+    paddingTop: "calc(env(safe-area-inset-top, 0px) + min(84px, 10vh))",
     textAlign: "center",
     overflowWrap: "anywhere",
   },
@@ -81,8 +81,9 @@ const styles = stylex.create({
     "--avatar-letter": "var(--color-on-accent)",
     width: 120,
     height: 120,
-    marginBottom: 16,
+    marginBottom: 20,
   },
+  glyph: { width: 30, height: 30 },
   name: {
     flexShrink: 0,
     paddingInline: 20,
@@ -93,7 +94,7 @@ const styles = stylex.create({
     flexShrink: 0,
     paddingTop: 40,
     paddingInline: 48,
-    paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 40px)",
+    paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 30px)",
   },
   choice: {
     display: "flex",

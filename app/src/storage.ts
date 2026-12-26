@@ -2,8 +2,13 @@
 
 import type { Receipt } from "../../shared/receipt";
 
-// Storage throws in some private browsing modes, and a call works without it.
+// Storage throws when a browser blocks it. What it refuses is held here until
+// the page reloads, or the caller's own link would look like someone ringing.
+const unsaved = new Map<string, string | null>();
+
 function read(key: string) {
+  const held = unsaved.get(key);
+  if (held !== undefined) return held;
   try {
     return localStorage.getItem(key);
   } catch {
@@ -15,7 +20,10 @@ function write(key: string, value: string | null) {
   try {
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, value);
-  } catch {}
+    unsaved.delete(key);
+  } catch {
+    unsaved.set(key, value);
+  }
 }
 
 const seatKey = (id: string) => `ringtype.seat.${id}`;

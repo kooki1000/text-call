@@ -132,7 +132,7 @@ export function CallScreen({ friend, mine, myName, onRename, status, action, inp
               <IconButton
                 label="Clear your line"
                 variant="ghost"
-                icon={<Icon icon={ClearIcon} />}
+                icon={<Icon icon={ClearIcon} size="md" />}
                 onClick={() => mine.type("")}
                 xstyle={styles.headerButton}
               />

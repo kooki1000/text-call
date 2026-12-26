@@ -49,7 +49,13 @@ export function LiveCall({ view, startedAt, lines, inputRef, onHangUp, onRename 
       onRename={onRename}
       status={status}
       action={
-        <RoundButton label="End call" size={44} tone="red" icon={<Icon icon={HangUpIcon} />} onClick={onHangUp} />
+        <RoundButton
+          label="End call"
+          size={44}
+          tone="red"
+          icon={<Icon icon={HangUpIcon} size="md" />}
+          onClick={onHangUp}
+        />
       }
       inputRef={inputRef}
     />

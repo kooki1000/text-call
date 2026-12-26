@@ -53,7 +53,7 @@ export function Home({ navigate }: { navigate: (path: string) => void }) {
           variant="primary"
           size="lg"
           width="100%"
-          icon={<Icon icon={PhoneIcon} size="sm" />}
+          icon={<Icon icon={PhoneIcon} xstyle={styles.glyph} />}
           isLoading={calling}
           onClick={newCall}
         />
@@ -71,7 +71,7 @@ const styles = stylex.create({
     flexGrow: 1,
     paddingInline: 20,
     paddingTop: "calc(env(safe-area-inset-top, 0px) + 20px)",
-    paddingBottom: 32,
+    paddingBottom: 28,
     backgroundColor: colorVars["--color-accent"],
     color: colorVars["--color-on-accent"],
   },
@@ -84,9 +84,11 @@ const styles = stylex.create({
     gap: 16,
   },
   lede: {
+    maxWidth: 310,
     margin: 0,
-    color: "color-mix(in srgb, var(--color-on-accent) 88%, transparent)",
+    color: "color-mix(in srgb, var(--color-on-accent) 90%, transparent)",
   },
+  glyph: { width: 18, height: 18 },
   form: {
     display: "flex",
     flexDirection: "column",

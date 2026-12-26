@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Lines, LinkState, Outcome, SeatView } from "../../../shared/protocol";
 import type { Receipt } from "../../../shared/receipt";
 import { socket } from "../socket";
+import { playHangUp } from "../sound";
 import { clearSeat, loadLeaving, loadReceipt, loadSeat, newSeatKey, saveName, saveReceipt, saveSeat } from "../storage";
 import { leaveCall, onLeft } from "./leaving";
 
@@ -68,6 +69,14 @@ export function useCall(id: string) {
     },
     [id, finish],
   );
+
+  // Both phones hear a live call end.
+  const wasLive = useRef(false);
+  useEffect(() => {
+    const live = state.screen === "seat" && state.view.phase === "live";
+    if (wasLive.current && !live) playHangUp();
+    wasLive.current = live;
+  }, [state]);
 
   useEffect(() => {
     const stop = onLeft(id, (receipt) => (receipt ? showReceipt(receipt) : finish("ended")));

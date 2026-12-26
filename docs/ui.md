@@ -140,6 +140,21 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 
 With reduced motion on, all of these stop.
 
+## Sound
+
+The sounds are made in the app, so there are no audio files.
+
+| When | Sound |
+| --- | --- |
+| Incoming call | Four quick notes, played twice, every 3s |
+| A call ends | Two falling notes, on both phones |
+
+A browser stays silent until the page has been tapped, so the ringtone can start late on a friend's first visit.
+
+## App icon
+
+A white handset beside a typing caret, on the brand blue (`app/public/icon.svg`). It is a first version.
+
 ## When building
 
 - The keyboard in the mockup stands in for the phone's own. Don't build it.
@@ -151,4 +166,3 @@ With reduced motion on, all of these stop.
 ## Not designed yet
 
 - Missed call, declined call and reconnecting
-- Ringtone and other sounds

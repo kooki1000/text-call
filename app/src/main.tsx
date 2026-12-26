@@ -6,7 +6,10 @@ import "@astryxdesign/core/reset.css";
 import "@astryxdesign/core/astryx.css";
 import "@fontsource-variable/inter";
 import "./global.css";
+import { unlockSound } from "./sound";
 import { ringtypeTheme } from "./theme";
+
+unlockSound();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

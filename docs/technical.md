@@ -97,6 +97,12 @@ Shown to both people after hang-up: call length, longest pause, time typed toget
 - Both lines must stay visible with the keyboard open in iPhone Safari and Android Chrome.
 - Over plain HTTP the text isn't encrypted. That is fine for a demo, not for private messages.
 
+## Installing
+
+- The app can be added to the home screen and then opens without the browser's bars. On an iPhone this is Share, then Add to Home Screen. On Android it is in the browser's menu.
+- This needs HTTPS. A friend who only opens the link doesn't need to install anything.
+- A service worker keeps a copy of the app. After rebuilding, the first load can still show the old version, and the next one shows the new.
+
 ## Build order
 
 | Stage | Done when |
