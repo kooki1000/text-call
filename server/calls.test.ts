@@ -140,17 +140,36 @@ test("times the call, its longest pause and the typing done at once", () => {
   type("caller", "abc");
   pass(100);
   type("friend", "bc");
+  pass(100);
+  type("caller", "abcd");
   pass(3000);
   calls.hangUp(id, "caller");
   expect(calls.view(id, "friend").receipt).toMatchObject({
-    length: 15_500,
+    length: 15_600,
     longestPause: 7000,
     together: 2,
     people: [
-      { name: "Koki", typed: 3, takenBack: 0 },
+      { name: "Koki", typed: 4, takenBack: 0 },
       { name: "Sam", typed: 2, takenBack: 0 },
     ],
   });
+});
+
+test("taking quick turns isn't typing at once", () => {
+  const { calls, pass, id } = live();
+  const burst = (role: "caller" | "friend", text: string) => {
+    for (let end = 1; end <= text.length; end++) {
+      calls.line(id, role, typing(text.slice(0, end)), { typed: end, takenBack: 0 });
+      pass(100);
+    }
+    pass(400);
+  };
+  burst("caller", "hey");
+  burst("friend", "hi");
+  burst("caller", "lunch");
+  burst("friend", "yes");
+  calls.hangUp(id, "caller");
+  expect(calls.view(id, "friend").receipt?.together).toBe(0);
 });
 
 test("time spent reconnecting isn't a pause, and a lost phone ends the call where it dropped", () => {
