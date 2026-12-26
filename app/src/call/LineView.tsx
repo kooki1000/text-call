@@ -1,6 +1,7 @@
 import { colorVars } from "@astryxdesign/core/theme/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { lineLength, type LineState } from "../../../shared/protocol";
+import { Caret } from "../ui/Caret";
 
 interface Props {
   line: LineState;
@@ -21,17 +22,13 @@ export function LineView({ line, typing, mine, caret = true, placeholder }: Prop
         <div {...stylex.props(styles.previous, mine && styles.faded)}>{line.previous}</div>
         <div {...stylex.props(styles.current, lineLength(line.current) > 72 && styles.long)}>
           {line.current}
-          {caret && <span {...stylex.props(styles.caret, !typing && styles.idle)} aria-hidden="true" />}
+          {caret && <Caret typing={typing} />}
           {!line.current && placeholder && <span {...stylex.props(mine && styles.faded)}> {placeholder}</span>}
         </div>
       </div>
     </div>
   );
 }
-
-const blink = stylex.keyframes({
-  "50%": { borderColor: "transparent" },
-});
 
 const slideUp = stylex.keyframes({
   from: { transform: "translateY(20px)", opacity: 0.3 },
@@ -69,19 +66,6 @@ const styles = stylex.create({
   },
   long: {
     fontSize: 22,
-  },
-  // A border with a matching negative margin takes no width, so the caret never wraps alone.
-  caret: {
-    borderLeftWidth: 2,
-    borderLeftStyle: "solid",
-    borderLeftColor: "currentColor",
-    marginRight: -2,
-  },
-  idle: {
-    animationName: { default: blink, [reducedMotion]: "none" },
-    animationDuration: "1.1s",
-    animationTimingFunction: "steps(1)",
-    animationIterationCount: "infinite",
   },
   newLine: {
     animationName: { default: slideUp, [reducedMotion]: "none" },

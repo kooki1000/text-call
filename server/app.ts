@@ -1,13 +1,31 @@
 import { Server as Engine } from "@socket.io/bun-engine";
-import { Server } from "socket.io";
+import { Server, type Socket } from "socket.io";
 import { LINES_PER_SECOND, LINE_BURST, MAX_MESSAGE_BYTES, isLineState } from "../shared/protocol";
-import type { ClientToServer, ServerToClient } from "../shared/protocol";
+import type { ClientToServer, Role, ServerToClient } from "../shared/protocol";
+import { createCalls } from "./calls";
 import { createLimiter } from "./limiter";
 import { staticFiles } from "./static";
 
+interface SocketData {
+  seat?: { id: string; role: Role };
+}
+
+type Phone = Socket<ClientToServer, ServerToClient, Record<string, never>, SocketData>;
+
+const seatRoom = (id: string, role: Role) => `seat:${id}:${role}`;
+const linkRoom = (id: string) => `link:${id}`;
+
+function leaveSeat(phone: Phone) {
+  const { seat } = phone.data;
+  if (!seat) return;
+  phone.data.seat = undefined;
+  void phone.leave(seatRoom(seat.id, seat.role));
+  return seat;
+}
+
 /** The app's files and its calls, ready to be served on one or more ports. */
-export function createApp({ distDir }: { distDir: string }) {
-  const io = new Server<ClientToServer, ServerToClient>({ serveClient: false });
+export function createApp({ distDir, linkBase }: { distDir: string; linkBase: () => string }) {
+  const io = new Server<ClientToServer, ServerToClient, Record<string, never>, SocketData>({ serveClient: false });
   // A short heartbeat notices a locked phone within about ten seconds.
   const engine = new Engine({
     path: "/socket.io/",
@@ -17,11 +35,88 @@ export function createApp({ distDir }: { distDir: string }) {
   });
   io.bind(engine);
 
-  // For now there is one room: everyone's line goes to everyone else.
-  io.on("connection", (socket) => {
+  const calls = createCalls((id) => {
+    for (const role of ["caller", "friend"] as const) io.to(seatRoom(id, role)).emit("call", calls.view(id, role));
+    io.to(linkRoom(id)).emit("link", calls.linkState(id));
+  });
+
+  function takeSeat(phone: Phone, id: string, role: Role) {
+    // The same seat opened again, by a reload or a second tab, replaces the old connection.
+    for (const socketId of io.sockets.adapter.rooms.get(seatRoom(id, role)) ?? []) {
+      const other = io.sockets.sockets.get(socketId);
+      if (other && other !== phone) leaveSeat(other);
+    }
+    phone.data.seat = { id, role };
+    void phone.join(seatRoom(id, role));
+    void phone.leave(linkRoom(id));
+  }
+
+  io.on("connection", (phone) => {
     const allowLine = createLimiter(LINE_BURST, LINES_PER_SECOND);
-    socket.on("line", (line) => {
-      if (isLineState(line) && allowLine()) socket.broadcast.emit("line", line);
+    const allowRequest = createLimiter(20, 2);
+
+    /** Ends or cancels the call this phone is in, if any. */
+    const hangUp = () => {
+      const seat = leaveSeat(phone);
+      if (seat) calls.hangUp(seat.id, seat.role);
+    };
+
+    phone.on("create", (name, reply) => {
+      if (typeof reply !== "function" || !allowRequest()) return;
+      hangUp();
+      reply(calls.create(name));
+    });
+
+    phone.on("open", (id, reply) => {
+      if (typeof id !== "string" || typeof reply !== "function" || !allowRequest()) return;
+      for (const room of phone.rooms) if (room.startsWith("link:")) void phone.leave(room);
+      void phone.join(linkRoom(id));
+      reply(calls.linkState(id));
+    });
+
+    phone.on("answer", (id, name, reply) => {
+      if (typeof id !== "string" || typeof reply !== "function" || !allowRequest()) return;
+      hangUp();
+      // Leave first, or this phone hears that its own call is now full.
+      void phone.leave(linkRoom(id));
+      const key = calls.answer(id, name);
+      if (!key) return reply(null);
+      takeSeat(phone, id, "friend");
+      reply({ key, view: calls.view(id, "friend") });
+    });
+
+    phone.on("decline", (id) => {
+      if (typeof id !== "string" || !allowRequest()) return;
+      void phone.leave(linkRoom(id));
+      calls.decline(id);
+    });
+
+    phone.on("rejoin", (id, key, reply) => {
+      if (typeof id !== "string" || typeof reply !== "function" || !allowRequest()) return;
+      const role = calls.rejoin(id, key);
+      if (!role) return reply(null);
+      takeSeat(phone, id, role);
+      reply({ key, role, view: calls.view(id, role), link: `${linkBase()}/c/${id}` });
+    });
+
+    phone.on("hangUp", hangUp);
+
+    phone.on("name", (name) => {
+      const { seat } = phone.data;
+      if (seat && allowRequest()) calls.rename(seat.id, seat.role, name);
+    });
+
+    phone.on("line", (line) => {
+      const { seat } = phone.data;
+      if (!seat || !calls.isLive(seat.id) || !isLineState(line) || !allowLine()) return;
+      // Passed on field by field, so nothing else rides along.
+      const { n, previous, current } = line;
+      io.to(seatRoom(seat.id, seat.role === "caller" ? "friend" : "caller")).emit("line", { n, previous, current });
+    });
+
+    phone.on("disconnect", () => {
+      const { seat } = phone.data;
+      if (seat) calls.away(seat.id, seat.role);
     });
   });
 

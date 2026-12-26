@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { MAX_LINE, clampLine, isLineState, lineLength } from "./protocol";
+import { MAX_LINE, MAX_NAME, clampLine, cleanName, isLineState, lineLength } from "./protocol";
 
 describe("line limit", () => {
   test("leaves a short line alone", () => {
@@ -29,4 +29,11 @@ describe("isLineState", () => {
     expect(isLineState("line")).toBe(false);
     expect(isLineState(null)).toBe(false);
   });
+});
+
+test("cleans a name to one short line", () => {
+  expect(cleanName("  Sam \n  Lee ")).toBe("Sam Lee");
+  expect(cleanName("   ")).toBe("");
+  expect(cleanName(42)).toBe("");
+  expect(lineLength(cleanName("x".repeat(99)))).toBe(MAX_NAME);
 });

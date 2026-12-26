@@ -45,3 +45,11 @@ export function PencilIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+export function HangUpIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 8.5c-4 0-7.6 1.3-10.2 3.4a1.5 1.5 0 0 0-.1 2.2l2 2c.5.5 1.3.6 1.9.2l2.300-1.500c.4-.3.7-.8.7-1.300v-1.700c1.100-.3 2.200-.4 3.400-.4s2.300.1 3.400.4v1.700c0 .5.3 1 .7 1.300l2.300 1.5c.6.4 1.4.3 1.9-.2l2-2a1.5 1.5 0 0 0-.1-2.2C19.6 9.800 16 8.500 12 8.500z" />
+    </svg>
+  );
+}

@@ -65,7 +65,9 @@ The project also has commands to develop, build, start and test.
 - Each call has a random link and two private seats. A third person is refused.
 - Both people set a name before the call, on Home or on the incoming call screen, and can change it during the call. The server keeps it with their seat and tells the other phone. Names are up to 24 characters and can't be blank: the caller has to enter one, a friend who doesn't is called "Friend", and clearing a name during a call keeps the old one.
 - Each phone saves a code to take back its own seat. Socket.IO's [own recovery](https://socket.io/docs/v4/connection-state-recovery/) doesn't always work.
-- A ringing call stays open while the caller is away. This matters because [leaving Safari or locking an iPhone closes the connection](https://bugs.webkit.org/show_bug.cgi?id=247943), which happens when the caller goes to send the link.
+- An unanswered call rings for 5 minutes, then counts as missed. Cancelling does the same.
+- A ringing call stays open while the caller is away. This matters because [leaving Safari or locking an iPhone closes the connection](https://bugs.webkit.org/show_bug.cgi?id=247943), which happens when the caller goes to send the link. If the friend answers meanwhile, the caller has 2 minutes to get back.
+- Leaving the call page with the browser's Back button hangs up.
 - A live call holds a dropped phone's seat for 30 seconds, then ends. The other phone shows that they're reconnecting, and both get the current lines back on return.
 - A finished call keeps only its link and outcome, so a late friend sees a missed call. A server restart clears everything.
 
@@ -105,7 +107,6 @@ Shown to both people after hang-up: call length, longest pause, time typed toget
 
 ## Still open
 
-- How long an unanswered call rings (suggested: 5 minutes).
 - Which receipt numbers stay.
 - How lines are restored on rejoin: the server holds the current ones, or the other phone sends them back.
 - Ringing a closed app (suggested: no). It would mean saving a friend's notification address.

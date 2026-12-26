@@ -4,7 +4,7 @@ export const MAX_LINE = 120;
 /** A phone sends at most one line update in this long. */
 export const SEND_INTERVAL_MS = 100;
 /** The server allows bursts after a slow patch of Wi-Fi, then this many updates a second. */
-export const LINE_BURST = 40;
+export const LINE_BURST = 120;
 export const LINES_PER_SECOND = 20;
 /** The largest message the server accepts, in bytes. */
 export const MAX_MESSAGE_BYTES = 16_384;
@@ -43,10 +43,54 @@ export function isLineState(value: unknown): value is LineState {
   return Number.isSafeInteger(n) && (n as number) >= 0 && isLine(previous) && isLine(current);
 }
 
+export const MAX_NAME = 24;
+
+/** A name as it's kept: one line, trimmed and no longer than the limit. Empty if there is none. */
+export function cleanName(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return clampLine(value.slice(0, 200).replace(/\s+/g, " ").trim(), MAX_NAME).trim();
+}
+
+export type Role = "caller" | "friend";
+
+/** How a finished call ended. */
+export type Outcome = "ended" | "declined" | "missed";
+
+/** A call as one of its two phones sees it. */
+export interface SeatView {
+  phase: "ringing" | "live" | Outcome;
+  myName: string;
+  /** The other person's name, once known. */
+  theirName: string;
+  theyAreHere: boolean;
+  /** How long the call has been live, in milliseconds. */
+  elapsed: number;
+}
+
+/** What someone without a seat finds at a call's link. */
+export type LinkState = { kind: "ringing"; callerName: string } | { kind: Outcome | "full" | "unknown" };
+
+export interface Seat {
+  key: string;
+  view: SeatView;
+}
+
 export interface ClientToServer {
+  /** Starts a call. The reply is null without a name. */
+  create: (name: string, reply: (call: { id: string; key: string } | null) => void) => void;
+  /** Looks at a link, and keeps hearing about changes to it. */
+  open: (id: string, reply: (state: LinkState) => void) => void;
+  answer: (id: string, name: string, reply: (seat: Seat | null) => void) => void;
+  decline: (id: string) => void;
+  /** Takes back your own seat after a reload or a dropped connection. */
+  rejoin: (id: string, key: string, reply: (seat: (Seat & { role: Role; link: string }) | null) => void) => void;
+  hangUp: () => void;
+  name: (name: string) => void;
   line: (line: LineState) => void;
 }
 
 export interface ServerToClient {
+  call: (view: SeatView) => void;
+  link: (state: LinkState) => void;
   line: (line: LineState) => void;
 }

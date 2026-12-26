@@ -1,0 +1,48 @@
+import { useRef } from "react";
+import { flushSync } from "react-dom";
+import { LiveCall } from "../call/LiveCall";
+import { useCall } from "../call/useCall";
+import { Screen } from "../ui/Screen";
+import { Incoming } from "./Incoming";
+import { Over } from "./Over";
+import { Waiting } from "./Waiting";
+
+/** Whatever a call link shows this phone right now. */
+export function CallPage({ id, navigate }: { id: string; navigate: (path: string) => void }) {
+  const { state, answer, decline, hangUp } = useCall(id);
+  const textarea = useRef<HTMLTextAreaElement>(null);
+  const home = () => navigate("/");
+
+  if (state.screen === "loading") return <Screen />;
+  if (state.screen === "over") return <Over reason={state.reason} onHome={home} />;
+  if (state.screen === "incoming") {
+    return (
+      <Incoming
+        callerName={state.callerName}
+        onAnswer={(name) => {
+          // An iPhone only opens the keyboard if the field takes focus within the tap.
+          flushSync(() => answer(name));
+          textarea.current?.focus();
+        }}
+        onDecline={() => {
+          decline();
+          home();
+        }}
+      />
+    );
+  }
+  if (state.view.phase === "ringing") {
+    return (
+      <Waiting
+        link={state.link}
+        onCancel={() => {
+          hangUp();
+          home();
+        }}
+      />
+    );
+  }
+  return (
+    <LiveCall view={state.view} startedAt={state.startedAt} joins={state.joins} inputRef={textarea} onHangUp={hangUp} />
+  );
+}
