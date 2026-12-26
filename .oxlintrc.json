@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y", "import"],
+  "jsPlugins": ["@stylexjs/eslint-plugin"],
   "categories": {
     "correctness": "error",
     "suspicious": "error"
@@ -9,7 +10,31 @@
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
     "react/react-in-jsx-scope": "off",
-    "import/no-unassigned-import": ["error", { "allow": ["**/*.css", "@fontsource-variable/*"] }]
+    "import/no-unassigned-import": [
+      "error",
+      {
+        "allow": ["**/*.css", "@fontsource-variable/*"]
+      }
+    ],
+    "react/forbid-dom-props": [
+      "error",
+      {
+        "forbid": ["style", "className"]
+      }
+    ],
+    "react/forbid-component-props": [
+      "error",
+      {
+        "forbid": ["style", "className"]
+      }
+    ],
+    "@stylexjs/valid-styles": "error",
+    "@stylexjs/valid-shorthands": "error",
+    "@stylexjs/no-unused": "error",
+    "@stylexjs/no-conflicting-props": "error",
+    "@stylexjs/no-nonstandard-styles": "error",
+    "@stylexjs/no-legacy-contextual-styles": "error",
+    "@stylexjs/enforce-extension": "error"
   },
   "env": {
     "builtin": true

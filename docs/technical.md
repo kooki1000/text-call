@@ -1,6 +1,6 @@
 # Technical overview
 
-How the app (working name Ringtype) is meant to work. This is the plan: no app code exists yet. Screens, colors and behavior are in the [UI spec](ui.md).
+How the app (working name Ringtype) is meant to work. This is the plan, and it is being built in stages. Screens, colors and behavior are in the [UI spec](ui.md).
 
 It is a web app (PWA) for one-to-one calls made of typing. Each person sees the other's text change as it is typed.
 
@@ -9,12 +9,27 @@ It is a web app (PWA) for one-to-one calls made of typing. Each person sees the 
 | Part | Choice |
 | --- | --- |
 | App | React, TypeScript, Vite |
+| UI components | [Astryx](https://astryx.atmeta.com) |
+| Styling | [StyleX](https://stylexjs.com) |
 | Install to home screen | vite-plugin-pwa (icon, manifest, service worker) |
 | Server | Bun, TypeScript, Socket.IO through its [Bun engine](https://socket.io/blog/bun-engine/) |
 | Storage | None. Calls live in the server's memory |
 | Local certificate | [mkcert](https://github.com/FiloSottile/mkcert) |
+| Linting and formatting | [Oxlint and Oxfmt](https://oxc.rs) |
 
 Not included: accounts, a database, hosting and native apps.
+
+Phones need iOS 17.5 or Chrome 123 and later, because Astryx colors use `light-dark()`.
+
+## Styling
+
+StyleX is required for all styling in this codebase.
+
+- Components come from Astryx. Write our own only where Astryx has none, such as the live halves of a call.
+- Styles are written with `stylex.create` and applied with `stylex.props`, or `xstyle` on Astryx components.
+- Colors, spacing and corners use Astryx's tokens. Their values are set in `app/src/theme.ts` to match the UI spec.
+- There are no `style` or `className` props, and the linter rejects them. The one CSS file, `app/src/global.css`, covers `html` and `body`, which React doesn't render.
+- Vite compiles StyleX in this repo's code. Astryx ships already compiled.
 
 ## Running setup
 

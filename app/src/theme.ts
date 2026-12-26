@@ -1,0 +1,32 @@
+import { defineTheme } from "@astryxdesign/core/theme";
+
+// The colors, type and sizes in docs/ui.md, as Astryx tokens. Pairs are [light, dark].
+const font = { family: "Inter Variable", fallbacks: "Inter, -apple-system, system-ui, sans-serif" };
+
+export const ringtypeTheme = defineTheme({
+  name: "ringtype",
+  typography: { scale: { base: 17, ratio: 1.2 }, body: font, heading: font },
+  tokens: {
+    "--color-accent": "#1B5FD9",
+    "--color-on-accent": "#FFFFFF",
+    "--color-background-body": ["#FFFFFF", "#0E1116"],
+    "--color-background-surface": ["#FFFFFF", "#0E1116"],
+    "--color-background-muted": ["#F1F2F5", "#1A2029"],
+    "--color-text-primary": ["#101319", "#F2F4F7"],
+    "--color-text-secondary": ["#5C6370", "#9AA4B2"],
+    "--color-text-accent": ["#174FB5", "#A9C6FF"],
+    "--color-border": ["#E3E5E9", "#29313C"],
+    "--color-error": "#D13438",
+    "--color-on-error": "#FFFFFF",
+    "--color-success": "#188A4B",
+    "--color-on-success": "#FFFFFF",
+    "--focus-outline-color": ["#1B5FD9", "#A9C6FF"],
+    "--radius-element": "14px",
+    "--size-element-lg": "52px",
+    "--text-body-leading": "1.35",
+    "--text-heading-1-size": "40px",
+    "--text-heading-1-leading": "1.1",
+    "--text-heading-2-size": "28px",
+    "--text-heading-2-leading": "1.2",
+  },
+});

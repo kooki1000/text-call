@@ -15,6 +15,7 @@ A phone call made of typing. Your friend's screen rings, they answer, and you wa
 ## Built with
 
 - React, TypeScript and Vite
+- [Astryx](https://astryx.atmeta.com) components, styled with [StyleX](https://stylexjs.com)
 - Bun and Socket.IO
 
 ## Running it
