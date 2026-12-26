@@ -134,7 +134,7 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
   /** Whose seat in an open call the key opens. */
   function roleOf(id: string, key: unknown): Role | null {
     const call = open.get(id);
-    if (!call) return null;
+    if (!call || typeof key !== "string") return null;
     return call.caller.key === key ? "caller" : call.friend?.key === key ? "friend" : null;
   }
 

@@ -42,6 +42,8 @@ test("a call needs a name, rings and can be answered once", () => {
   expect(calls.create("   ")).toBeNull();
   const { id } = calls.create("  Koki  ")!;
   expect(calls.linkState(id)).toEqual({ kind: "ringing", callerName: "Koki" });
+  // With no friend yet, no key must not pass for theirs.
+  expect(calls.roleOf(id, undefined)).toBeNull();
   expect(calls.answer(id, "", "not a key")).toBe(false);
   expect(calls.answer(id, "", friendKey)).toBe(true);
   expect(calls.roleOf(id, friendKey)).toBe("friend");
