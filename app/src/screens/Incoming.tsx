@@ -5,6 +5,7 @@ import { Text } from "@astryxdesign/core/Text";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState } from "react";
 import { startRinging } from "../sound";
+import { loadName } from "../storage";
 import { HangUpIcon, PhoneIcon } from "../ui/icons";
 import { NameField } from "../ui/NameField";
 import { RoundButton } from "../ui/RoundButton";
@@ -18,7 +19,7 @@ interface Props {
 
 /** What a friend sees on opening the link of a ringing call. */
 export function Incoming({ callerName, onAnswer, onDecline }: Props) {
-  const [name, setName] = useState("");
+  const [name, setName] = useState(loadName);
   useEffect(() => startRinging(), []);
 
   return (

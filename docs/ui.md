@@ -80,7 +80,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 | <img src="screenshots/incoming-light.png" width="260" alt="Incoming call, light"> | <img src="screenshots/incoming-dark.png" width="260" alt="Incoming call, dark"> |
 
 - The caller's initial in a 120px blue circle, then their name and "Incoming text call".
-- Above the two buttons, the same "Your name" field as on Home. It starts empty with "Friend" as its placeholder, and the call uses "Friend" if left that way.
+- Above the two buttons, the same "Your name" field as on Home. It holds the name this phone used last. Without one it is empty with "Friend" as its placeholder, and the call uses "Friend" if left that way.
 - **Decline** goes to Home, **Answer** to the call.
 
 ### Live call
@@ -113,6 +113,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 - The clear button (✕) shows only when your line has text.
 - Tapping anywhere in your half opens the keyboard.
 - A pencil beside "You" turns that row into a name field that runs edge to edge. The character count, clear button and your line's caret hide, and the keyboard types into the name.
+- The whole name starts out selected, highlighted in white at 30%.
 - Return or tapping away saves the name, and your friend sees it at once. Clearing the field keeps the old name.
 - The caret is solid while that person types and blinks when they stop.
 - An empty line reads "Start typing".

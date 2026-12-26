@@ -89,7 +89,12 @@ const styles = stylex.create({
       color: colorVars["--color-text-secondary"],
     },
   },
+  // The browser's own highlight is dark text on blue, which can't be read on the blue half.
   inputInCall: {
     color: colorVars["--color-on-accent"],
+    "::selection": {
+      color: colorVars["--color-on-accent"],
+      backgroundColor: "rgb(255 255 255 / 0.3)",
+    },
   },
 });
