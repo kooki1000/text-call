@@ -1,4 +1,4 @@
-# text-call
+# Ringtype
 
 A phone call made of typing. Your friend's screen rings, they answer, and you watch each other type as it happens, typos and second thoughts included.
 
