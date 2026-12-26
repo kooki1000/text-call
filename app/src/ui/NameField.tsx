@@ -30,7 +30,10 @@ export function NameField({ value, onChange, onEnter, onBlur, placeholder, inCal
         onChange={(event) => onChange(clampLine(event.target.value, MAX_NAME))}
         onKeyDown={(event) => {
           // While composing, Return picks a word.
-          if (event.key === "Enter" && !event.nativeEvent.isComposing) onEnter?.();
+          if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+          // `onEnter` can move focus, and the Return would then start a new line there.
+          event.preventDefault();
+          onEnter?.();
         }}
         onBlur={onBlur}
         autoComplete="off"
