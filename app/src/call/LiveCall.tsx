@@ -34,7 +34,7 @@ export function LiveCall({ view, startedAt, lines, inputRef, onHangUp }: Props) 
   useEffect(() => {
     if (!lines) return;
     restoreTheirs(lines.theirs);
-    restoreMine(lines.mine);
+    restoreMine(lines.mine, lines.tally);
   }, [lines, restoreTheirs, restoreMine]);
 
   let status = <Timer format="clock" startTime={startedAt} />;

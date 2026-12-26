@@ -1,18 +1,23 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Lines, LinkState, Outcome, SeatView } from "../../../shared/protocol";
+import type { Receipt } from "../../../shared/receipt";
 import { socket } from "../socket";
-import { clearSeat, loadSeat, saveName, saveSeat } from "../storage";
+import { clearSeat, loadReceipt, loadSeat, saveName, saveReceipt, saveSeat } from "../storage";
 
 export type CallState =
   | { screen: "loading" }
   | { screen: "incoming"; callerName: string }
   /** `lines` is new each time the server gives this phone its seat again. */
   | { screen: "seat"; view: SeatView; link: string; startedAt: number; lines?: Lines }
-  | { screen: "over"; reason: Outcome | "full" | "unknown" };
+  | { screen: "over"; reason: Outcome | "full" | "unknown" }
+  | { screen: "receipt"; receipt: Receipt };
 
 /** This phone's side of one call, kept up to date by the server. */
 export function useCall(id: string) {
-  const [state, setState] = useState<CallState>({ screen: "loading" });
+  const [state, setState] = useState<CallState>(() => {
+    const receipt = loadReceipt(id);
+    return receipt ? { screen: "receipt", receipt } : { screen: "loading" };
+  });
 
   const finish = useCallback(
     (reason: Outcome | "full" | "unknown") => {
@@ -22,9 +27,20 @@ export function useCall(id: string) {
     [id],
   );
 
+  const showReceipt = useCallback(
+    (receipt: Receipt) => {
+      clearSeat(id);
+      saveReceipt(id, receipt);
+      setState({ screen: "receipt", receipt });
+    },
+    [id],
+  );
+
   const showView = useCallback(
     (view: SeatView, link?: string, lines?: Lines) => {
-      if (view.phase !== "ringing" && view.phase !== "live") return finish(view.phase);
+      if (view.phase !== "ringing" && view.phase !== "live") {
+        return view.receipt ? showReceipt(view.receipt) : finish(view.phase);
+      }
       setState((previous) => {
         const seat = previous.screen === "seat" ? previous : undefined;
         return {
@@ -36,7 +52,7 @@ export function useCall(id: string) {
         };
       });
     },
-    [finish],
+    [finish, showReceipt],
   );
 
   const showLink = useCallback(
@@ -50,9 +66,12 @@ export function useCall(id: string) {
   useEffect(() => {
     // Runs again after every reconnect, since the server forgets which phone was which.
     const join = () => {
+      // The call is over for this phone, and it has what there was to get.
+      if (loadReceipt(id)) return;
       const key = loadSeat(id);
       if (!key) return socket.emit("open", id, showLink);
       socket.emit("rejoin", id, key, (seat) => {
+        if (seat && "receipt" in seat) return showReceipt(seat.receipt);
         if (seat) return showView(seat.view, seat.link, seat.lines);
         clearSeat(id);
         socket.emit("open", id, showLink);
@@ -72,7 +91,7 @@ export function useCall(id: string) {
       socket.off("call", onCall);
       socket.off("link", onLink);
     };
-  }, [id, showView, showLink]);
+  }, [id, showView, showLink, showReceipt]);
 
   return {
     state,
@@ -96,8 +115,14 @@ export function useCall(id: string) {
     },
     decline: () => socket.emit("decline", id),
     hangUp() {
-      socket.emit("hangUp");
-      finish("ended");
+      // With no connection there is no receipt to wait for.
+      if (!socket.connected) {
+        socket.emit("hangUp", () => {});
+        return finish("ended");
+      }
+      socket.emit("hangUp", (receipt) => (receipt ? showReceipt(receipt) : finish("ended")));
     },
+    /** Done with the receipt. */
+    dismiss: () => saveReceipt(id, null),
   };
 }

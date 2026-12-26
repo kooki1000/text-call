@@ -5,16 +5,28 @@ import { useCall } from "../call/useCall";
 import { Screen } from "../ui/Screen";
 import { Incoming } from "./Incoming";
 import { Over } from "./Over";
+import { ReceiptScreen } from "./ReceiptScreen";
 import { Waiting } from "./Waiting";
 
 /** Whatever a call link shows this phone right now. */
 export function CallPage({ id, navigate }: { id: string; navigate: (path: string) => void }) {
-  const { state, answer, decline, hangUp } = useCall(id);
+  const { state, answer, decline, hangUp, dismiss } = useCall(id);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const home = () => navigate("/");
 
   if (state.screen === "loading") return <Screen />;
   if (state.screen === "over") return <Over reason={state.reason} onHome={home} />;
+  if (state.screen === "receipt") {
+    return (
+      <ReceiptScreen
+        receipt={state.receipt}
+        onDone={() => {
+          dismiss();
+          home();
+        }}
+      />
+    );
+  }
   if (state.screen === "incoming") {
     return (
       <Incoming

@@ -10,7 +10,7 @@ export function useRoute() {
   useEffect(() => {
     // Leaving a call with the browser's Back button hangs up.
     const onPop = () => {
-      socket.emit("hangUp");
+      socket.emit("hangUp", () => {});
       setPath(location.pathname);
     };
     addEventListener("popstate", onPop);
