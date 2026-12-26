@@ -1,0 +1,95 @@
+# Technical overview
+
+How the app (working name Ringtype) is meant to work. This is the plan: no app code exists yet. Screens, colors and behavior are in the [UI spec](ui.md).
+
+It is a web app (PWA) for one-to-one calls made of typing. Each person sees the other's text change as it is typed.
+
+## Stack
+
+| Part | Choice |
+| --- | --- |
+| App | React, TypeScript, Vite |
+| Install to home screen | vite-plugin-pwa (icon, manifest, service worker) |
+| Server | Bun, TypeScript, Socket.IO through its [Bun engine](https://socket.io/blog/bun-engine/) |
+| Storage | None. Calls live in the server's memory |
+| Local certificate | [mkcert](https://github.com/FiloSottile/mkcert) |
+
+Not included: accounts, a database, hosting and native apps.
+
+## Running setup
+
+One Bun server on a computer serves the app and handles the calls. Phones on the same Wi-Fi open the app from it.
+
+```mermaid
+flowchart LR
+  A[Caller's phone] <-->|HTTPS| S[Bun server]
+  S <-->|HTTP| B[Friend's phone]
+```
+
+- The server listens on both HTTPS and plain HTTP.
+- The call link uses HTTP, so a friend needs no certificate.
+- Without HTTPS, a phone [blocks the share sheet, copying and service workers](https://developer.mozilla.org/docs/Web/Security/Secure_Contexts/features_restricted_to_secure_contexts). Installing on Android and notifications need it too.
+- The test phones have the mkcert certificate installed and trusted.
+- Some Wi-Fi networks stop devices reaching each other, so this is checked first.
+
+## Code layout
+
+| Path | Holds |
+| --- | --- |
+| `app/` | The React app |
+| `server/index.ts` | Serves the app and runs Socket.IO |
+| `server/calls.ts` | Call states, seats and limits (tested) |
+| `shared/protocol.ts` | Messages, with their size and rate limits |
+| `shared/receipt.ts` | How each receipt number is counted (tested) |
+
+The project also has commands to develop, build, start and test.
+
+## Calls
+
+- A call is ringing, live, ended or missed. The server decides which.
+- Each call has a random link and two private seats. A third person is refused.
+- Each phone saves a code to take back its own seat. Socket.IO's [own recovery](https://socket.io/docs/v4/connection-state-recovery/) doesn't always work.
+- A ringing call stays open while the caller is away. This matters because [leaving Safari or locking an iPhone closes the connection](https://bugs.webkit.org/show_bug.cgi?id=247943), which happens when the caller goes to send the link.
+- A live call holds a dropped phone's seat for 30 seconds, then ends. The other phone shows that they're reconnecting, and both get the current lines back on return.
+- A finished call keeps only its link and outcome, so a late friend sees a missed call. A server restart clears everything.
+
+## Typing
+
+- A phone sends the whole current line on each change, not single keys, which copes with autocorrect.
+- It sends at most about ten updates a second and always includes the last change.
+- The server forwards each update to the other phone. It ignores lines over 120 characters and updates that come too fast.
+
+## Receipt
+
+Shown to both people after hang-up: call length, longest pause, time typed together, letters typed and letters taken back, plus a closing line picked from those numbers. It never shows deleted text.
+
+- The server times the call, pauses and overlaps on its own clock.
+- Each phone counts its own letters and sends running totals with every update. The server holds them and returns them on rejoin, so a reload doesn't start from zero.
+- Letters taken back are counted by the line getting shorter, since phone keyboards don't reliably report Backspace. Starting a new line doesn't count.
+- It can be saved as an image through the share sheet or a long press.
+
+## Phone limits
+
+- The Answer tap turns on sound and opens the keyboard. Before any tap, the browser may keep the ringtone silent.
+- An iPhone won't open the caller's keyboard by itself, so the caller needs a "tap to type" state.
+- Both lines must stay visible with the keyboard open in iPhone Safari and Android Chrome.
+- Over plain HTTP the text isn't encrypted. That is fine for a demo, not for private messages.
+
+## Build order
+
+| Stage | Done when |
+| --- | --- |
+| 0. Setup | A blank app opens over HTTPS on the computer and both phones |
+| 1. Live text | Typing on one phone shows on the other straight away |
+| 2. Calling | A friend answers from a link, and an old link shows a missed call |
+| 3. Dropped calls | A phone can be locked mid-call and rejoin |
+| 4. Receipt | Both phones show the same numbers, even after a drop |
+| 5. Look and sound | It matches the UI spec and opens full screen from its own icon |
+| 6. Finish | Someone new finishes a call unaided, and the clip and README are done |
+
+## Still open
+
+- How long an unanswered call rings (suggested: 5 minutes).
+- Which receipt numbers stay.
+- How lines are restored on rejoin: the server holds the current ones, or the other phone sends them back.
+- Ringing a closed app (suggested: no). It would mean saving a friend's notification address.
