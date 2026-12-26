@@ -31,11 +31,11 @@ export const ringtypeTheme = defineTheme({
     "--text-heading-2-leading": "1.2",
   },
   components: {
-    // The friend's initial sits on grey, not on a color of its own.
+    // Grey behind a friend's initial, not a color of its own. A screen can set the variables to change it.
     "avatar-fallback": {
       base: {
-        backgroundColor: "light-dark(#5c6370, #343d4a)",
-        color: "light-dark(#ffffff, #f2f4f7)",
+        backgroundColor: "var(--avatar-fill, light-dark(#5c6370, #343d4a))",
+        color: "var(--avatar-letter, light-dark(#ffffff, #f2f4f7))",
         fontWeight: "500",
       },
     },

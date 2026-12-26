@@ -5,41 +5,68 @@ import { Text } from "@astryxdesign/core/Text";
 import { colorVars } from "@astryxdesign/core/theme/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
-import { MAX_LINE, lineLength, type LineState } from "../../../shared/protocol";
-import { ClearIcon } from "../ui/icons";
+import { flushSync } from "react-dom";
+import { MAX_LINE, cleanName, lineLength, type LineState } from "../../../shared/protocol";
+import { ClearIcon, PencilIcon } from "../ui/icons";
+import { NameField } from "../ui/NameField";
+import { Screen } from "../ui/Screen";
 import { LineView } from "./LineView";
 import type { MyLine } from "./useLines";
 
 interface Props {
   friend: { name: string; line: LineState; typing: boolean };
   mine: MyLine;
+  myName: string;
+  onRename: (name: string) => void;
   /** Under the friend's name: the call timer, or that they're reconnecting. */
-  status?: string;
+  status?: ReactNode;
   /** At the end of the friend's header row. */
   action?: ReactNode;
   inputRef?: RefObject<HTMLTextAreaElement | null>;
 }
 
 function holdFocus(event: MouseEvent) {
-  if (!(event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement)) {
-    event.preventDefault();
+  const target = event.target as Element;
+  if (target.closest("textarea, input")) return;
+  event.preventDefault();
+  // Tapping away from the name field saves it and goes back to typing.
+  const editingName = document.activeElement instanceof HTMLInputElement;
+  if (editingName && !target.closest("[data-name-field]")) {
+    (event.currentTarget as HTMLElement).querySelector("textarea")?.focus();
   }
 }
 
 /** Tapping the friend's half or a button shouldn't close the keyboard. */
-function keepKeyboard(node: HTMLElement) {
-  node.addEventListener("mousedown", holdFocus);
-  return () => node.removeEventListener("mousedown", holdFocus);
+function keepKeyboard(node: HTMLElement | null) {
+  node?.addEventListener("mousedown", holdFocus);
+  return () => node?.removeEventListener("mousedown", holdFocus);
 }
 
-export function CallScreen({ friend, mine, status, action, inputRef }: Props) {
+export function CallScreen({ friend, mine, myName, onRename, status, action, inputRef }: Props) {
   const ownRef = useRef<HTMLTextAreaElement>(null);
   const textarea = inputRef ?? ownRef;
+  const nameRef = useRef<HTMLInputElement>(null);
   const [focused, setFocused] = useState(false);
-  const left = MAX_LINE - lineLength(mine.line.current);
+  /** The name being typed, or null when it isn't being changed. */
+  const [draft, setDraft] = useState<string | null>(null);
+  const editing = draft !== null;
+  const left = Math.max(0, MAX_LINE - lineLength(mine.line.current));
 
   // A computer can start typing at once. An iPhone waits for a tap.
   useEffect(() => textarea.current?.focus(), [textarea]);
+
+  const editName = () => {
+    // The field has to exist within the tap, or an iPhone won't keep the keyboard open.
+    flushSync(() => setDraft(myName));
+    nameRef.current?.focus();
+    nameRef.current?.select();
+  };
+
+  const saveName = () => {
+    const name = cleanName(draft);
+    setDraft(null);
+    if (name && name !== myName) onRename(name);
+  };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     // While composing, Return picks a word instead of ending the line.
@@ -57,48 +84,68 @@ export function CallScreen({ friend, mine, status, action, inputRef }: Props) {
   };
 
   return (
-    // The keyboard covers the home indicator, so its inset isn't needed then.
-    <main ref={keepKeyboard} {...stylex.props(styles.screen, focused && styles.keyboardOpen)}>
+    <Screen ref={keepKeyboard} xstyle={styles.call}>
       <section {...stylex.props(styles.half, styles.theirs)} aria-label={friend.name}>
         <header {...stylex.props(styles.header)}>
           <Avatar name={friend.name} size={40} tooltip={false} />
           <div {...stylex.props(styles.who)}>
             <div {...stylex.props(styles.name)}>{friend.name}</div>
-            {status && (
-              <Text type="supporting" display="block" hasTabularNumbers>
-                {status}
-              </Text>
-            )}
+            {status && <div {...stylex.props(styles.status)}>{status}</div>}
           </div>
           {action}
         </header>
         <LineView line={friend.line} typing={friend.typing} />
       </section>
-      <section {...stylex.props(styles.half, styles.mine)} aria-label="You">
-        <div {...stylex.props(styles.header, styles.passThrough)}>
-          <span {...stylex.props(styles.who, styles.name)}>You</span>
-          {left <= 20 && (
-            <Text type="supporting" color="inherit" hasTabularNumbers>
-              {left} left
-            </Text>
-          )}
-          {mine.line.current && (
-            <IconButton
-              label="Clear your line"
-              variant="ghost"
-              icon={<Icon icon={ClearIcon} />}
-              onClick={() => mine.type("")}
-              xstyle={styles.headerButton}
+      {/* The keyboard covers the home indicator, so its inset isn't needed then. */}
+      <section
+        {...stylex.props(styles.half, styles.mine, (focused || editing) && styles.keyboardOpen)}
+        aria-label="You"
+      >
+        {editing ? (
+          <div {...stylex.props(styles.nameStrip)} data-name-field>
+            <NameField
+              inCall
+              ref={nameRef}
+              value={draft}
+              onChange={setDraft}
+              onEnter={() => textarea.current?.focus()}
+              onBlur={saveName}
             />
-          )}
-        </div>
+          </div>
+        ) : (
+          <div {...stylex.props(styles.header, styles.passThrough)}>
+            <span {...stylex.props(styles.name)}>You</span>
+            <IconButton
+              label="Change your name"
+              variant="ghost"
+              icon={<Icon icon={PencilIcon} size="sm" />}
+              onClick={editName}
+              xstyle={[styles.headerButton, styles.pencil]}
+            />
+            <span {...stylex.props(styles.who)} />
+            {left <= 20 && (
+              <Text type="supporting" color="inherit" hasTabularNumbers>
+                {left} left
+              </Text>
+            )}
+            {mine.line.current && (
+              <IconButton
+                label="Clear your line"
+                variant="ghost"
+                icon={<Icon icon={ClearIcon} />}
+                onClick={() => mine.type("")}
+                xstyle={styles.headerButton}
+              />
+            )}
+          </div>
+        )}
         {/* No caret until the typing area has focus. */}
         <LineView
           mine
           line={mine.line}
           typing={mine.typing}
           caret={focused}
-          placeholder={focused ? "Start typing" : "Tap to type"}
+          placeholder={editing ? undefined : focused ? "Start typing" : "Tap to type"}
         />
         <textarea
           ref={textarea}
@@ -109,9 +156,12 @@ export function CallScreen({ friend, mine, status, action, inputRef }: Props) {
           value={mine.line.current}
           onChange={(event) => {
             const { value } = event.target;
+            const { inputType, isComposing } = event.nativeEvent as InputEvent;
+            if (!value.includes("\n")) mine.type(value, isComposing);
             // Some Android keyboards add a line break without a Return key event.
-            if (value.includes("\n")) mine.enter(value.replaceAll("\n", ""));
-            else mine.type(value, (event.nativeEvent as InputEvent).isComposing);
+            else if (inputType === "insertLineBreak") mine.enter(value.replaceAll("\n", ""));
+            // A pasted line break isn't Return.
+            else mine.type(value.replace(/\s*\n\s*/g, " "));
           }}
           onCompositionEnd={(event) => mine.type(event.currentTarget.value)}
           onKeyDown={onKeyDown}
@@ -120,26 +170,14 @@ export function CallScreen({ friend, mine, status, action, inputRef }: Props) {
           onBlur={() => setFocused(false)}
         />
       </section>
-    </main>
+    </Screen>
   );
 }
 
 const styles = stylex.create({
-  // Fills what is left above the on-screen keyboard. See useViewport.
-  screen: {
+  call: {
     "--top-inset": "max(env(safe-area-inset-top, 0px), 12px)",
-    "--bottom-inset": "env(safe-area-inset-bottom, 0px)",
-    position: "fixed",
-    top: "var(--viewport-top, 0px)",
-    left: 0,
-    right: 0,
-    height: "var(--viewport-height, 100%)",
-    maxWidth: 480,
-    marginInline: "auto",
-    display: "flex",
-    flexDirection: "column",
-    backgroundColor: colorVars["--color-background-body"],
-    color: colorVars["--color-text-primary"],
+    overflowY: "hidden",
     touchAction: "none",
   },
   keyboardOpen: {
@@ -162,6 +200,7 @@ const styles = stylex.create({
     paddingBottom: 20,
   },
   mine: {
+    "--bottom-inset": "env(safe-area-inset-bottom, 0px)",
     flexBasis: "calc(var(--bottom-inset) + 72px)",
     gap: 4,
     paddingTop: 4,
@@ -176,6 +215,15 @@ const styles = stylex.create({
     gap: 12,
     height: 44,
   },
+  // Takes the place of the header row, from one edge of the screen to the other.
+  nameStrip: {
+    position: "relative",
+    zIndex: 2,
+    flexShrink: 0,
+    height: 48,
+    marginTop: -4,
+    marginInline: -20,
+  },
   // Taps on the header text reach the typing area underneath.
   passThrough: {
     pointerEvents: "none",
@@ -185,6 +233,11 @@ const styles = stylex.create({
     position: "relative",
     zIndex: 2,
     pointerEvents: "auto",
+  },
+  pencil: {
+    width: 44,
+    height: 44,
+    marginInlineStart: -16,
   },
   who: {
     flexGrow: 1,
@@ -196,6 +249,9 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
     overflow: "hidden",
     textOverflow: "ellipsis",
+  },
+  status: {
+    display: "flex",
   },
   // The typing area covers your half and is invisible.
   capture: {
