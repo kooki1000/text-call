@@ -126,6 +126,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 - Rows are 52px with 1px dividers, and numbers use tabular figures.
 - Deleted text is never shown.
 - **Share receipt** is the main button. **Done** goes to Home.
+- The shared image is the receipt on white, with the app's name at the bottom. Where the share sheet isn't available, it opens in a dialog to press and hold.
 - The set of numbers isn't final.
 
 ## Motion
@@ -150,5 +151,4 @@ With reduced motion on, all of these stop.
 ## Not designed yet
 
 - Missed call, declined call and reconnecting
-- The image that Share receipt produces
 - Ringtone and other sounds
