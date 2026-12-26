@@ -23,3 +23,7 @@ export const saveName = (name: string) => write("ringtype.name", name);
 export const loadSeat = (id: string) => read(seatKey(id));
 export const saveSeat = (id: string, key: string) => write(seatKey(id), key);
 export const clearSeat = (id: string) => write(seatKey(id), null);
+
+// Not randomUUID, which a phone on plain HTTP doesn't have.
+export const newSeatKey = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");

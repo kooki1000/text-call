@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Lines, LinkState, Outcome, SeatView } from "../../../shared/protocol";
 import { socket } from "../socket";
-import { clearSeat, loadSeat, saveName, saveSeat } from "../storage";
+import { clearSeat, loadSeat, newSeatKey, saveName, saveSeat } from "../storage";
 
 export type CallState =
   | { screen: "loading" }
@@ -87,17 +87,24 @@ export function useCall(id: string) {
         theyAreHere: true,
         elapsed: 0,
       };
+      // Saved before sending, so this phone can take its seat back if the reply is lost.
+      const key = newSeatKey();
+      saveSeat(id, key);
       showView(view);
-      socket.emit("answer", id, name, (seat) => {
-        if (!seat) return socket.emit("open", id, showLink);
-        saveSeat(id, seat.key);
-        showView(seat.view);
+      socket.emit("answer", id, name, key, (answered) => {
+        if (answered) return showView(answered);
+        clearSeat(id);
+        socket.emit("open", id, showLink);
       });
     },
     decline: () => socket.emit("decline", id),
     hangUp() {
-      socket.emit("hangUp");
+      socket.emit("hangUp", id, loadSeat(id) ?? "");
       finish("ended");
+    },
+    rename(name: string) {
+      saveName(name);
+      socket.emit("name", id, loadSeat(id) ?? "", name);
     },
   };
 }

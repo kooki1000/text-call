@@ -74,15 +74,14 @@ export function createApp({ distDir, linkBase }: { distDir: string; linkBase: ()
       reply(calls.linkState(id));
     });
 
-    phone.on("answer", (id, name, reply) => {
+    phone.on("answer", (id, name, key, reply) => {
       if (typeof id !== "string" || typeof reply !== "function" || !allowRequest()) return;
       hangUp();
       // Leave first, or this phone hears that its own call is now full.
       void phone.leave(linkRoom(id));
-      const key = calls.answer(id, name);
-      if (!key) return reply(null);
+      if (!calls.answer(id, name, key)) return reply(null);
       takeSeat(phone, id, "friend");
-      reply({ key, view: calls.view(id, "friend") });
+      reply(calls.view(id, "friend"));
     });
 
     phone.on("decline", (id) => {
@@ -97,14 +96,20 @@ export function createApp({ distDir, linkBase }: { distDir: string; linkBase: ()
       if (!role) return reply(null);
       takeSeat(phone, id, role);
       const view = calls.view(id, role);
-      reply({ key, role, view, link: `${linkBase()}/c/${id}`, lines: calls.lines(id, role) });
+      reply({ role, view, link: `${linkBase()}/c/${id}`, lines: calls.lines(id, role) });
     });
 
-    phone.on("hangUp", hangUp);
+    phone.on("hangUp", (id, key) => {
+      const role = typeof id === "string" && calls.roleOf(id, key);
+      if (!role) return;
+      // Off the seat first, so this phone isn't told what it just did.
+      if (phone.data.seat?.id === id) leaveSeat(phone);
+      calls.hangUp(id, role);
+    });
 
-    phone.on("name", (name) => {
-      const { seat } = phone.data;
-      if (seat && allowRequest()) calls.rename(seat.id, seat.role, name);
+    phone.on("name", (id, key, name) => {
+      const role = typeof id === "string" && allowRequest() && calls.roleOf(id, key);
+      if (role) calls.rename(id, role, name);
     });
 
     phone.on("line", (line) => {

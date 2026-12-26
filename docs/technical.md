@@ -64,7 +64,7 @@ The project also has commands to develop, build, start and test.
 - A call is ringing, live, ended or missed. The server decides which.
 - Each call has a random link and two private seats. A third person is refused.
 - Both people set a name before the call, on Home or on the incoming call screen, and can change it during the call. The server keeps it with their seat and tells the other phone. Names are up to 24 characters and can't be blank: the caller has to enter one, a friend who doesn't is called "Friend", and clearing a name during a call keeps the old one.
-- Each phone saves a code to take back its own seat. Socket.IO's [own recovery](https://socket.io/docs/v4/connection-state-recovery/) doesn't always work.
+- Each phone saves a code to take back its own seat. Socket.IO's [own recovery](https://socket.io/docs/v4/connection-state-recovery/) doesn't always work. The friend's phone makes its code before answering, so a lost reply can't lock them out. Hanging up and renaming send the code too, so they still count when tapped offline.
 - An unanswered call rings for 5 minutes, then counts as missed. Cancelling does the same.
 - A ringing call stays open while the caller is away. This matters because [leaving Safari or locking an iPhone closes the connection](https://bugs.webkit.org/show_bug.cgi?id=247943), which happens when the caller goes to send the link. If the friend answers meanwhile, the caller has 2 minutes to get back.
 - Leaving the call page with the browser's Back button hangs up.
