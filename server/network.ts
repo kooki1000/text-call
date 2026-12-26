@@ -12,7 +12,7 @@ interface Address {
 export function rankAddresses(found: Address[]): string[] {
   const rank = ({ name, address }: Address) =>
     (/^(en|eth|wl)/.test(name) ? 0 : 2) + (address.startsWith("192.168.") ? 0 : 1);
-  return [...found].sort((a, b) => rank(a) - rank(b)).map((entry) => entry.address);
+  return found.toSorted((a, b) => rank(a) - rank(b)).map((entry) => entry.address);
 }
 
 /** This computer's IPv4 addresses on local networks, most likely Wi-Fi address first. */
