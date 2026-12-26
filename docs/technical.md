@@ -42,6 +42,7 @@ flowchart LR
 ```
 
 - The server listens on both HTTPS and plain HTTP.
+- It sends text files gzipped, which brings the first load from about 970 KB to 300 KB.
 - The call link uses HTTP, so a friend needs no certificate.
 - Without HTTPS, a phone [blocks the share sheet, the Clipboard API and service workers](https://developer.mozilla.org/docs/Web/Security/Secure_Contexts/features_restricted_to_secure_contexts). Installing on Android and notifications need it too. The link's Copy button uses the older copy command there instead.
 - The QR code of the link is made on the phone with [lean-qr](https://github.com/davidje13/lean-qr), so the link goes to no other service.
@@ -64,11 +65,11 @@ The project also has commands to develop, build, start and test.
 
 - A call is ringing, live, ended or missed. The server decides which.
 - Each call has a random link and two private seats. A third person is refused.
-- Both people set a name before the call, on Home or on the incoming call screen, and can change it during the call. The server keeps it with their seat and tells the other phone. Names are up to 24 characters and can't be blank: the caller has to enter one, a friend who doesn't is called "Friend", and clearing a name during a call keeps the old one.
+- Both people set a name before the call, on Home or on the incoming call screen, both filled with the name last used, and can change it during the call. The server keeps it with their seat and tells the other phone. Names are up to 24 characters and can't be blank: the caller has to enter one, a friend who doesn't is called "Friend", and clearing a name during a call keeps the old one.
 - Each phone saves a code to take back its own seat. Socket.IO's [own recovery](https://socket.io/docs/v4/connection-state-recovery/) doesn't always work. The friend's phone makes its code before answering, so a lost reply can't lock them out. Hanging up and renaming send the code too, so they still count when tapped offline.
 - An unanswered call rings for 5 minutes, then counts as missed. Cancelling does the same.
 - A ringing call stays open while the caller is away. This matters because [leaving Safari or locking an iPhone closes the connection](https://bugs.webkit.org/show_bug.cgi?id=247943), which happens when the caller goes to send the link. If the friend answers meanwhile, the caller has 2 minutes to get back.
-- Leaving the call page with the browser's Back button hangs up.
+- The browser's Back button hangs up. During a call it stays on the page and shows the receipt, like End call. While the call still rings it cancels and goes Home. A friend who opened the link directly has no page of the app to go back to, so Back leaves it and the call holds their seat.
 - A live call holds a dropped phone's seat for 30 seconds, then ends. The other phone shows that they're reconnecting, and both get the current lines back on return. The server holds those lines for this, only while the call lasts.
 - A finished call keeps only its link and outcome, so a late friend sees a missed call. A server restart clears everything.
 

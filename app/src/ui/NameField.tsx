@@ -30,7 +30,10 @@ export function NameField({ value, onChange, onEnter, onBlur, placeholder, inCal
         onChange={(event) => onChange(clampLine(event.target.value, MAX_NAME))}
         onKeyDown={(event) => {
           // While composing, Return picks a word.
-          if (event.key === "Enter" && !event.nativeEvent.isComposing) onEnter?.();
+          if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+          // `onEnter` can move focus, and the Return would then start a new line there.
+          event.preventDefault();
+          onEnter?.();
         }}
         onBlur={onBlur}
         autoComplete="off"
@@ -86,7 +89,12 @@ const styles = stylex.create({
       color: colorVars["--color-text-secondary"],
     },
   },
+  // The browser's own highlight is dark text on blue, which can't be read on the blue half.
   inputInCall: {
     color: colorVars["--color-on-accent"],
+    "::selection": {
+      color: colorVars["--color-on-accent"],
+      backgroundColor: "rgb(255 255 255 / 0.3)",
+    },
   },
 });
