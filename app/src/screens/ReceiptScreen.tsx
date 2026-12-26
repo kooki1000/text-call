@@ -100,11 +100,14 @@ export function ReceiptScreen({ receipt, onDone }: { receipt: Receipt; onDone: (
 }
 
 const styles = stylex.create({
+  // Scrolls on a short screen, so the buttons under it stay in reach.
   paper: {
     display: "flex",
     flexDirection: "column",
     flexGrow: 1,
-    flexShrink: 0,
+    flexShrink: 1,
+    minHeight: 0,
+    overflowY: "auto",
     gap: 24,
     paddingInline: 20,
     paddingTop: "calc(env(safe-area-inset-top, 0px) + 20px)",

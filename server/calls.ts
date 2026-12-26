@@ -261,12 +261,13 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
 
       const now = clock.now();
       breakQuiet(call, now);
-      seat.typedAt = now;
       const them = seatOf(call, role === "caller" ? "friend" : "caller")!;
-      if (now - them.typedAt < TYPING_MS) {
+      // At once means they typed in the middle of your typing. A quick reply doesn't.
+      if (seat.typedAt < them.typedAt && now - seat.typedAt < TYPING_MS) {
         if (now >= call.togetherUntil) call.together++;
-        call.togetherUntil = Math.min(now, them.typedAt) + TYPING_MS;
+        call.togetherUntil = now + TYPING_MS;
       }
+      seat.typedAt = now;
       return true;
     },
 
