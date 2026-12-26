@@ -5,7 +5,7 @@ import { App } from "./App";
 import "@astryxdesign/core/reset.css";
 import "@astryxdesign/core/astryx.css";
 import "@fontsource-variable/inter";
-import "./global.css";
+import "./app.css";
 import { ringtypeTheme } from "./theme";
 
 createRoot(document.getElementById("root")!).render(

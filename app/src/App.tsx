@@ -1,28 +1,24 @@
-import { Heading, Text } from "@astryxdesign/core/Text";
-import { colorVars, spacingVars } from "@astryxdesign/core/theme/tokens.stylex";
-import * as stylex from "@stylexjs/stylex";
-import { APP_NAME } from "../../shared/app";
+import { useEffect } from "react";
+import { CallScreen } from "./call/CallScreen";
+import { useMyLine, useTheirLine } from "./call/useLines";
+import { useViewport } from "./lib/useViewport";
+import { sendLine, socket } from "./socket";
 
 export function App() {
-  return (
-    <main {...stylex.props(styles.screen)}>
-      <Heading level={1}>{APP_NAME}</Heading>
-      <Text color="secondary">A phone call made of typing.</Text>
-    </main>
-  );
-}
+  useViewport();
+  const theirs = useTheirLine();
+  const mine = useMyLine(sendLine);
+  const { receive } = theirs;
+  const { resend } = mine;
 
-const styles = stylex.create({
-  screen: {
-    display: "flex",
-    flexDirection: "column",
-    justifyContent: "center",
-    gap: spacingVars["--spacing-2"],
-    boxSizing: "border-box",
-    minHeight: "100dvh",
-    maxWidth: 480,
-    marginInline: "auto",
-    paddingInline: spacingVars["--spacing-5"],
-    backgroundColor: colorVars["--color-background-body"],
-  },
-});
+  useEffect(() => {
+    socket.on("line", receive);
+    socket.on("connect", resend);
+    return () => {
+      socket.off("line", receive);
+      socket.off("connect", resend);
+    };
+  }, [receive, resend]);
+
+  return <CallScreen friend={{ name: "Friend", line: theirs.line, typing: theirs.typing }} mine={mine} />;
+}
