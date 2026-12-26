@@ -22,6 +22,7 @@ The caller goes through Home, Waiting, Live call and Receipt. The friend opens t
 Both themes share:
 
 - Brand blue `#1B5FD9` for primary buttons, the Home header, your half of the call and the caller's avatar
+- Black at 20% over the blue for the name field in a call
 - Red `#D13438` for Decline and End call
 - Green `#188A4B` for Answer
 - White text and icons on all three
@@ -56,7 +57,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 | <img src="screenshots/home-light.png" width="260" alt="Home, light"> | <img src="screenshots/home-dark.png" width="260" alt="Home, dark"> |
 
 - The blue block fills the screen down to the form. It holds the app name, the headline with a blinking caret, and one line saying what the app does.
-- "Your name" is one field, with the label on the left and the value on the right. It can also be changed during a call.
+- "Your name" is one field, with the label on the left and the value on the right. It takes up to 24 characters and can also be changed during a call.
 - **New call** opens Waiting. It needs a name: with the field empty, it puts the cursor there instead.
 
 ### Waiting
@@ -77,7 +78,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 | <img src="screenshots/incoming-light.png" width="260" alt="Incoming call, light"> | <img src="screenshots/incoming-dark.png" width="260" alt="Incoming call, dark"> |
 
 - The caller's initial in a 120px blue circle, then their name and "Incoming text call".
-- Above the two buttons, the same "Your name" field as on Home. Left empty, the call uses "Friend". The mockup doesn't show this.
+- Above the two buttons, the same "Your name" field as on Home. It starts empty with "Friend" as its placeholder, and the call uses "Friend" if left that way.
 - **Decline** goes to Home, **Answer** to the call.
 
 ### Live call
@@ -89,6 +90,10 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 | Empty line | Near the limit |
 | --- | --- |
 | <img src="screenshots/live-call-empty.png" width="260" alt="Live call with an empty line"> | <img src="screenshots/live-call-long.png" width="260" alt="Live call with a long line"> |
+
+| Changing your name, light | Changing your name, dark |
+| --- | --- |
+| <img src="screenshots/live-call-name-light.png" width="260" alt="Changing your name in a call, light"> | <img src="screenshots/live-call-name-dark.png" width="260" alt="Changing your name in a call, dark"> |
 
 **Layout**
 
@@ -104,7 +109,8 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 - Return starts a new line. The current one becomes the previous line.
 - The clear button (✕) shows only when your line has text.
 - Tapping anywhere in your half opens the keyboard.
-- A pencil beside "You" turns that row into a name field. Return or tapping away saves it, and your friend sees the new name at once. Clearing the field keeps the old name. The mockup doesn't show this.
+- A pencil beside "You" turns that row into a name field that runs edge to edge. The character count, clear button and your line's caret hide, and the keyboard types into the name.
+- Return or tapping away saves the name, and your friend sees it at once. Clearing the field keeps the old name.
 - The caret is solid while that person types and blinks when they stop.
 - An empty line reads "Start typing".
 - **End call** opens the Receipt.
