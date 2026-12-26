@@ -116,7 +116,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 - Return or tapping away saves the name, and your friend sees it at once. Clearing the field keeps the old name.
 - The caret is solid while that person types and blinks when they stop.
 - An empty line reads "Start typing".
-- **End call** opens the Receipt.
+- **End call** opens the Receipt, and so does the browser's Back button.
 
 ### Receipt
 

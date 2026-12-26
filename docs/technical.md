@@ -68,7 +68,7 @@ The project also has commands to develop, build, start and test.
 - Each phone saves a code to take back its own seat. Socket.IO's [own recovery](https://socket.io/docs/v4/connection-state-recovery/) doesn't always work. The friend's phone makes its code before answering, so a lost reply can't lock them out. Hanging up and renaming send the code too, so they still count when tapped offline.
 - An unanswered call rings for 5 minutes, then counts as missed. Cancelling does the same.
 - A ringing call stays open while the caller is away. This matters because [leaving Safari or locking an iPhone closes the connection](https://bugs.webkit.org/show_bug.cgi?id=247943), which happens when the caller goes to send the link. If the friend answers meanwhile, the caller has 2 minutes to get back.
-- Leaving the call page with the browser's Back button hangs up.
+- The browser's Back button hangs up. During a call it stays on the page and shows the receipt, like End call. While the call still rings it cancels and goes Home. A friend who opened the link directly has no page of the app to go back to, so Back leaves it and the call holds their seat.
 - A live call holds a dropped phone's seat for 30 seconds, then ends. The other phone shows that they're reconnecting, and both get the current lines back on return. The server holds those lines for this, only while the call lasts.
 - A finished call keeps only its link and outcome, so a late friend sees a missed call. A server restart clears everything.
 

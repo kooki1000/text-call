@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Lines, LinkState, Outcome, SeatView } from "../../../shared/protocol";
 import type { Receipt } from "../../../shared/receipt";
+import { holdBack } from "../route";
 import { socket } from "../socket";
 import { playHangUp } from "../sound";
 import { clearSeat, loadLeaving, loadReceipt, loadSeat, newSeatKey, saveName, saveReceipt, saveSeat } from "../storage";
@@ -70,13 +71,23 @@ export function useCall(id: string) {
     [id, finish],
   );
 
+  const live = state.screen === "seat" && state.view.phase === "live";
+
   // Both phones hear a live call end.
   const wasLive = useRef(false);
   useEffect(() => {
-    const live = state.screen === "seat" && state.view.phase === "live";
     if (wasLive.current && !live) playHangUp();
     wasLive.current = live;
-  }, [state]);
+  }, [live]);
+
+  const hangUp = useCallback(() => {
+    // The call screen goes at once, and the receipt follows.
+    if (!leaveCall(id)) return finish("ended");
+    setState({ screen: "over", reason: "leaving" });
+  }, [id, finish]);
+
+  // Back during a call hangs up like End call, so the receipt still shows.
+  useEffect(() => (live ? holdBack(hangUp) : undefined), [live, hangUp]);
 
   useEffect(() => {
     const stop = onLeft(id, (receipt) => (receipt ? showReceipt(receipt) : finish("ended")));
@@ -140,11 +151,7 @@ export function useCall(id: string) {
       });
     },
     decline: () => socket.emit("decline", id),
-    hangUp() {
-      // The call screen goes at once, and the receipt follows.
-      if (!leaveCall(id)) return finish("ended");
-      setState({ screen: "over", reason: "leaving" });
-    },
+    hangUp,
     rename(name: string) {
       saveName(name);
       socket.emit("name", id, loadSeat(id) ?? "", name);
