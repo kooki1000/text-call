@@ -57,7 +57,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 
 - The blue block fills the screen down to the form. It holds the app name, the headline with a blinking caret, and one line saying what the app does.
 - "Your name" is one field, with the label on the left and the value on the right. It can also be changed during a call.
-- **New call** opens Waiting.
+- **New call** opens Waiting. It needs a name: with the field empty, it puts the cursor there instead.
 
 ### Waiting
 
@@ -104,7 +104,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 - Return starts a new line. The current one becomes the previous line.
 - The clear button (✕) shows only when your line has text.
 - Tapping anywhere in your half opens the keyboard.
-- A pencil beside "You" turns that row into a name field. Return or tapping away saves it, and your friend sees the new name at once. The mockup doesn't show this.
+- A pencil beside "You" turns that row into a name field. Return or tapping away saves it, and your friend sees the new name at once. Clearing the field keeps the old name. The mockup doesn't show this.
 - The caret is solid while that person types and blinks when they stop.
 - An empty line reads "Start typing".
 - **End call** opens the Receipt.
