@@ -96,7 +96,8 @@ export function createApp({ distDir, linkBase }: { distDir: string; linkBase: ()
       const role = calls.rejoin(id, key);
       if (!role) return reply(null);
       takeSeat(phone, id, role);
-      reply({ key, role, view: calls.view(id, role), link: `${linkBase()}/c/${id}` });
+      const view = calls.view(id, role);
+      reply({ key, role, view, link: `${linkBase()}/c/${id}`, lines: calls.lines(id, role) });
     });
 
     phone.on("hangUp", hangUp);
@@ -108,10 +109,11 @@ export function createApp({ distDir, linkBase }: { distDir: string; linkBase: ()
 
     phone.on("line", (line) => {
       const { seat } = phone.data;
-      if (!seat || !calls.isLive(seat.id) || !isLineState(line) || !allowLine()) return;
-      // Passed on field by field, so nothing else rides along.
-      const { n, previous, current } = line;
-      io.to(seatRoom(seat.id, seat.role === "caller" ? "friend" : "caller")).emit("line", { n, previous, current });
+      if (!seat || !isLineState(line) || !allowLine()) return;
+      // Copied field by field, so nothing else is kept or passed on.
+      const clean = { n: line.n, previous: line.previous, current: line.current };
+      if (!calls.line(seat.id, seat.role, clean)) return;
+      io.to(seatRoom(seat.id, seat.role === "caller" ? "friend" : "caller")).emit("line", clean);
     });
 
     phone.on("disconnect", () => {

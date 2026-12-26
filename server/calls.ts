@@ -1,6 +1,7 @@
 /** Who is in each call and what state it is in. Nothing here is written to disk. */
 
-import { cleanName, type LinkState, type Outcome, type Role, type SeatView } from "../shared/protocol";
+import { cleanName, emptyLine } from "../shared/protocol";
+import type { LineState, Lines, LinkState, Outcome, Role, SeatView } from "../shared/protocol";
 
 /** How long an unanswered call rings. */
 export const RING_MS = 5 * 60_000;
@@ -17,6 +18,8 @@ interface Seat {
   key: string;
   name: string;
   here: boolean;
+  /** Kept only while the call is, so a phone that comes back can show it again. */
+  line: LineState;
   hold?: unknown;
 }
 
@@ -74,7 +77,7 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
       if (!clean || open.size >= MAX_OPEN) return null;
       const call: Call = {
         id: randomId(),
-        caller: { key: crypto.randomUUID(), name: clean, here: true },
+        caller: { key: crypto.randomUUID(), name: clean, here: true, line: emptyLine },
         answeredAt: 0,
       };
       call.ringing = clock.set(() => finish(call, "missed"), RING_MS);
@@ -93,7 +96,7 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
       const call = open.get(id);
       if (!call || call.friend) return null;
       clock.clear(call.ringing);
-      call.friend = { key: crypto.randomUUID(), name: cleanName(name) || "Friend", here: true };
+      call.friend = { key: crypto.randomUUID(), name: cleanName(name) || "Friend", here: true, line: emptyLine };
       call.answeredAt = clock.now();
       if (!call.caller.here) holdSeat(call, call.caller, CALLER_RETURN_MS);
       onChange(id);
@@ -143,7 +146,20 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
       onChange(id);
     },
 
-    isLive: (id: string) => open.get(id)?.friend !== undefined,
+    /** Keeps a line from a live call. False if there is no such call to pass it on in. */
+    line(id: string, role: Role, line: LineState) {
+      const call = open.get(id);
+      const seat = call?.friend && seatOf(call, role);
+      if (!seat) return false;
+      seat.line = line;
+      return true;
+    },
+
+    lines(id: string, role: Role): Lines {
+      const call = open.get(id);
+      const lineOf = (whose: Role) => (call && seatOf(call, whose)?.line) || emptyLine;
+      return { mine: lineOf(role), theirs: lineOf(role === "caller" ? "friend" : "caller") };
+    },
 
     view(id: string, role: Role): SeatView {
       const call = open.get(id);

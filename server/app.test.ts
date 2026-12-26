@@ -56,11 +56,17 @@ test("a call rings, is answered, passes lines both ways and ends", async () => {
   expect((await toFriend).current).toBe("hello");
   expect(overheard).toBe(false);
 
-  const over = next(caller, "call");
+  // A phone that drops and comes back gets both lines again.
+  const back = await connect();
+  const restored = (await back.emitWithAck("rejoin", id, key))!;
+  expect(restored.lines.mine.current).toBe("hello");
+  expect(restored.lines.theirs.current).toBe("hi");
+
+  const over = next(back, "call");
   friend.emit("hangUp");
   expect((await over).phase).toBe("ended");
   expect(await third.emitWithAck("open", id)).toEqual({ kind: "ended" });
-  expect(await caller.emitWithAck("rejoin", id, key)).toBeNull();
+  expect(await back.emitWithAck("rejoin", id, key)).toBeNull();
 });
 
 test("the other phone hears about a rename, a decline and a lost connection", async () => {

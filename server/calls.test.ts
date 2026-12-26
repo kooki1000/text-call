@@ -83,6 +83,17 @@ test("a dropped phone has its seat held, then the call ends", () => {
   expect(calls.view(id, "caller").phase).toBe("ended");
 });
 
+test("lines are kept for a phone that comes back, and only while the call lasts", () => {
+  const { calls, id } = live();
+  const line = { n: 1, previous: "hi", current: "there" };
+  expect(calls.line(id, "caller", line)).toBe(true);
+  expect(calls.lines(id, "friend").theirs).toEqual(line);
+  expect(calls.lines(id, "caller").mine).toEqual(line);
+  calls.hangUp(id, "caller");
+  expect(calls.line(id, "caller", line)).toBe(false);
+  expect(calls.lines(id, "friend").theirs.current).toBe("");
+});
+
 test("a ringing call waits for its caller, who gets longer if answered while away", () => {
   const { calls, pass } = setup();
   const { id, key } = calls.create("Koki")!;

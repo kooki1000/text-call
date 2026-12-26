@@ -75,6 +75,12 @@ export interface Seat {
   view: SeatView;
 }
 
+/** Both people's lines as the server last had them. */
+export interface Lines {
+  mine: LineState;
+  theirs: LineState;
+}
+
 export interface ClientToServer {
   /** Starts a call. The reply is null without a name. */
   create: (name: string, reply: (call: { id: string; key: string } | null) => void) => void;
@@ -83,7 +89,11 @@ export interface ClientToServer {
   answer: (id: string, name: string, reply: (seat: Seat | null) => void) => void;
   decline: (id: string) => void;
   /** Takes back your own seat after a reload or a dropped connection. */
-  rejoin: (id: string, key: string, reply: (seat: (Seat & { role: Role; link: string }) | null) => void) => void;
+  rejoin: (
+    id: string,
+    key: string,
+    reply: (seat: (Seat & { role: Role; link: string; lines: Lines }) | null) => void,
+  ) => void;
   hangUp: () => void;
   name: (name: string) => void;
   line: (line: LineState) => void;
