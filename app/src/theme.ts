@@ -24,9 +24,20 @@ export const ringtypeTheme = defineTheme({
     "--radius-element": "14px",
     "--size-element-lg": "52px",
     "--text-body-leading": "1.35",
+    "--text-supporting-size": "13px",
     "--text-heading-1-size": "40px",
     "--text-heading-1-leading": "1.1",
     "--text-heading-2-size": "28px",
     "--text-heading-2-leading": "1.2",
+  },
+  components: {
+    // The friend's initial sits on grey, not on a color of its own.
+    "avatar-fallback": {
+      base: {
+        backgroundColor: "light-dark(#5c6370, #343d4a)",
+        color: "light-dark(#ffffff, #f2f4f7)",
+        fontWeight: "500",
+      },
+    },
   },
 });
