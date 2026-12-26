@@ -19,9 +19,18 @@ A phone call made of typing. Your friend's screen rings, they answer, and you wa
 
 ## Running it
 
-You need [Bun](https://bun.com), a computer to run the server, and two phones on the same Wi-Fi.
+You need [Bun](https://bun.com), [mkcert](https://github.com/FiloSottile/mkcert), a computer to run the server, and two phones on the same Wi-Fi.
 
-<!-- Add the install and start commands, then how to open the app on each phone. -->
+```sh
+bun install
+bun run cert    # once, and again if your computer's address changes
+bun run build
+bun run start
+```
+
+`bun run cert` also prints how to trust the certificate on a test phone. `bun run start` prints the address to open.
+
+To work on the code, run `bun run dev` and open http://localhost:5173. Check it with `bun test` and `bun run typecheck`.
 
 ## Limitations
 
