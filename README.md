@@ -6,11 +6,41 @@ A phone call made of typing. Your friend's screen rings, they answer, and you wa
 
 ## Features
 
-<!-- List each feature once it works. -->
+- Call a friend with a link. Their screen rings and they answer or decline, with no account and nothing to install.
+- Watch each other type, letter by letter. Your last line stays above the one you're writing.
+- Change your name before the call or in the middle of it.
+- Lock your phone or lose Wi-Fi for up to 30 seconds and the call is still there.
+- Get a receipt when you hang up, with numbers about the call and a picture to share. It never shows deleted text.
+- Light and dark, following the phone. It can also be added to the home screen.
 
 ## How it works
 
-<!-- How text gets from one phone to the other, and what the server does. A diagram helps. -->
+One server runs on a computer and both phones talk to it over Socket.IO.
+
+```mermaid
+sequenceDiagram
+  participant A as Caller
+  participant S as Server
+  participant B as Friend
+  A->>S: New call
+  S->>A: A link
+  A-->>B: Sends the link any way you like
+  B->>S: Opens it, and it rings
+  B->>S: Answer
+  loop While they type
+    A->>S: My current line
+    S->>B: Passed on
+    B->>S: My current line
+    S->>A: Passed on
+  end
+  A->>S: Hang up
+  S->>A: Receipt
+  S->>B: Receipt
+```
+
+Each phone sends its whole current line, at most about ten times a second, rather than single keys. That way autocorrect and a lost update sort themselves out with the next one. The server holds the current lines only while the call lasts, so a phone that drops can get them back. Nothing is written to disk.
+
+More in the [technical overview](docs/technical.md) and the [UI spec](docs/ui.md).
 
 ## Built with
 
@@ -29,13 +59,19 @@ bun run build
 bun run start
 ```
 
-`bun run cert` also prints how to trust the certificate on a test phone. `bun run start` prints the address to open. Enter your name, tap New call and send the link to the second phone. To try both sides on one computer, open the link in a private window.
+`bun run cert` also prints how to trust the certificate on a test phone. Your own phone needs that for the share sheet, the copy button and Add to Home Screen. A friend who opens your link doesn't need it. `bun run start` prints the address to open. Enter your name, tap New call and send the link to the second phone. To try both sides on one computer, open the link in a private window.
 
 To work on the code, run `bun run dev` and open http://localhost:5173. Before committing, `bun run check` runs the format check, the linter, the type check and the tests. `bun run fmt` formats the code with [Oxfmt](https://oxc.rs), and `bun run lint:fix` fixes what [Oxlint](https://oxc.rs) can.
 
 ## Limitations
 
-<!-- What it doesn't do, and why. -->
+- It isn't hosted. Both phones have to be on the same Wi-Fi as the computer, and some networks don't let devices reach each other.
+- The friend's link is plain HTTP, so what you type isn't encrypted on the way. Don't use it for anything private.
+- It rings only while the page is open. A closed phone won't ring.
+- A call is between two people, and a line holds 120 characters.
+- Restarting the server ends every call.
+- A browser stays silent until the page is tapped, so the first ring can start late.
+- It needs iOS 17.5 or Chrome 123, or later.
 
 ## Credits
 
