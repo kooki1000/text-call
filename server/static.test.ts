@@ -32,6 +32,11 @@ describe("staticFiles", () => {
     }
   });
 
+  test("refuses a path the file system can't take", async () => {
+    expect((await get("/%00")).status).toBe(400);
+    expect((await get(`/${"a".repeat(5000)}`)).status).toBe(400);
+  });
+
   test("reports a missing file", async () => {
     expect((await get("/assets/gone.js")).status).toBe(404);
   });

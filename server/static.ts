@@ -12,10 +12,13 @@ export function staticFiles(root: string) {
       return new Response("Bad request", { status: 400 });
     }
 
+    // A null byte or an overlong name makes the file system throw.
+    if (path.includes("\0") || path.length > 200) return new Response("Bad request", { status: 400 });
+
     const wanted = normalize(join(root, path));
     if (wanted.startsWith(root + sep)) {
       const file = Bun.file(wanted);
-      if (await file.exists()) {
+      if (await file.exists().catch(() => false)) {
         // Vite puts a hash in the names under assets/, so those never change.
         const cache = path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache";
         return new Response(file, { headers: { "Cache-Control": cache } });
