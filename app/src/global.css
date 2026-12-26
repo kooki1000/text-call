@@ -1,0 +1,10 @@
+/*
+ * The only hand-written CSS: rules for elements React doesn't render.
+ * Everything else is styled with StyleX.
+ */
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}

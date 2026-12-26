@@ -18,13 +18,18 @@
     "check": "bun run fmt:check && bun run lint && bun run typecheck && bun test"
   },
   "dependencies": {
+    "@astryxdesign/core": "0.7.36",
+    "@fontsource-variable/inter": "^6.0.0",
     "@socket.io/bun-engine": "^0.1.2",
+    "@stylexjs/stylex": "^0.19.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "socket.io": "^4.8.4",
     "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
+    "@stylexjs/eslint-plugin": "^0.19.2",
+    "@stylexjs/unplugin": "^0.19.2",
     "@types/bun": "^1.5.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
@@ -33,5 +38,12 @@
     "oxlint": "1.99.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
-  }
+  },
+  "browserslist": [
+    "chrome >= 123",
+    "edge >= 123",
+    "firefox >= 120",
+    "safari >= 17.5",
+    "ios_saf >= 17.5"
+  ]
 }
