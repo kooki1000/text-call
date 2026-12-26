@@ -1,25 +1,19 @@
 import { existsSync } from "node:fs";
 import { APP_NAME } from "../shared/app";
+import { createApp } from "./app";
 import { config } from "./config";
 import { lanAddresses } from "./network";
-import { staticFiles } from "./static";
 
-const serveApp = staticFiles(config.distDir);
+const app = createApp({ distDir: config.distDir });
 const host = config.linkHost ?? lanAddresses()[0] ?? "localhost";
 
 // Friends open the call link over plain HTTP, so they need no certificate.
-Bun.serve({ port: config.httpPort, development: false, fetch: serveApp });
+app.serve(config.httpPort);
 
 // The share sheet, copying and home screen install only work over HTTPS.
 const hasCertificate = existsSync(config.certFile) && existsSync(config.keyFile);
 if (hasCertificate) {
-  Bun.serve({
-    port: config.httpsPort,
-    // Bun's error page would show source lines and file paths to anyone on the Wi-Fi.
-    development: false,
-    tls: { cert: Bun.file(config.certFile), key: Bun.file(config.keyFile) },
-    fetch: serveApp,
-  });
+  app.serve(config.httpsPort, { cert: Bun.file(config.certFile), key: Bun.file(config.keyFile) });
 }
 
 console.log(`${APP_NAME} on this computer: http://localhost:${config.httpPort}`);
