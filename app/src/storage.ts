@@ -26,6 +26,13 @@ export const loadSeat = (id: string) => read(seatKey(id));
 export const saveSeat = (id: string, key: string) => write(seatKey(id), key);
 export const clearSeat = (id: string) => write(seatKey(id), null);
 
+// Kept from hanging up until the server answers, so a reload doesn't rejoin.
+const leavingKey = (id: string) => `ringtype.leaving.${id}`;
+
+export const loadLeaving = (id: string) => read(leavingKey(id));
+export const saveLeaving = (id: string, key: string) => write(leavingKey(id), key);
+export const clearLeaving = (id: string) => write(leavingKey(id), null);
+
 // A receipt only lasts as long as its tab, so a reload doesn't lose it.
 const receiptKey = (id: string) => `ringtype.receipt.${id}`;
 

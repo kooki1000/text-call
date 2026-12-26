@@ -8,6 +8,7 @@ type Reason = Extract<CallState, { screen: "over" }>["reason"];
 
 const messages: Record<Reason, [title: string, text: string]> = {
   ended: ["Call ended", "Nothing was saved."],
+  leaving: ["Call ended", "Getting your receipt…"],
   missed: ["Missed call", "The call stopped ringing before anyone answered."],
   declined: ["Call declined", "The call was turned down."],
   full: ["Call in progress", "This call already has two people."],

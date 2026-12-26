@@ -2,21 +2,24 @@ import { useCallback, useEffect, useState } from "react";
 import type { Lines, LinkState, Outcome, SeatView } from "../../../shared/protocol";
 import type { Receipt } from "../../../shared/receipt";
 import { socket } from "../socket";
-import { clearSeat, loadReceipt, loadSeat, newSeatKey, saveName, saveReceipt, saveSeat } from "../storage";
+import { clearSeat, loadLeaving, loadReceipt, loadSeat, newSeatKey, saveName, saveReceipt, saveSeat } from "../storage";
+import { leaveCall, onLeft } from "./leaving";
 
 export type CallState =
   | { screen: "loading" }
   | { screen: "incoming"; callerName: string }
   /** `lines` is new each time the server gives this phone its seat again. */
   | { screen: "seat"; view: SeatView; link: string; startedAt: number; lines?: Lines }
-  | { screen: "over"; reason: Outcome | "full" | "unknown" }
+  /** "leaving" is after your own hang-up, while the server hasn't answered. */
+  | { screen: "over"; reason: Outcome | "full" | "unknown" | "leaving" }
   | { screen: "receipt"; receipt: Receipt };
 
 /** This phone's side of one call, kept up to date by the server. */
 export function useCall(id: string) {
   const [state, setState] = useState<CallState>(() => {
     const receipt = loadReceipt(id);
-    return receipt ? { screen: "receipt", receipt } : { screen: "loading" };
+    if (receipt) return { screen: "receipt", receipt };
+    return loadLeaving(id) ? { screen: "over", reason: "leaving" } : { screen: "loading" };
   });
 
   const finish = useCallback(
@@ -38,6 +41,8 @@ export function useCall(id: string) {
 
   const showView = useCallback(
     (view: SeatView, link?: string, lines?: Lines) => {
+      // Once you've hung up, only the answer to that counts.
+      if (loadLeaving(id)) return;
       if (view.phase !== "ringing" && view.phase !== "live") {
         return view.receipt ? showReceipt(view.receipt) : finish(view.phase);
       }
@@ -52,25 +57,34 @@ export function useCall(id: string) {
         };
       });
     },
-    [finish, showReceipt],
+    [id, finish, showReceipt],
   );
 
   const showLink = useCallback(
     (link: LinkState) => {
+      if (loadLeaving(id)) return;
       if (link.kind === "ringing") setState({ screen: "incoming", callerName: link.callerName });
       else finish(link.kind);
     },
-    [finish],
+    [id, finish],
   );
+
+  useEffect(() => {
+    const stop = onLeft(id, (receipt) => (receipt ? showReceipt(receipt) : finish("ended")));
+    // A reload leaves the hang-up still to be sent.
+    if (loadLeaving(id)) leaveCall(id);
+    return stop;
+  }, [id, showReceipt, finish]);
 
   useEffect(() => {
     // Runs again after every reconnect, since the server forgets which phone was which.
     const join = () => {
-      // The call is over for this phone, and it has what there was to get.
-      if (loadReceipt(id)) return;
+      // This phone has its receipt, or is still waiting to hear that it hung up.
+      if (loadReceipt(id) || loadLeaving(id)) return;
       const key = loadSeat(id);
       if (!key) return socket.emit("open", id, showLink);
       socket.emit("rejoin", id, key, (seat) => {
+        if (loadLeaving(id)) return;
         if (seat && "receipt" in seat) return showReceipt(seat.receipt);
         if (seat) return showView(seat.view, seat.link, seat.lines);
         clearSeat(id);
@@ -118,13 +132,9 @@ export function useCall(id: string) {
     },
     decline: () => socket.emit("decline", id),
     hangUp() {
-      const key = loadSeat(id) ?? "";
-      // With no connection there is no receipt to wait for.
-      if (!socket.connected) {
-        socket.emit("hangUp", id, key, () => {});
-        return finish("ended");
-      }
-      socket.emit("hangUp", id, key, (receipt) => (receipt ? showReceipt(receipt) : finish("ended")));
+      // The call screen goes at once, and the receipt follows.
+      if (!leaveCall(id)) return finish("ended");
+      setState({ screen: "over", reason: "leaving" });
     },
     rename(name: string) {
       saveName(name);
