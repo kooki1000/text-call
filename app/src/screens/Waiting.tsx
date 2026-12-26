@@ -4,20 +4,23 @@ import { Heading } from "@astryxdesign/core/Heading";
 import { Icon } from "@astryxdesign/core/Icon";
 import { colorVars } from "@astryxdesign/core/theme/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { APP_NAME } from "../../../shared/app";
+import { copyText } from "../lib/copyText";
 import { ShareIcon } from "../ui/icons";
 import { Screen } from "../ui/Screen";
 
 /** The caller's screen while the call rings. */
 export function Waiting({ link, onCancel }: { link: string; onCancel: () => void }) {
   const [copied, setCopied] = useState(false);
-  // Both need HTTPS, so over plain HTTP the link is there to select by hand.
-  const canCopy = "clipboard" in navigator;
+  const shownLink = useRef<HTMLSpanElement>(null);
+  // The share sheet needs HTTPS.
   const canShare = "share" in navigator;
 
   const copy = () => {
-    void navigator.clipboard.writeText(link).then(() => {
+    if (!shownLink.current) return;
+    void copyText(link, shownLink.current).then((done) => {
+      if (!done) return;
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
     });
@@ -41,12 +44,10 @@ export function Waiting({ link, onCancel }: { link: string; onCancel: () => void
       </div>
       <div {...stylex.props(styles.actions)}>
         <div {...stylex.props(styles.linkRow)}>
-          <span {...stylex.props(styles.link, canCopy ? styles.cut : styles.wrap)}>
-            {canCopy ? link.replace(/^https?:\/\//, "") : link}
+          <span ref={shownLink} {...stylex.props(styles.link)}>
+            {link.replace(/^https?:\/\//, "")}
           </span>
-          {canCopy && (
-            <Button label={copied ? "Copied" : "Copy"} variant="ghost" size="sm" onClick={copy} xstyle={styles.copy} />
-          )}
+          <Button label={copied ? "Copied" : "Copy"} variant="ghost" size="sm" onClick={copy} xstyle={styles.copy} />
         </div>
         {canShare && (
           <Button
@@ -129,14 +130,9 @@ const styles = stylex.create({
   link: {
     minWidth: 0,
     userSelect: "all",
-  },
-  cut: {
     whiteSpace: "nowrap",
     overflow: "hidden",
     textOverflow: "ellipsis",
-  },
-  wrap: {
-    overflowWrap: "anywhere",
   },
   copy: {
     flexShrink: 0,
