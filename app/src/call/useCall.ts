@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import type { LinkState, Outcome, SeatView } from "../../../shared/protocol";
+import type { Lines, LinkState, Outcome, SeatView } from "../../../shared/protocol";
 import { socket } from "../socket";
 import { clearSeat, loadSeat, saveName, saveSeat } from "../storage";
 
 export type CallState =
   | { screen: "loading" }
   | { screen: "incoming"; callerName: string }
-  /** `joins` goes up each time the server gives this phone its seat again. */
-  | { screen: "seat"; view: SeatView; link: string; startedAt: number; joins: number }
+  /** `lines` is new each time the server gives this phone its seat again. */
+  | { screen: "seat"; view: SeatView; link: string; startedAt: number; lines?: Lines }
   | { screen: "over"; reason: Outcome | "full" | "unknown" };
 
 /** This phone's side of one call, kept up to date by the server. */
@@ -23,7 +23,7 @@ export function useCall(id: string) {
   );
 
   const showView = useCallback(
-    (view: SeatView, link?: string, joined = false) => {
+    (view: SeatView, link?: string, lines?: Lines) => {
       if (view.phase !== "ringing" && view.phase !== "live") return finish(view.phase);
       setState((previous) => {
         const seat = previous.screen === "seat" ? previous : undefined;
@@ -32,7 +32,7 @@ export function useCall(id: string) {
           view,
           link: link ?? seat?.link ?? "",
           startedAt: Date.now() - view.elapsed,
-          joins: (seat?.joins ?? 0) + (joined ? 1 : 0),
+          lines: lines ?? seat?.lines,
         };
       });
     },
@@ -53,7 +53,7 @@ export function useCall(id: string) {
       const key = loadSeat(id);
       if (!key) return socket.emit("open", id, showLink);
       socket.emit("rejoin", id, key, (seat) => {
-        if (seat) return showView(seat.view, seat.link, true);
+        if (seat) return showView(seat.view, seat.link, seat.lines);
         clearSeat(id);
         socket.emit("open", id, showLink);
       });

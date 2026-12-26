@@ -43,6 +43,6 @@ export function CallPage({ id, navigate }: { id: string; navigate: (path: string
     );
   }
   return (
-    <LiveCall view={state.view} startedAt={state.startedAt} joins={state.joins} inputRef={textarea} onHangUp={hangUp} />
+    <LiveCall view={state.view} startedAt={state.startedAt} lines={state.lines} inputRef={textarea} onHangUp={hangUp} />
   );
 }

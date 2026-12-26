@@ -46,8 +46,19 @@ export function useMyLine(send: (line: LineState) => void) {
     type: (text: string, composing = false) =>
       change(composing ? { ...latest.current, current: text } : typeLine(latest.current, text)),
     enter: (text = latest.current.current) => change(enterLine(typeLine(latest.current, text))),
-    resend: useCallback(
-      () => throttle.push({ ...latest.current, current: clampLine(latest.current.current) }),
+    /**
+     * After the seat is taken back. A reloaded page takes the server's copy,
+     * and one that has typed since keeps its own and sends it again.
+     */
+    restore: useCallback(
+      (saved: LineState) => {
+        if (latest.current === emptyLine) {
+          latest.current = saved;
+          setLine(saved);
+        } else {
+          throttle.push({ ...latest.current, current: clampLine(latest.current.current) });
+        }
+      },
       [throttle],
     ),
   };
@@ -65,5 +76,5 @@ export function useTheirLine() {
     },
     [touch],
   );
-  return { line, typing, receive };
+  return { line, typing, receive, restore: setLine };
 }
