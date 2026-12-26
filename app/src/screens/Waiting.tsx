@@ -2,7 +2,6 @@ import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Icon } from "@astryxdesign/core/Icon";
-import { Text } from "@astryxdesign/core/Text";
 import { colorVars } from "@astryxdesign/core/theme/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
@@ -32,14 +31,13 @@ export function Waiting({ link, onCancel }: { link: string; onCancel: () => void
       <div {...stylex.props(styles.middle)}>
         <div {...stylex.props(styles.pulse)}>
           <span {...stylex.props(styles.ring)} />
-          <Avatar size={128} tooltip={false} xstyle={styles.avatar} />
+          {/* Drawn at 180 so the figure fills the circle. The box stays 120. */}
+          <Avatar size={180} tooltip={false} xstyle={styles.avatar} />
         </div>
         <Heading level={2} accessibilityLevel={1}>
           Waiting for your friend
         </Heading>
-        <Text color="secondary" justify="center">
-          The call starts when they open your link and answer
-        </Text>
+        <p {...stylex.props(styles.hint)}>The call starts when they open your link and answer</p>
       </div>
       <div {...stylex.props(styles.actions)}>
         <div {...stylex.props(styles.linkRow)}>
@@ -56,7 +54,7 @@ export function Waiting({ link, onCancel }: { link: string; onCancel: () => void
             variant="primary"
             size="lg"
             width="100%"
-            icon={<Icon icon={ShareIcon} size="sm" />}
+            icon={<Icon icon={ShareIcon} />}
             onClick={share}
           />
         )}
@@ -67,7 +65,7 @@ export function Waiting({ link, onCancel }: { link: string; onCancel: () => void
 }
 
 const grow = stylex.keyframes({
-  from: { transform: "scale(1)", opacity: 1 },
+  from: { transform: "scale(1)", opacity: 0.55 },
   to: { transform: "scale(1.35)", opacity: 0 },
 });
 
@@ -76,15 +74,15 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 12,
+    gap: 8,
     flexGrow: 1,
     padding: 20,
+    paddingTop: "calc(env(safe-area-inset-top, 0px) + min(84px, 10vh))",
     textAlign: "center",
   },
   pulse: {
     position: "relative",
-    marginBottom: 24,
+    marginBottom: 20,
   },
   ring: {
     position: "absolute",
@@ -103,6 +101,12 @@ const styles = stylex.create({
     position: "relative",
     width: 120,
     height: 120,
+  },
+  hint: {
+    maxWidth: 270,
+    margin: 0,
+    textWrap: "balance",
+    color: colorVars["--color-text-secondary"],
   },
   actions: {
     display: "flex",
@@ -137,7 +141,7 @@ const styles = stylex.create({
   copy: {
     flexShrink: 0,
     color: colorVars["--color-text-accent"],
-    fontWeight: 600,
+    fontWeight: 500,
   },
   cancel: {
     color: "light-dark(#c22d31, #ff7a7d)",

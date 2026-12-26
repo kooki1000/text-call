@@ -80,7 +80,7 @@ export function ReceiptScreen({ receipt, onDone }: { receipt: Receipt; onDone: (
           variant="primary"
           size="lg"
           width="100%"
-          icon={<Icon icon={ShareIcon} size="sm" />}
+          icon={<Icon icon={ShareIcon} />}
           isLoading={!image}
           onClick={share}
         />
@@ -109,13 +109,16 @@ const styles = stylex.create({
     paddingInline: 20,
     paddingTop: "calc(env(safe-area-inset-top, 0px) + 20px)",
   },
+  // The margins add to the gap between blocks, to space them as in the mockup.
   title: {
+    marginBottom: 12,
     fontWeight: 600,
   },
   headline: {
     display: "flex",
     flexDirection: "column",
-    gap: 12,
+    gap: 16,
+    marginBottom: 8,
     overflowWrap: "anywhere",
   },
   list: {
@@ -142,11 +145,12 @@ const styles = stylex.create({
   },
   table: {
     width: "100%",
+    marginTop: 4,
     tableLayout: "fixed",
     borderCollapse: "collapse",
   },
   name: {
-    width: 80,
+    width: 72,
     paddingBottom: 8,
     paddingInlineStart: 8,
     fontSize: 13,
@@ -171,12 +175,13 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     flexShrink: 0,
-    gap: 8,
+    gap: 4,
     padding: 20,
     paddingBottom: "max(env(safe-area-inset-bottom, 0px), 20px)",
   },
   done: {
     color: colorVars["--color-text-accent"],
+    fontWeight: 500,
   },
   saved: {
     display: "flex",
