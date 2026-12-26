@@ -1,5 +1,7 @@
 /** What phones and the server send each other, and the limits on it. */
 
+import type { Receipt, Tally } from "./receipt";
+
 export const MAX_LINE = 120;
 /** A phone sends at most one line update in this long. */
 export const SEND_INTERVAL_MS = 100;
@@ -65,6 +67,8 @@ export interface SeatView {
   theyAreHere: boolean;
   /** How long the call has been live, in milliseconds. */
   elapsed: number;
+  /** Sent with the end of a call that was hung up. */
+  receipt?: Receipt;
 }
 
 /** What someone without a seat finds at a call's link. */
@@ -79,7 +83,11 @@ export interface Seat {
 export interface Lines {
   mine: LineState;
   theirs: LineState;
+  /** Your own letter totals. */
+  tally: Tally;
 }
+
+export type Rejoined = (Seat & { role: Role; link: string; lines: Lines }) | { receipt: Receipt };
 
 export interface ClientToServer {
   /** Starts a call. The reply is null without a name. */
@@ -88,15 +96,15 @@ export interface ClientToServer {
   open: (id: string, reply: (state: LinkState) => void) => void;
   answer: (id: string, name: string, reply: (seat: Seat | null) => void) => void;
   decline: (id: string) => void;
-  /** Takes back your own seat after a reload or a dropped connection. */
-  rejoin: (
-    id: string,
-    key: string,
-    reply: (seat: (Seat & { role: Role; link: string; lines: Lines }) | null) => void,
-  ) => void;
-  hangUp: () => void;
+  /**
+   * Takes back your own seat after a reload or a dropped connection. A phone
+   * that comes back just after the call ended gets the receipt instead.
+   */
+  rejoin: (id: string, key: string, reply: (seat: Rejoined | null) => void) => void;
+  hangUp: (reply: (receipt: Receipt | null) => void) => void;
   name: (name: string) => void;
-  line: (line: LineState) => void;
+  /** The whole current line, with your running letter totals. */
+  line: (line: LineState, tally: Tally) => void;
 }
 
 export interface ServerToClient {

@@ -2,6 +2,7 @@ import { Server as Engine } from "@socket.io/bun-engine";
 import { Server, type Socket } from "socket.io";
 import { LINES_PER_SECOND, LINE_BURST, MAX_MESSAGE_BYTES, isLineState } from "../shared/protocol";
 import type { ClientToServer, Role, ServerToClient } from "../shared/protocol";
+import { isTally } from "../shared/receipt";
 import { createCalls } from "./calls";
 import { createLimiter } from "./limiter";
 import { staticFiles } from "./static";
@@ -55,7 +56,7 @@ export function createApp({ distDir, linkBase }: { distDir: string; linkBase: ()
     const allowLine = createLimiter(LINE_BURST, LINES_PER_SECOND);
     const allowRequest = createLimiter(20, 2);
 
-    /** Ends or cancels the call this phone is in, if any. */
+    /** Ends or cancels the call this phone is in, if any, without telling it. */
     const hangUp = () => {
       const seat = leaveSeat(phone);
       if (seat) calls.hangUp(seat.id, seat.role);
@@ -94,25 +95,34 @@ export function createApp({ distDir, linkBase }: { distDir: string; linkBase: ()
     phone.on("rejoin", (id, key, reply) => {
       if (typeof id !== "string" || typeof reply !== "function" || !allowRequest()) return;
       const role = calls.rejoin(id, key);
-      if (!role) return reply(null);
+      if (!role) {
+        const receipt = calls.receipt(id, key);
+        return reply(receipt ? { receipt } : null);
+      }
       takeSeat(phone, id, role);
       const view = calls.view(id, role);
       reply({ key, role, view, link: `${linkBase()}/c/${id}`, lines: calls.lines(id, role) });
     });
 
-    phone.on("hangUp", hangUp);
+    phone.on("hangUp", (reply) => {
+      const seat = leaveSeat(phone);
+      if (seat) calls.hangUp(seat.id, seat.role);
+      // The phone that hung up gets its receipt as the answer.
+      if (typeof reply === "function") reply((seat && calls.view(seat.id, seat.role).receipt) || null);
+    });
 
     phone.on("name", (name) => {
       const { seat } = phone.data;
       if (seat && allowRequest()) calls.rename(seat.id, seat.role, name);
     });
 
-    phone.on("line", (line) => {
+    phone.on("line", (line, tally) => {
       const { seat } = phone.data;
-      if (!seat || !isLineState(line) || !allowLine()) return;
+      if (!seat || !isLineState(line) || !isTally(tally) || !allowLine()) return;
       // Copied field by field, so nothing else is kept or passed on.
       const clean = { n: line.n, previous: line.previous, current: line.current };
-      if (!calls.line(seat.id, seat.role, clean)) return;
+      const totals = { typed: tally.typed, takenBack: tally.takenBack };
+      if (!calls.line(seat.id, seat.role, clean, totals)) return;
       io.to(seatRoom(seat.id, seat.role === "caller" ? "friend" : "caller")).emit("line", clean);
     });
 
