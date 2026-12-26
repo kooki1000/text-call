@@ -56,8 +56,8 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 | <img src="screenshots/home-light.png" width="260" alt="Home, light"> | <img src="screenshots/home-dark.png" width="260" alt="Home, dark"> |
 
 - The blue block fills the screen down to the form. It holds the app name, the headline with a blinking caret, and one line saying what the app does.
-- "Your name" is one field, with the label on the left and the value on the right.
-- **New call** opens Waiting.
+- "Your name" is one field, with the label on the left and the value on the right. It can also be changed during a call.
+- **New call** opens Waiting. It needs a name: with the field empty, it puts the cursor there instead.
 
 ### Waiting
 
@@ -77,6 +77,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 | <img src="screenshots/incoming-light.png" width="260" alt="Incoming call, light"> | <img src="screenshots/incoming-dark.png" width="260" alt="Incoming call, dark"> |
 
 - The caller's initial in a 120px blue circle, then their name and "Incoming text call".
+- Above the two buttons, the same "Your name" field as on Home. Left empty, the call uses "Friend". The mockup doesn't show this.
 - **Decline** goes to Home, **Answer** to the call.
 
 ### Live call
@@ -103,6 +104,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 - Return starts a new line. The current one becomes the previous line.
 - The clear button (✕) shows only when your line has text.
 - Tapping anywhere in your half opens the keyboard.
+- A pencil beside "You" turns that row into a name field. Return or tapping away saves it, and your friend sees the new name at once. Clearing the field keeps the old name. The mockup doesn't show this.
 - The caret is solid while that person types and blinks when they stop.
 - An empty line reads "Start typing".
 - **End call** opens the Receipt.
@@ -141,7 +143,6 @@ With reduced motion on, all of these stop.
 
 ## Not designed yet
 
-- Where the friend enters their name before answering
 - Missed call, declined call and reconnecting
 - The image that Share receipt produces
 - Ringtone and other sounds
