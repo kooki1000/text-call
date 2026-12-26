@@ -3,8 +3,17 @@
  * Everything else is styled with StyleX.
  */
 
+html {
+  color-scheme: light dark;
+  /* The same as --color-background-body in theme.ts, which isn't defined this high up. */
+  background: light-dark(#ffffff, #0e1116);
+}
+
 html,
 body {
   height: 100%;
   margin: 0;
+  /* Screens scroll inside themselves, so the page never moves under the keyboard. */
+  overflow: hidden;
+  overscroll-behavior: none;
 }

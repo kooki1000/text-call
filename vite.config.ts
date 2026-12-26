@@ -10,6 +10,8 @@ export default defineConfig(({ command }) => ({
     // oxlint-disable-next-line import/no-named-as-default-member
     stylex.vite({
       dev: command === "serve",
+      // Astryx's class names start with "x". A shared class would lift its style above the theme.
+      classNamePrefix: "rt",
       // Astryx's layers come first, so the app's own styles win over the library's.
       useCSSLayers: { before: ["reset", "astryx-base", "astryx-theme"] },
     }),
