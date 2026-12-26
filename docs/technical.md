@@ -43,7 +43,8 @@ flowchart LR
 
 - The server listens on both HTTPS and plain HTTP.
 - The call link uses HTTP, so a friend needs no certificate.
-- Without HTTPS, a phone [blocks the share sheet, copying and service workers](https://developer.mozilla.org/docs/Web/Security/Secure_Contexts/features_restricted_to_secure_contexts). Installing on Android and notifications need it too.
+- Without HTTPS, a phone [blocks the share sheet, the Clipboard API and service workers](https://developer.mozilla.org/docs/Web/Security/Secure_Contexts/features_restricted_to_secure_contexts). Installing on Android and notifications need it too. The link's Copy button uses the older copy command there instead.
+- The QR code of the link is made on the phone with [lean-qr](https://github.com/davidje13/lean-qr), so the link goes to no other service.
 - The test phones have the mkcert certificate installed and trusted.
 - Some Wi-Fi networks stop devices reaching each other, so this is checked first.
 

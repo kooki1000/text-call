@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import { APP_NAME } from "../../../shared/app";
 import { copyText } from "../lib/copyText";
 import { ShareIcon } from "../ui/icons";
+import { QrCode } from "../ui/QrCode";
 import { Screen } from "../ui/Screen";
 
 /** The caller's screen while the call rings. */
@@ -41,6 +42,9 @@ export function Waiting({ link, onCancel }: { link: string; onCancel: () => void
           Waiting for your friend
         </Heading>
         <p {...stylex.props(styles.hint)}>The call starts when they open your link and answer</p>
+        <div {...stylex.props(styles.codeSpace)}>
+          <QrCode text={link} label="QR code that opens your call link" xstyle={styles.code} />
+        </div>
       </div>
       <div {...stylex.props(styles.actions)}>
         <div {...stylex.props(styles.linkRow)}>
@@ -70,6 +74,11 @@ const grow = stylex.keyframes({
   to: { transform: "scale(1.35)", opacity: 0 },
 });
 
+// Less space at the top leaves more for the code.
+const short = "@media (max-height: 700px)";
+// Too low for both the avatar and a code that a camera can read.
+const tiny = "@media (max-height: 640px)";
+
 const styles = stylex.create({
   middle: {
     display: "flex",
@@ -78,10 +87,14 @@ const styles = stylex.create({
     gap: 8,
     flexGrow: 1,
     padding: 20,
-    paddingTop: "calc(env(safe-area-inset-top, 0px) + min(84px, 10vh))",
+    paddingTop: {
+      default: "calc(env(safe-area-inset-top, 0px) + min(84px, 10vh))",
+      [short]: "calc(env(safe-area-inset-top, 0px) + 20px)",
+    },
     textAlign: "center",
   },
   pulse: {
+    display: { default: "block", [tiny]: "none" },
     position: "relative",
     marginBottom: 20,
   },
@@ -108,6 +121,20 @@ const styles = stylex.create({
     margin: 0,
     textWrap: "balance",
     color: colorVars["--color-text-secondary"],
+  },
+  // Takes the room left over, and the code shrinks to fit it.
+  codeSpace: {
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    alignSelf: "stretch",
+    flexGrow: 1,
+    flexBasis: 0,
+    minHeight: 128,
+  },
+  code: {
+    height: "100%",
+    maxHeight: 200,
   },
   actions: {
     display: "flex",

@@ -12,7 +12,7 @@ const linkBase = () => `http://${host()}:${config.devAppPort ?? config.httpPort}
 const app = createApp({ distDir: config.distDir, linkBase });
 app.serve(config.httpPort);
 
-// The share sheet, copying and home screen install only work over HTTPS.
+// The share sheet and home screen install only work over HTTPS.
 const hasCertificate = existsSync(config.certFile) && existsSync(config.keyFile);
 if (hasCertificate) {
   app.serve(config.httpsPort, { cert: Bun.file(config.certFile), key: Bun.file(config.keyFile) });
