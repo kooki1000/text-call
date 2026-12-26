@@ -178,3 +178,6 @@ bun-debug.log*
 # Used to test over HTTPS on the local network. Never commit private keys.
 *.pem
 *.key
+
+# The certificate and its key, made by `bun run cert`
+certs/
