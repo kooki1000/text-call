@@ -109,7 +109,9 @@ export function createApp({ distDir, linkBase }: { distDir: string; linkBase: ()
     phone.on("line", (line) => {
       const { seat } = phone.data;
       if (!seat || !calls.isLive(seat.id) || !isLineState(line) || !allowLine()) return;
-      io.to(seatRoom(seat.id, seat.role === "caller" ? "friend" : "caller")).emit("line", line);
+      // Passed on field by field, so nothing else rides along.
+      const { n, previous, current } = line;
+      io.to(seatRoom(seat.id, seat.role === "caller" ? "friend" : "caller")).emit("line", { n, previous, current });
     });
 
     phone.on("disconnect", () => {

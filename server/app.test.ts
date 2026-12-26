@@ -49,8 +49,8 @@ test("a call rings, is answered, passes lines both ways and ends", async () => {
   const toCaller = next(caller, "line");
   third.emit("line", hi);
   friend.emit("line", { ...hi, current: "x".repeat(500) });
-  friend.emit("line", hi);
-  expect((await toCaller).current).toBe("hi");
+  friend.emit("line", { ...hi, extra: "dropped" } as LineState);
+  expect(await toCaller).toEqual(hi);
   const toFriend = next(friend, "line");
   caller.emit("line", { ...hi, current: "hello" });
   expect((await toFriend).current).toBe("hello");

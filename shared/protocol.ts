@@ -4,7 +4,7 @@ export const MAX_LINE = 120;
 /** A phone sends at most one line update in this long. */
 export const SEND_INTERVAL_MS = 100;
 /** The server allows bursts after a slow patch of Wi-Fi, then this many updates a second. */
-export const LINE_BURST = 40;
+export const LINE_BURST = 120;
 export const LINES_PER_SECOND = 20;
 /** The largest message the server accepts, in bytes. */
 export const MAX_MESSAGE_BYTES = 16_384;
