@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Lines, LinkState, Outcome, SeatView } from "../../../shared/protocol";
 import type { Receipt } from "../../../shared/receipt";
 import { socket } from "../socket";
+import { playHangUp } from "../sound";
 import { clearSeat, loadReceipt, loadSeat, newSeatKey, saveName, saveReceipt, saveSeat } from "../storage";
 
 export type CallState =
@@ -62,6 +63,14 @@ export function useCall(id: string) {
     },
     [finish],
   );
+
+  // Both phones hear a live call end.
+  const wasLive = useRef(false);
+  useEffect(() => {
+    const live = state.screen === "seat" && state.view.phase === "live";
+    if (wasLive.current && !live) playHangUp();
+    wasLive.current = live;
+  }, [state]);
 
   useEffect(() => {
     // Runs again after every reconnect, since the server forgets which phone was which.
