@@ -4,7 +4,6 @@ import { Timer } from "@astryxdesign/core/Timer";
 import { useEffect, type RefObject } from "react";
 import type { Lines, SeatView } from "../../../shared/protocol";
 import { sendLine, socket, useConnected } from "../socket";
-import { saveName } from "../storage";
 import { HangUpIcon } from "../ui/icons";
 import { RoundButton } from "../ui/RoundButton";
 import { CallScreen } from "./CallScreen";
@@ -16,10 +15,11 @@ interface Props {
   lines?: Lines;
   inputRef: RefObject<HTMLTextAreaElement | null>;
   onHangUp: () => void;
+  onRename: (name: string) => void;
 }
 
 /** A call that has been answered. */
-export function LiveCall({ view, startedAt, lines, inputRef, onHangUp }: Props) {
+export function LiveCall({ view, startedAt, lines, inputRef, onHangUp, onRename }: Props) {
   const connected = useConnected();
   const theirs = useTheirLine();
   const mine = useMyLine(sendLine);
@@ -46,10 +46,7 @@ export function LiveCall({ view, startedAt, lines, inputRef, onHangUp }: Props) 
       friend={{ name: view.theirName, line: theirs.line, typing: theirs.typing }}
       mine={mine}
       myName={view.myName}
-      onRename={(name) => {
-        saveName(name);
-        socket.emit("name", name);
-      }}
+      onRename={onRename}
       status={status}
       action={
         <RoundButton label="End call" size={44} tone="red" icon={<Icon icon={HangUpIcon} />} onClick={onHangUp} />

@@ -1,6 +1,6 @@
 /** Who is in each call and what state it is in. Nothing here is written to disk. */
 
-import { cleanName, emptyLine } from "../shared/protocol";
+import { cleanName, emptyLine, isSeatKey } from "../shared/protocol";
 import type { LineState, Lines, LinkState, Outcome, Role, SeatView } from "../shared/protocol";
 import { TYPING_MS, emptyTally, type Receipt, type Tally } from "../shared/receipt";
 
@@ -69,11 +69,13 @@ const realClock: Clock = {
 // No 0, 1, i, l or o, so a link can be read out loud.
 const ID_CHARS = "23456789abcdefghjkmnpqrstuvwxyz";
 
+const randomKey = () => crypto.randomUUID().replaceAll("-", "");
+
 const randomId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => ID_CHARS[byte % ID_CHARS.length]).join("");
 
-const newSeat = (name: string): Seat => ({
-  key: crypto.randomUUID(),
+const newSeat = (name: string, key: string): Seat => ({
+  key,
   name,
   here: true,
   line: emptyLine,
@@ -129,13 +131,22 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
     seat.hold = clock.set(() => finish(call, "ended", seat.awayAt), wait);
   }
 
+  /** Whose seat in an open call the key opens. */
+  function roleOf(id: string, key: unknown): Role | null {
+    const call = open.get(id);
+    if (!call) return null;
+    return call.caller.key === key ? "caller" : call.friend?.key === key ? "friend" : null;
+  }
+
   return {
+    roleOf,
+
     create(name: unknown) {
       const clean = cleanName(name);
       if (!clean || open.size >= MAX_OPEN) return null;
       const call: Call = {
         id: randomId(),
-        caller: newSeat(clean),
+        caller: newSeat(clean, randomKey()),
         answeredAt: 0,
         answeredOn: 0,
         met: false,
@@ -155,12 +166,12 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
       return call.friend ? { kind: "full" } : { kind: "ringing", callerName: call.caller.name };
     },
 
-    /** Returns the friend's seat key, or null if the call isn't ringing. */
-    answer(id: string, name: unknown) {
+    /** Seats a friend who holds `key`. False if the call isn't ringing. */
+    answer(id: string, name: unknown, key: unknown) {
       const call = open.get(id);
-      if (!call || call.friend) return null;
+      if (!call || call.friend || !isSeatKey(key)) return false;
       clock.clear(call.ringing);
-      call.friend = newSeat(cleanName(name) || "Friend");
+      call.friend = newSeat(cleanName(name) || "Friend", key);
       call.answeredAt = clock.now();
       call.answeredOn = Date.now();
       if (call.caller.here) {
@@ -171,7 +182,7 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
         holdSeat(call, call.caller, CALLER_RETURN_MS);
       }
       onChange(id);
-      return call.friend.key;
+      return true;
     },
 
     decline(id: string) {
@@ -182,9 +193,8 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
     /** Returns whose seat the key opens, or null if the call is over or the key is wrong. */
     rejoin(id: string, key: unknown): Role | null {
       const call = open.get(id);
-      if (!call) return null;
-      const role = call.caller.key === key ? "caller" : call.friend?.key === key ? "friend" : null;
-      if (!role) return null;
+      const role = roleOf(id, key);
+      if (!call || !role) return null;
       const seat = seatOf(call, role)!;
       clock.clear(seat.hold);
       seat.here = true;

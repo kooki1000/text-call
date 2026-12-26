@@ -27,12 +27,14 @@ function setup() {
   return { calls, pass, changes };
 }
 
+const friendKey = "f".repeat(32);
+
 /** A call that has been answered. */
 function live() {
   const parts = setup();
   const { id, key } = parts.calls.create("Koki")!;
-  const friendKey = parts.calls.answer(id, "Sam")!;
-  return { ...parts, id, key, friendKey };
+  parts.calls.answer(id, "Sam", friendKey);
+  return { ...parts, id, key };
 }
 
 test("a call needs a name, rings and can be answered once", () => {
@@ -40,9 +42,11 @@ test("a call needs a name, rings and can be answered once", () => {
   expect(calls.create("   ")).toBeNull();
   const { id } = calls.create("  Koki  ")!;
   expect(calls.linkState(id)).toEqual({ kind: "ringing", callerName: "Koki" });
-  expect(calls.answer(id, "")).not.toBeNull();
+  expect(calls.answer(id, "", "not a key")).toBe(false);
+  expect(calls.answer(id, "", friendKey)).toBe(true);
+  expect(calls.roleOf(id, friendKey)).toBe("friend");
   expect(calls.view(id, "caller")).toMatchObject({ phase: "live", myName: "Koki", theirName: "Friend" });
-  expect(calls.answer(id, "Third")).toBeNull();
+  expect(calls.answer(id, "Third", "a".repeat(32))).toBe(false);
   expect(calls.linkState(id)).toEqual({ kind: "full" });
 });
 
@@ -51,7 +55,7 @@ test("an unanswered call is missed, and a declined one says so", () => {
   const first = calls.create("Koki")!;
   pass(RING_MS);
   expect(calls.linkState(first.id)).toEqual({ kind: "missed" });
-  expect(calls.answer(first.id, "Sam")).toBeNull();
+  expect(calls.answer(first.id, "Sam", friendKey)).toBe(false);
 
   const second = calls.create("Koki")!;
   calls.decline(second.id);
@@ -71,7 +75,7 @@ test("cancelling leaves a missed call and hanging up ends one", () => {
 });
 
 test("a dropped phone has its seat held, then the call ends", () => {
-  const { calls, pass, id, friendKey } = live();
+  const { calls, pass, id } = live();
   calls.away(id, "friend");
   expect(calls.view(id, "caller").theyAreHere).toBe(false);
   pass(HOLD_MS - 1);
@@ -101,7 +105,7 @@ test("a ringing call waits for its caller, who gets longer if answered while awa
   calls.away(id, "caller");
   pass(HOLD_MS * 3);
   expect(calls.linkState(id).kind).toBe("ringing");
-  calls.answer(id, "Sam");
+  calls.answer(id, "Sam", friendKey);
   expect(calls.view(id, "friend").theyAreHere).toBe(false);
   pass(CALLER_RETURN_MS - 1);
   expect(calls.rejoin(id, key)).toBe("caller");
@@ -165,7 +169,7 @@ test("totals never go down", () => {
 });
 
 test("the receipt waits a while for a phone that held a seat, then is forgotten", () => {
-  const { calls, pass, id, key, friendKey } = live();
+  const { calls, pass, id, key } = live();
   calls.hangUp(id, "caller");
   expect(calls.receipt(id, friendKey)).toBeDefined();
   expect(calls.receipt(id, "someone else")).toBeUndefined();
@@ -178,7 +182,7 @@ test("a call that never had both phones in it has no receipt", () => {
   const { calls, pass } = setup();
   const { id } = calls.create("Koki")!;
   calls.away(id, "caller");
-  calls.answer(id, "Sam");
+  calls.answer(id, "Sam", friendKey);
   pass(CALLER_RETURN_MS);
   expect(calls.view(id, "friend")).toMatchObject({ phase: "ended", receipt: undefined });
 });

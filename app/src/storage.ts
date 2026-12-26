@@ -44,3 +44,7 @@ export function saveReceipt(id: string, receipt: Receipt | null) {
     else sessionStorage.removeItem(receiptKey(id));
   } catch {}
 }
+
+// Not randomUUID, which a phone on plain HTTP doesn't have.
+export const newSeatKey = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");

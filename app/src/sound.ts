@@ -19,16 +19,17 @@ export function startRinging() {
     beep(context.currentTime + 0.5);
   };
 
-  // Until the first tap the browser may keep the page silent. Stopping while
+  // Until the first tap the browser may keep the page silent. On a touch screen
+  // it's the finger lifting that counts. Stopping while
   // it's still muted rejects, which is fine.
   const resume = () => void context.resume().then(ring, () => {});
-  document.addEventListener("pointerdown", resume, { once: true });
+  document.addEventListener("pointerup", resume, { once: true });
   resume();
   const timer = setInterval(ring, 3000);
 
   return () => {
     clearInterval(timer);
-    document.removeEventListener("pointerdown", resume);
+    document.removeEventListener("pointerup", resume);
     void context.close();
   };
 }
