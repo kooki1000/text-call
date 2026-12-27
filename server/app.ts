@@ -1,27 +1,26 @@
 import { Server as Engine } from "@socket.io/bun-engine";
 import { Server, type Socket } from "socket.io";
 import { BUZZ_INTERVAL_MS, LINES_PER_SECOND, LINE_BURST, MAX_MESSAGE_BYTES, isLineState } from "../shared/protocol";
-import type { ClientToServer, Role, ServerToClient } from "../shared/protocol";
+import type { ClientToServer, SeatNumber, Seated, ServerToClient } from "../shared/protocol";
 import { isTally } from "../shared/receipt";
 import { createCalls } from "./calls";
 import { createLimiter } from "./limiter";
 import { staticFiles } from "./static";
 
 interface SocketData {
-  seat?: { id: string; role: Role };
+  seat?: { id: string; number: SeatNumber };
 }
 
 type Phone = Socket<ClientToServer, ServerToClient, Record<string, never>, SocketData>;
 
-const seatRoom = (id: string, role: Role) => `seat:${id}:${role}`;
+const callRoom = (id: string) => `call:${id}`;
 const linkRoom = (id: string) => `link:${id}`;
-const otherRole = (role: Role): Role => (role === "caller" ? "friend" : "caller");
 
 function leaveSeat(phone: Phone) {
   const { seat } = phone.data;
   if (!seat) return;
   phone.data.seat = undefined;
-  void phone.leave(seatRoom(seat.id, seat.role));
+  void phone.leave(callRoom(seat.id));
   return seat;
 }
 
@@ -37,20 +36,24 @@ export function createApp({ distDir, linkBase }: { distDir: string; linkBase: ()
   });
   io.bind(engine);
 
+  /** The phones connected to a call right now. */
+  const phonesIn = (id: string) =>
+    [...(io.sockets.adapter.rooms.get(callRoom(id)) ?? [])].flatMap(
+      (socketId) => io.sockets.sockets.get(socketId) ?? [],
+    );
+
   const calls = createCalls((id) => {
-    for (const role of ["caller", "friend"] as const) io.to(seatRoom(id, role)).emit("call", calls.view(id, role));
+    for (const phone of phonesIn(id)) if (phone.data.seat) phone.emit("call", calls.view(id, phone.data.seat.number));
     io.to(linkRoom(id)).emit("link", calls.linkState(id));
   });
 
-  function takeSeat(phone: Phone, id: string, role: Role) {
+  function takeSeat(phone: Phone, id: string, number: SeatNumber): Seated {
     // The same seat opened again, by a reload or a second tab, replaces the old connection.
-    for (const socketId of io.sockets.adapter.rooms.get(seatRoom(id, role)) ?? []) {
-      const other = io.sockets.sockets.get(socketId);
-      if (other && other !== phone) leaveSeat(other);
-    }
-    phone.data.seat = { id, role };
-    void phone.join(seatRoom(id, role));
+    for (const other of phonesIn(id)) if (other !== phone && other.data.seat?.number === number) leaveSeat(other);
+    phone.data.seat = { id, number };
+    void phone.join(callRoom(id));
     void phone.leave(linkRoom(id));
+    return { view: calls.view(id, number), link: `${linkBase()}/c/${id}`, lines: calls.lines(id, number) };
   }
 
   io.on("connection", (phone) => {
@@ -59,10 +62,10 @@ export function createApp({ distDir, linkBase }: { distDir: string; linkBase: ()
     // Two at once, since a slow patch of Wi-Fi can deliver them together.
     const allowBuzz = createLimiter(2, 1000 / BUZZ_INTERVAL_MS);
 
-    /** Ends or cancels the call this phone is in, if any, without telling it. */
+    /** Leaves or cancels the call this phone is in, if any, without telling it. */
     const hangUp = () => {
       const seat = leaveSeat(phone);
-      if (seat) calls.hangUp(seat.id, seat.role);
+      if (seat) calls.hangUp(seat.id, seat.number);
     };
 
     phone.on("create", (name, reply) => {
@@ -83,45 +86,41 @@ export function createApp({ distDir, linkBase }: { distDir: string; linkBase: ()
       hangUp();
       // Leave first, or this phone hears that its own call is now full.
       void phone.leave(linkRoom(id));
-      if (!calls.answer(id, name, key)) return reply(null);
-      takeSeat(phone, id, "friend");
-      reply(calls.view(id, "friend"));
+      const number = calls.answer(id, name, key);
+      reply(number === null ? null : takeSeat(phone, id, number));
     });
 
-    phone.on("decline", (id) => {
+    phone.on("decline", (id, name) => {
       if (typeof id !== "string" || !allowRequest()) return;
       void phone.leave(linkRoom(id));
-      calls.decline(id);
+      calls.decline(id, name);
     });
 
     phone.on("rejoin", (id, key, reply) => {
       if (typeof id !== "string" || typeof reply !== "function" || !allowRequest()) return;
-      const role = calls.rejoin(id, key);
-      if (!role) {
-        const receipt = calls.receipt(id, key);
-        return reply(receipt ? { receipt } : null);
-      }
-      takeSeat(phone, id, role);
-      const view = calls.view(id, role);
-      reply({ role, view, link: `${linkBase()}/c/${id}`, lines: calls.lines(id, role) });
+      const number = calls.rejoin(id, key);
+      if (number !== null) return reply(takeSeat(phone, id, number));
+      const receipt = calls.receipt(id, key);
+      reply(receipt ? { receipt } : null);
     });
 
     phone.on("hangUp", (id, key, reply) => {
       if (typeof id !== "string") return;
-      const role = calls.roleOf(id, key);
-      if (role) {
+      const number = calls.seatOf(id, key);
+      if (number !== null) {
         // Off the seat first, so this phone isn't told what it just did.
         if (phone.data.seat?.id === id) leaveSeat(phone);
-        calls.hangUp(id, role);
+        calls.hangUp(id, number);
       }
       // The phone that hung up gets its receipt as the answer, even if the
-      // other one got there first.
+      // call was over already.
       if (typeof reply === "function") reply(calls.receipt(id, key) ?? null);
     });
 
     phone.on("name", (id, key, name) => {
-      const role = typeof id === "string" && allowRequest() && calls.roleOf(id, key);
-      if (role) calls.rename(id, role, name);
+      if (typeof id !== "string" || !allowRequest()) return;
+      const number = calls.seatOf(id, key);
+      if (number !== null) calls.rename(id, number, name);
     });
 
     phone.on("line", (line, tally) => {
@@ -130,19 +129,18 @@ export function createApp({ distDir, linkBase }: { distDir: string; linkBase: ()
       // Copied field by field, so nothing else is kept or passed on.
       const clean = { n: line.n, previous: line.previous, current: line.current };
       const totals = { typed: tally.typed, takenBack: tally.takenBack };
-      if (!calls.line(seat.id, seat.role, clean, totals)) return;
-      io.to(seatRoom(seat.id, otherRole(seat.role))).emit("line", clean);
+      if (calls.line(seat.id, seat.number, clean, totals)) phone.to(callRoom(seat.id)).emit("line", seat.number, clean);
     });
 
     phone.on("buzz", () => {
       const { seat } = phone.data;
-      if (!seat || calls.view(seat.id, seat.role).phase !== "live" || !allowBuzz()) return;
-      io.to(seatRoom(seat.id, otherRole(seat.role))).emit("buzz");
+      if (!seat || calls.view(seat.id, seat.number).phase !== "live" || !allowBuzz()) return;
+      phone.to(callRoom(seat.id)).emit("buzz", seat.number);
     });
 
     phone.on("disconnect", () => {
       const { seat } = phone.data;
-      if (seat) calls.away(seat.id, seat.role);
+      if (seat) calls.away(seat.id, seat.number);
     });
   });
 

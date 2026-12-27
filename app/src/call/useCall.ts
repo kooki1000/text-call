@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Lines, LinkState, Outcome, SeatView } from "../../../shared/protocol";
+import type { Lines, LinkState, Outcome, SeatView, Seated, Someone } from "../../../shared/protocol";
 import type { Receipt } from "../../../shared/receipt";
 import { holdBack } from "../route";
 import { socket } from "../socket";
@@ -9,7 +9,8 @@ import { leaveCall, onLeft } from "./leaving";
 
 export type CallState =
   | { screen: "loading" }
-  | { screen: "incoming"; callerName: string }
+  /** Someone's call that this phone can answer, or join once others are talking. */
+  | { screen: "incoming"; kind: "ringing" | "live"; people: Someone[] }
   /** `lines` is new each time the server gives this phone its seat again. */
   | { screen: "seat"; view: SeatView; link: string; startedAt: number; lines?: Lines }
   /** "leaving" is after your own hang-up, while the server hasn't answered. */
@@ -65,7 +66,7 @@ export function useCall(id: string) {
   const showLink = useCallback(
     (link: LinkState) => {
       if (loadLeaving(id)) return;
-      if (link.kind === "ringing") setState({ screen: "incoming", callerName: link.callerName });
+      if ("people" in link) setState({ screen: "incoming", kind: link.kind, people: link.people });
       else finish(link.kind);
     },
     [id, finish],
@@ -73,7 +74,7 @@ export function useCall(id: string) {
 
   const live = state.screen === "seat" && state.view.phase === "live";
 
-  // Both phones hear a live call end.
+  // Everyone hears a live call end, and whoever leaves early hears it for themselves.
   const wasLive = useRef(false);
   useEffect(() => {
     if (wasLive.current && !live) playHangUp();
@@ -96,6 +97,8 @@ export function useCall(id: string) {
     return stop;
   }, [id, showReceipt, finish]);
 
+  const takeSeat = useCallback(({ view, link, lines }: Seated) => showView(view, link, lines), [showView]);
+
   useEffect(() => {
     // Runs again after every reconnect, since the server forgets which phone was which.
     const join = () => {
@@ -106,7 +109,7 @@ export function useCall(id: string) {
       socket.emit("rejoin", id, key, (seat) => {
         if (loadLeaving(id)) return;
         if (seat && "receipt" in seat) return showReceipt(seat.receipt);
-        if (seat) return showView(seat.view, seat.link, seat.lines);
+        if (seat) return takeSeat(seat);
         clearSeat(id);
         socket.emit("open", id, showLink);
       });
@@ -125,7 +128,7 @@ export function useCall(id: string) {
       socket.off("call", onCall);
       socket.off("link", onLink);
     };
-  }, [id, showView, showLink, showReceipt]);
+  }, [id, showView, takeSeat, showLink, showReceipt]);
 
   return {
     state,
@@ -136,21 +139,22 @@ export function useCall(id: string) {
       const view: SeatView = {
         phase: "live",
         myName: name.trim() || "Friend",
-        theirName: state.callerName,
-        theyAreHere: true,
+        others: state.people,
+        // The server's answer has the real number.
+        room: 0,
         elapsed: 0,
       };
       // Saved before sending, so this phone can take its seat back if the reply is lost.
       const key = newSeatKey();
       saveSeat(id, key);
-      showView(view);
-      socket.emit("answer", id, name, key, (answered) => {
-        if (answered) return showView(answered);
+      showView(view, location.href);
+      socket.emit("answer", id, name, key, (seated) => {
+        if (seated) return takeSeat(seated);
         clearSeat(id);
         socket.emit("open", id, showLink);
       });
     },
-    decline: () => socket.emit("decline", id),
+    decline: (name: string) => socket.emit("decline", id, name),
     hangUp,
     rename(name: string) {
       saveName(name);

@@ -10,8 +10,7 @@ const messages: Record<Reason, [title: string, text: string]> = {
   ended: ["Call ended", "Nothing was saved."],
   leaving: ["Call ended", "Getting your receipt…"],
   missed: ["Missed call", "The call stopped ringing before anyone answered."],
-  declined: ["Call declined", "The call was turned down."],
-  full: ["Call in progress", "This call already has two people."],
+  full: ["Call in progress", "There is no room for anyone else."],
   unknown: ["No call here", "This link doesn't lead to a call. The server may have restarted."],
 };
 

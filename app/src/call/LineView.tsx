@@ -12,6 +12,8 @@ interface Props {
   /** On your own half, which is blue. */
   mine?: boolean;
   caret?: boolean;
+  /** In the call. The more there are, the less room each has. */
+  people?: number;
   /** Shown when the current line is empty. */
   placeholder?: string;
 }
@@ -20,20 +22,20 @@ interface Props {
  * The previous line above the current one, with a caret after the last word.
  * A current line of one emoji is shown big.
  */
-export function LineView({ line, typing, mine, caret = true, placeholder }: Props) {
+export function LineView({ line, typing, mine, caret = true, people = 2, placeholder }: Props) {
   const lines = useRef<HTMLDivElement>(null);
-  // On a short screen the current line shrinks, and at the last step the previous one goes.
-  const step = useFit(lines, `${line.previous}\n${line.current}\n${placeholder}`, 3);
   const long = lineWidth(line.current) > 72;
+  const steps = (people > 3 ? forFour : people > 2 ? forThree : forTwo)[long ? "long" : "short"];
+  const step = useFit(lines, `${people}\n${line.previous}\n${line.current}\n${placeholder}`, steps.length - 1);
+  const { size, alone } = steps[Math.min(step, steps.length - 1)]!;
   const big = isBigEmoji(line.current);
-  const size = big ? styles.big : sizes[Math.min(step, 2) + (long ? 1 : 0)];
 
   return (
-    <div ref={lines} {...stylex.props(styles.lines)}>
+    <div ref={lines} {...stylex.props(styles.lines, size === "size15" && !big && styles.wholeLines)}>
       {/* A new key replays the slide each time a line starts. */}
       <div key={line.n} {...stylex.props(line.n > 0 && styles.newLine)}>
-        <div {...stylex.props(styles.previous, mine && styles.faded, step === 3 && styles.gone)}>{line.previous}</div>
-        <div {...stylex.props(styles.current, size)}>
+        <div {...stylex.props(styles.previous, mine && styles.faded, alone && styles.gone)}>{line.previous}</div>
+        <div {...stylex.props(styles.current, big ? styles.big : styles[size])}>
           {/* A space beside a big emoji would push it off center. */}
           {big ? line.current.trim() : line.current}
           {caret && (
@@ -70,6 +72,11 @@ const styles = stylex.create({
     overflow: "hidden",
     // A big emoji is sized from this box.
     containerType: "size",
+  },
+  // At the smallest size, words that still don't fit lose whole lines from the top, never half of one.
+  // The spare pixels are for a box that only cuts into the space above a line.
+  wholeLines: {
+    maskImage: "linear-gradient(to top, black round(down, 100% + 4px, 18.75px), transparent 0)",
   },
   previous: {
     color: colorVars["--color-text-secondary"],
@@ -114,5 +121,25 @@ const styles = stylex.create({
   },
 });
 
-// A line wider than 72 letters takes the next size down.
-const sizes = [styles.size28, styles.size22, styles.size17, styles.size15];
+interface Step {
+  size: "size28" | "size22" | "size17" | "size15";
+  /** Without the previous line. */
+  alone?: boolean;
+}
+
+const size28: Step = { size: "size28" };
+const size22: Step = { size: "size22" };
+const size17: Step = { size: "size17" };
+const size15: Step = { size: "size15" };
+const alone = (step: Step): Step => ({ ...step, alone: true });
+
+// What to try until the words fit. A line wider than 72 letters starts a size down.
+// With two people the words shrink before the previous line goes. In a group there is
+// less room, so the previous line goes first and what's being typed stays readable.
+const forTwo = {
+  short: [size28, size22, size17, alone(size17)],
+  long: [size22, size17, size15, alone(size15)],
+};
+const longInGroup = [size22, alone(size22), size17, alone(size17), alone(size15)];
+const forThree = { short: [size28, alone(size28), ...longInGroup], long: longInGroup };
+const forFour = { short: longInGroup, long: longInGroup };

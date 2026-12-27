@@ -7,6 +7,7 @@ A phone call made of typing. Your friend's screen rings, they answer, and you wa
 ## Features
 
 - Call a friend with a link or a QR code. Their screen rings and they answer or decline, with no account and nothing to install.
+- Add people while you talk, up to four in a call. Leave whenever you like, and the others go on.
 - Watch each other type, letter by letter. Your last line stays above the one you're writing.
 - Friend gone quiet? Buzz them and their screen shakes.
 - Send one emoji on its own and it shows up big.
@@ -70,7 +71,7 @@ To work on the code, run `bun run dev` and open http://localhost:5173. Before co
 - It isn't hosted. Both phones have to be on the same Wi-Fi as the computer, and some networks don't let devices reach each other.
 - The friend's link is plain HTTP, so what you type isn't encrypted on the way. Don't use it for anything private.
 - It rings only while the page is open. A closed phone won't ring.
-- A call is between two people, and a line holds 120 characters, or 60 in Japanese, Chinese or Korean.
+- A call holds up to four people, and a line holds 120 characters, or 60 in Japanese, Chinese or Korean.
 - Restarting the server ends every call.
 - A browser stays silent until the page is tapped, so the first ring can start late.
 - It needs iOS 17.5 or Chrome 123, or later.

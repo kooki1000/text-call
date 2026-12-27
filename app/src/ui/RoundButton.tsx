@@ -6,9 +6,9 @@ import type { ReactNode } from "react";
 interface Props {
   label: string;
   icon: ReactNode;
-  /** 72 for Answer and Decline, 44 for End call. */
+  /** 72 for Answer and Decline, 44 during a call. */
   size: 44 | 72;
-  tone: "red" | "green";
+  tone: "red" | "green" | "grey";
   onClick: () => void;
 }
 
@@ -34,4 +34,5 @@ const styles = stylex.create({
   large: { width: 72, height: 72 },
   red: { backgroundColor: colorVars["--color-error"] },
   green: { backgroundColor: colorVars["--color-success"] },
+  grey: { backgroundColor: colorVars["--color-background-muted"], color: colorVars["--color-text-primary"] },
 });

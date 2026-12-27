@@ -1,7 +1,7 @@
 /** Who is in each call and what state it is in. Nothing here is written to disk. */
 
-import { cleanName, emptyLine, isSeatKey } from "../shared/protocol";
-import type { LineState, Lines, LinkState, Outcome, Role, SeatView } from "../shared/protocol";
+import { MAX_PEOPLE, cleanName, emptyLine, isSeatKey } from "../shared/protocol";
+import type { LineState, Lines, LinkState, Outcome, SeatNumber, SeatView, Someone } from "../shared/protocol";
 import { TYPING_MS, emptyTally, type Receipt, type Tally } from "../shared/receipt";
 
 /** How long an unanswered call rings. */
@@ -10,48 +10,57 @@ export const RING_MS = 5 * 60_000;
 export const HOLD_MS = 30_000;
 /** A caller who was away sending the link when the friend answered gets longer. */
 export const CALLER_RETURN_MS = 2 * 60_000;
-/** How long a phone that missed the end of a call can still fetch its receipt. */
+/** How long after a call ends a phone that had a seat in it can still fetch its receipt. */
 export const RECEIPT_MS = 10 * 60_000;
 
 /** Caps on what a server keeps, far above what one Wi-Fi network needs. */
 const MAX_OPEN = 500;
 const MAX_FINISHED = 5000;
+/** Seats one call hands out, counting people who left, so its receipt can't grow without end. */
+export const MAX_SEATS = 12;
 
 interface Seat {
+  number: SeatNumber;
   key: string;
   name: string;
   here: boolean;
+  /** Set once this person has left for good. Their letters still count. */
+  left: boolean;
   /** Kept only while the call is, so a phone that comes back can show it again. */
   line: LineState;
   tally: Tally;
   typedAt: number;
-  /** When this phone dropped, if it's gone. */
-  awayAt: number;
+  /** What this person gets if they leave while the call goes on. */
+  receipt?: Receipt;
   hold?: unknown;
 }
 
 interface Call {
   id: string;
-  caller: Seat;
-  /** Set when the call is answered, which is what makes it live. */
-  friend?: Seat;
+  /** Everyone who has been in the call, in the order they joined. The caller is first. */
+  seats: Seat[];
+  live: boolean;
+  declinedBy?: string;
   answeredAt: number;
   answeredOn: number;
   ringing?: unknown;
-  /** Set once both phones have been here together, so there is a call to report. */
+  /** Set once two phones have been here together, so there is a call to report. */
   met: boolean;
-  /** When the current pause began, or null while a phone is away. */
+  /** When fewer than two phones were left here, or null while there are two. */
+  aloneSince: number | null;
+  /** When the current pause began, or null while there aren't two phones here. */
   quietSince: number | null;
   longestPause: number;
   together: number;
   togetherUntil: number;
 }
 
-/** A finished call keeps only its link and how it ended, apart from a short-lived receipt. */
+/** A finished call keeps only its link and how it ended, apart from short-lived receipts. */
 interface Finished {
   outcome: Outcome;
   receipt?: Receipt;
-  keys?: Record<Role, string>;
+  /** By seat key. Someone who left early has their own. */
+  receipts?: Map<string, Receipt>;
 }
 
 export interface Clock {
@@ -74,48 +83,75 @@ const randomKey = () => crypto.randomUUID().replaceAll("-", "");
 const randomId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => ID_CHARS[byte % ID_CHARS.length]).join("");
 
-const newSeat = (name: string, key: string): Seat => ({
+const newSeat = (number: SeatNumber, name: string, key: string): Seat => ({
+  number,
   key,
   name,
   here: true,
+  left: false,
   line: emptyLine,
   tally: emptyTally,
   typedAt: -Infinity,
-  awayAt: 0,
 });
+
+const present = (call: Call) => call.seats.filter((seat) => !seat.left);
+/** How many more people a call can take. */
+const roomIn = (call: Call) => Math.min(MAX_PEOPLE - present(call).length, MAX_SEATS - call.seats.length);
+const someone = ({ number, name, here }: Seat): Someone => ({ seat: number, name, here });
 
 /** `onChange` runs whenever what a phone should see may have changed. */
 export function createCalls(onChange: (id: string) => void, clock = realClock) {
   const open = new Map<string, Call>();
   const finished = new Map<string, Finished>();
 
-  /** Counts the silence up to now, if both phones are here to hear it. */
+  const seatIn = (call: Call | undefined, number: SeatNumber) =>
+    call?.seats.find((seat) => seat.number === number && !seat.left);
+
+  /** Counts the silence up to now, if there are two phones here to hear it. */
   function breakQuiet(call: Call, at: number) {
     if (call.quietSince === null) return;
     call.longestPause = Math.max(call.longestPause, at - call.quietSince);
     call.quietSince = at;
   }
 
-  function receiptOf(call: Call, friend: Seat, endedAt: number): Receipt {
-    breakQuiet(call, endedAt);
-    const person = ({ name, tally }: Seat) => ({ name, ...tally });
+  /** Runs after someone comes or goes. Time with only one phone here isn't a pause. */
+  function checkCompany(call: Call, at: number) {
+    if (present(call).filter((seat) => seat.here).length >= 2) {
+      call.met = true;
+      call.aloneSince = null;
+      call.quietSince ??= at;
+    } else {
+      call.aloneSince ??= at;
+      breakQuiet(call, at);
+      call.quietSince = null;
+    }
+  }
+
+  function receiptOf(call: Call, endedAt: number): Receipt | undefined {
+    if (!call.met) return;
+    // Only read, since the others may still be in the middle of this pause.
+    const pause = call.quietSince === null ? 0 : endedAt - call.quietSince;
     return {
       answeredOn: call.answeredOn,
       length: Math.round(endedAt - call.answeredAt),
-      longestPause: Math.round(call.longestPause),
+      longestPause: Math.round(Math.max(call.longestPause, pause)),
       together: call.together,
-      people: [person(call.caller), person(friend)],
+      people: call.seats
+        // Someone who came and went without a word isn't worth a row.
+        .filter((seat) => !seat.left || seat.tally.typed > 0)
+        .map(({ name, tally }) => ({ name, ...tally })),
     };
   }
 
   function finish(call: Call, outcome: Outcome, endedAt = clock.now()) {
-    for (const timer of [call.ringing, call.caller.hold, call.friend?.hold]) clock.clear(timer);
+    for (const timer of [call.ringing, ...call.seats.map((seat) => seat.hold)]) clock.clear(timer);
     open.delete(call.id);
     const record: Finished = { outcome };
-    if (call.friend && call.met) {
-      record.receipt = receiptOf(call, call.friend, endedAt);
-      record.keys = { caller: call.caller.key, friend: call.friend.key };
-      // The names and numbers go once both phones have had time to fetch them.
+    const receipt = receiptOf(call, endedAt);
+    if (receipt) {
+      record.receipt = receipt;
+      record.receipts = new Map(call.seats.map((seat) => [seat.key, (seat.left && seat.receipt) || receipt]));
+      // The names and numbers go once every phone has had time to fetch them.
       clock.set(() => finished.has(call.id) && finished.set(call.id, { outcome }), RECEIPT_MS);
     }
     finished.set(call.id, record);
@@ -123,33 +159,45 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
     onChange(call.id);
   }
 
-  const seatOf = (call: Call, role: Role) => (role === "caller" ? call.caller : call.friend);
+  /** Someone goes for good. The call goes on while there are two people left. */
+  function leave(call: Call, seat: Seat, endedAt?: number) {
+    if (present(call).length <= 2) return finish(call, "ended", endedAt);
+    // A phone that never came back already has its receipt, from when it dropped.
+    if (seat.here) seat.receipt = receiptOf(call, clock.now());
+    clock.clear(seat.hold);
+    seat.here = false;
+    seat.left = true;
+    checkCompany(call, clock.now());
+    onChange(call.id);
+  }
 
   function holdSeat(call: Call, seat: Seat, wait: number) {
     clock.clear(seat.hold);
-    // The call ended, in effect, when the phone that never came back dropped.
-    seat.hold = clock.set(() => finish(call, "ended", seat.awayAt), wait);
+    // If that ends the call, it ended, in effect, when only one phone was left.
+    seat.hold = clock.set(() => leave(call, seat, call.aloneSince ?? undefined), wait);
   }
 
   /** Whose seat in an open call the key opens. */
-  function roleOf(id: string, key: unknown): Role | null {
-    const call = open.get(id);
-    if (!call || typeof key !== "string") return null;
-    return call.caller.key === key ? "caller" : call.friend?.key === key ? "friend" : null;
+  function seatOf(id: string, key: unknown): SeatNumber | null {
+    const seat = open.get(id)?.seats.find((each) => each.key === key && !each.left);
+    return seat ? seat.number : null;
   }
 
   return {
-    roleOf,
+    seatOf,
 
     create(name: unknown) {
       const clean = cleanName(name);
       if (!clean || open.size >= MAX_OPEN) return null;
+      const key = randomKey();
       const call: Call = {
         id: randomId(),
-        caller: newSeat(clean, randomKey()),
+        seats: [newSeat(0, clean, key)],
+        live: false,
         answeredAt: 0,
         answeredOn: 0,
         met: false,
+        aloneSince: null,
         quietSince: null,
         longestPause: 0,
         together: 0,
@@ -157,87 +205,94 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
       };
       call.ringing = clock.set(() => finish(call, "missed"), RING_MS);
       open.set(call.id, call);
-      return { id: call.id, key: call.caller.key };
+      return { id: call.id, key };
     },
 
     linkState(id: string): LinkState {
       const call = open.get(id);
       if (!call) return { kind: finished.get(id)?.outcome ?? "unknown" };
-      return call.friend ? { kind: "full" } : { kind: "ringing", callerName: call.caller.name };
+      if (roomIn(call) <= 0) return { kind: "full" };
+      return { kind: call.live ? "live" : "ringing", people: present(call).map(someone) };
     },
 
-    /** Seats a friend who holds `key`. False if the call isn't ringing. */
-    answer(id: string, name: unknown, key: unknown) {
+    /** Seats a friend who holds `key`, in a call that is ringing or live. Null if there's no room. */
+    answer(id: string, name: unknown, key: unknown): SeatNumber | null {
       const call = open.get(id);
-      if (!call || call.friend || !isSeatKey(key)) return false;
-      clock.clear(call.ringing);
-      call.friend = newSeat(cleanName(name) || "Friend", key);
-      call.answeredAt = clock.now();
-      call.answeredOn = Date.now();
-      if (call.caller.here) {
-        call.met = true;
-        call.quietSince = call.answeredAt;
-      } else {
-        call.caller.awayAt = call.answeredAt;
-        holdSeat(call, call.caller, CALLER_RETURN_MS);
+      if (!call || !isSeatKey(key)) return null;
+      // The same phone asking twice keeps the seat it has.
+      if (call.seats.some((seat) => seat.key === key)) return seatOf(id, key);
+      if (roomIn(call) <= 0) return null;
+      const seat = newSeat(call.seats.length, cleanName(name) || "Friend", key);
+      call.seats.push(seat);
+      const now = clock.now();
+      if (!call.live) {
+        clock.clear(call.ringing);
+        call.live = true;
+        call.declinedBy = undefined;
+        call.answeredAt = now;
+        call.answeredOn = Date.now();
+        const caller = call.seats[0]!;
+        if (!caller.here) holdSeat(call, caller, CALLER_RETURN_MS);
       }
+      checkCompany(call, now);
       onChange(id);
-      return true;
+      return seat.number;
     },
 
-    decline(id: string) {
+    /** Someone turned the call down. It keeps ringing, since others may have the link. */
+    decline(id: string, name: unknown) {
       const call = open.get(id);
-      if (call && !call.friend) finish(call, "declined");
+      if (!call || call.live) return;
+      call.declinedBy = cleanName(name) || "Your friend";
+      onChange(id);
     },
 
-    /** Returns whose seat the key opens, or null if the call is over or the key is wrong. */
-    rejoin(id: string, key: unknown): Role | null {
+    /** Returns whose seat the key opens, or null if that seat or the call is gone. */
+    rejoin(id: string, key: unknown): SeatNumber | null {
       const call = open.get(id);
-      const role = roleOf(id, key);
-      if (!call || !role) return null;
-      const seat = seatOf(call, role)!;
+      const number = seatOf(id, key);
+      if (!call || number === null) return null;
+      const seat = seatIn(call, number)!;
       clock.clear(seat.hold);
       seat.here = true;
-      if (call.friend?.here && call.caller.here) {
-        call.met = true;
-        call.quietSince ??= clock.now();
-      }
+      if (call.live) checkCompany(call, clock.now());
       onChange(id);
-      return role;
+      return number;
     },
 
-    /** The receipt of a call that just ended, for a phone that held a seat in it. */
+    /** The receipt for a phone that has left, or whose call has ended. */
     receipt(id: string, key: unknown) {
-      const record = finished.get(id);
-      const seated = record?.keys && (record.keys.caller === key || record.keys.friend === key);
-      return seated ? record.receipt : undefined;
+      if (typeof key !== "string") return;
+      const left = open.get(id)?.seats.find((seat) => seat.key === key && seat.left);
+      return left ? left.receipt : finished.get(id)?.receipts?.get(key);
     },
 
     /** The phone in this seat lost its connection. A ringing call keeps ringing. */
-    away(id: string, role: Role) {
+    away(id: string, number: SeatNumber) {
       const call = open.get(id);
-      const seat = call && seatOf(call, role);
+      const seat = seatIn(call, number);
       if (!call || !seat) return;
-      seat.here = false;
-      if (call.friend) {
-        seat.awayAt = clock.now();
-        // Time spent reconnecting isn't a pause.
-        breakQuiet(call, seat.awayAt);
-        call.quietSince = null;
+      if (call.live) {
+        const now = clock.now();
+        seat.receipt = receiptOf(call, now);
+        seat.here = false;
+        checkCompany(call, now);
         holdSeat(call, seat, HOLD_MS);
       }
+      seat.here = false;
       onChange(id);
     },
 
-    hangUp(id: string, role: Role) {
+    hangUp(id: string, number: SeatNumber) {
       const call = open.get(id);
-      if (!call || !seatOf(call, role)) return;
-      finish(call, call.friend ? "ended" : "missed");
+      const seat = seatIn(call, number);
+      if (!call || !seat) return;
+      if (call.live) leave(call, seat);
+      else finish(call, "missed");
     },
 
-    rename(id: string, role: Role, name: unknown) {
-      const call = open.get(id);
-      const seat = call && seatOf(call, role);
+    rename(id: string, number: SeatNumber, name: unknown) {
+      const seat = seatIn(open.get(id), number);
       const clean = cleanName(name);
       if (!seat || !clean) return;
       seat.name = clean;
@@ -245,10 +300,10 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
     },
 
     /** Keeps a line from a live call. False if there is no such call to pass it on in. */
-    line(id: string, role: Role, line: LineState, tally: Tally) {
+    line(id: string, number: SeatNumber, line: LineState, tally: Tally) {
       const call = open.get(id);
-      const seat = call?.friend && seatOf(call, role);
-      if (!call || !seat) return false;
+      const seat = seatIn(call, number);
+      if (!call?.live || !seat) return false;
       const before = seat.line;
       seat.line = line;
       // Totals only go up, so a reloaded page can't wind them back.
@@ -261,9 +316,9 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
 
       const now = clock.now();
       breakQuiet(call, now);
-      const them = seatOf(call, role === "caller" ? "friend" : "caller")!;
-      // At once means they typed in the middle of your typing. A quick reply doesn't.
-      if (seat.typedAt < them.typedAt && now - seat.typedAt < TYPING_MS) {
+      // At once means someone typed in the middle of your typing. A quick reply doesn't.
+      const interrupted = present(call).some((other) => other !== seat && seat.typedAt < other.typedAt);
+      if (interrupted && now - seat.typedAt < TYPING_MS) {
         if (now >= call.togetherUntil) call.together++;
         call.togetherUntil = now + TYPING_MS;
       }
@@ -271,30 +326,40 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
       return true;
     },
 
-    lines(id: string, role: Role): Lines {
+    lines(id: string, number: SeatNumber): Lines {
       const call = open.get(id);
-      const seat = (whose: Role) => call && seatOf(call, whose);
+      const mine = seatIn(call, number);
+      const others = call ? present(call).filter((seat) => seat !== mine) : [];
       return {
-        mine: seat(role)?.line ?? emptyLine,
-        theirs: seat(role === "caller" ? "friend" : "caller")?.line ?? emptyLine,
-        tally: seat(role)?.tally ?? emptyTally,
+        mine: mine?.line ?? emptyLine,
+        others: others.map((seat) => ({ seat: seat.number, line: seat.line })),
+        tally: mine?.tally ?? emptyTally,
       };
     },
 
-    view(id: string, role: Role): SeatView {
+    view(id: string, number: SeatNumber): SeatView {
       const call = open.get(id);
       if (!call) {
         const record = finished.get(id);
-        const phase = record?.outcome ?? "ended";
-        return { phase, myName: "", theirName: "", theyAreHere: false, elapsed: 0, receipt: record?.receipt };
+        return {
+          phase: record?.outcome ?? "ended",
+          myName: "",
+          others: [],
+          room: 0,
+          elapsed: 0,
+          receipt: record?.receipt,
+        };
       }
-      const them = seatOf(call, role === "caller" ? "friend" : "caller");
+      const mine = seatIn(call, number);
       return {
-        phase: call.friend ? "live" : "ringing",
-        myName: seatOf(call, role)?.name ?? "",
-        theirName: them?.name ?? "",
-        theyAreHere: them?.here ?? false,
-        elapsed: call.friend ? Math.round(clock.now() - call.answeredAt) : 0,
+        phase: call.live ? "live" : "ringing",
+        myName: mine?.name ?? "",
+        others: present(call)
+          .filter((seat) => seat !== mine)
+          .map(someone),
+        room: roomIn(call),
+        declinedBy: call.declinedBy,
+        elapsed: call.live ? Math.round(clock.now() - call.answeredAt) : 0,
       };
     },
   };

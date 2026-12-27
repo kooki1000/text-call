@@ -6,25 +6,36 @@ import { colorVars } from "@astryxdesign/core/theme/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import { MAX_LINE, cleanName, lineWidth, type LineState } from "../../../shared/protocol";
+import { MAX_LINE, cleanName, lineWidth, type LineState, type SeatNumber } from "../../../shared/protocol";
 import { ClearIcon, PencilIcon } from "../ui/icons";
 import { NameField } from "../ui/NameField";
 import { Screen } from "../ui/Screen";
 import { LineView } from "./LineView";
 import type { MyLine } from "./useLines";
 
+interface Friend {
+  seat: SeatNumber;
+  name: string;
+  line: LineState;
+  typing: boolean;
+  here: boolean;
+  /** Shown beside the name in a group. */
+  status?: string;
+}
+
 interface Props {
-  friend: { name: string; line: LineState; typing: boolean };
+  /** One friend has the top half. More share it, a row each. */
+  friends: Friend[];
   mine: MyLine;
   myName: string;
   onRename: (name: string) => void;
-  /** Under the friend's name: the call timer, or that they're reconnecting. */
+  /** The call timer, or what has just happened. Under the friend's name, or how many people there are. */
   status?: ReactNode;
-  /** At the end of the friend's header row. */
+  /** At the end of the top row. */
   action?: ReactNode;
   /** At the end of your header row. */
   myAction?: ReactNode;
-  /** Set when your friend buzzes you. The screen shakes once each time it turns on. */
+  /** Set when someone buzzes you. The screen shakes once each time it turns on. */
   shaking?: boolean;
   inputRef?: RefObject<HTMLTextAreaElement | null>;
 }
@@ -40,13 +51,13 @@ function holdFocus(event: MouseEvent) {
   }
 }
 
-/** Tapping the friend's half or a button shouldn't close the keyboard. */
+/** Tapping a friend's words or a button shouldn't close the keyboard. */
 function keepKeyboard(node: HTMLElement | null) {
   node?.addEventListener("mousedown", holdFocus);
   return () => node?.removeEventListener("mousedown", holdFocus);
 }
 
-export function CallScreen({ friend, mine, myName, onRename, status, action, myAction, shaking, inputRef }: Props) {
+export function CallScreen({ friends, mine, myName, onRename, status, action, myAction, shaking, inputRef }: Props) {
   const ownRef = useRef<HTMLTextAreaElement>(null);
   const textarea = inputRef ?? ownRef;
   const nameRef = useRef<HTMLInputElement>(null);
@@ -54,6 +65,8 @@ export function CallScreen({ friend, mine, myName, onRename, status, action, myA
   /** The name being typed, or null when it isn't being changed. */
   const [draft, setDraft] = useState<string | null>(null);
   const editing = draft !== null;
+  const only = friends.length === 1 ? friends[0] : undefined;
+  const people = friends.length + 1;
   const left = Math.max(0, MAX_LINE - lineWidth(mine.line.current));
 
   // A computer can start typing at once. An iPhone waits for a tap.
@@ -89,20 +102,41 @@ export function CallScreen({ friend, mine, myName, onRename, status, action, myA
 
   return (
     <Screen ref={keepKeyboard} xstyle={[styles.call, shaking && styles.shaking]}>
-      <section {...stylex.props(styles.half, styles.theirs)} aria-label={friend.name}>
-        <header {...stylex.props(styles.header)}>
-          <Avatar name={friend.name} size={40} tooltip={false} />
-          <div {...stylex.props(styles.who)}>
-            <div {...stylex.props(styles.name)}>{friend.name}</div>
-            {status && <div {...stylex.props(styles.status)}>{status}</div>}
-          </div>
-          {action}
-        </header>
-        <LineView line={friend.line} typing={friend.typing} />
-      </section>
+      {only ? (
+        <section {...stylex.props(styles.half, styles.theirs)} aria-label={only.name}>
+          <header {...stylex.props(styles.header)}>
+            <Avatar name={only.name} size={40} tooltip={false} />
+            <div {...stylex.props(styles.who)}>
+              <div {...stylex.props(styles.name)}>{only.name}</div>
+              {status && <div {...stylex.props(styles.status)}>{status}</div>}
+            </div>
+            {action}
+          </header>
+          <LineView line={only.line} typing={only.typing} />
+        </section>
+      ) : (
+        <>
+          <header {...stylex.props(styles.header, styles.bar)}>
+            <div {...stylex.props(styles.who)}>
+              <div {...stylex.props(styles.name)}>{people} people</div>
+              {status && <div {...stylex.props(styles.status)}>{status}</div>}
+            </div>
+            {action}
+          </header>
+          {friends.map((friend) => (
+            <FriendRow key={friend.seat} friend={friend} people={people} />
+          ))}
+        </>
+      )}
       {/* The keyboard covers the home indicator, so its inset isn't needed then. */}
       <section
-        {...stylex.props(styles.half, styles.mine, (focused || editing) && styles.keyboardOpen)}
+        {...stylex.props(
+          styles.half,
+          styles.mine,
+          people === 3 && styles.mineOfThree,
+          people > 3 && styles.mineOfFour,
+          (focused || editing) && styles.keyboardOpen,
+        )}
         aria-label="You"
       >
         {editing ? (
@@ -147,6 +181,7 @@ export function CallScreen({ friend, mine, myName, onRename, status, action, myA
         {/* No caret until the typing area has focus. */}
         <LineView
           mine
+          people={people}
           line={mine.line}
           typing={mine.typing}
           caret={focused}
@@ -155,7 +190,7 @@ export function CallScreen({ friend, mine, myName, onRename, status, action, myA
         <textarea
           ref={textarea}
           {...stylex.props(styles.capture)}
-          aria-label={`Your words. ${friend.name} sees them as you type.`}
+          aria-label={`Your words. ${only ? `${only.name} sees` : "Everyone sees"} them as you type.`}
           autoComplete="off"
           enterKeyHint="enter"
           value={mine.line.current}
@@ -179,6 +214,36 @@ export function CallScreen({ friend, mine, myName, onRename, status, action, myA
   );
 }
 
+/** One friend in a group: their name over their words. */
+function FriendRow({ friend, people }: { friend: Friend; people: number }) {
+  const tight = people > 3;
+  return (
+    <section
+      {...stylex.props(styles.half, styles.row, tight ? styles.rowOfFour : styles.rowOfThree)}
+      aria-label={friend.name}
+    >
+      <header {...stylex.props(styles.rowHeader, tight ? styles.rowHeaderOfFour : styles.rowHeaderOfThree)}>
+        <Avatar
+          name={friend.name}
+          size={28}
+          tooltip={false}
+          xstyle={tight ? styles.rowAvatarOfFour : styles.rowAvatarOfThree}
+        />
+        <div {...stylex.props(styles.who, styles.name)}>{friend.name}</div>
+        {friend.status && (
+          <Text type="supporting" xstyle={styles.rowStatus}>
+            {friend.status}
+          </Text>
+        )}
+      </header>
+      <div {...stylex.props(styles.rowWords, !friend.here && styles.away)}>
+        {/* Carets blinking in every row would be too much, so only whoever types has one. */}
+        <LineView line={friend.line} typing={friend.typing} caret={friend.typing} people={people} />
+      </div>
+    </section>
+  );
+}
+
 // Side to side, less each time.
 const shake = stylex.keyframes({
   "0%": { transform: "translateX(0)" },
@@ -192,6 +257,11 @@ const shake = stylex.keyframes({
   "100%": { transform: "translateX(0)" },
 });
 
+// With the keyboard open on a small phone, a group drops its avatars and tightens
+// up, which leaves each person room for a second line of words.
+const tightForThree = "@container call (max-height: 375px)";
+const tightForFour = "@container call (max-height: 473px)";
+
 const styles = stylex.create({
   shaking: {
     animationName: { default: shake, "@media (prefers-reduced-motion: reduce)": "none" },
@@ -200,6 +270,8 @@ const styles = stylex.create({
   },
   call: {
     "--top-inset": "max(env(safe-area-inset-top, 0px), 12px)",
+    containerType: "size",
+    containerName: "call",
     overflowY: "hidden",
     touchAction: "none",
   },
@@ -224,12 +296,75 @@ const styles = stylex.create({
   },
   mine: {
     "--bottom-inset": "env(safe-area-inset-bottom, 0px)",
-    flexBasis: "calc(var(--bottom-inset) + 72px)",
-    gap: 4,
+    flexBasis: "calc(var(--bottom-inset) + 48px + var(--mine-gap, 4px) + var(--mine-bottom, 20px))",
+    gap: "var(--mine-gap, 4px)",
     paddingTop: 4,
-    paddingBottom: "calc(var(--bottom-inset) + 20px)",
+    paddingBottom: "calc(var(--bottom-inset) + var(--mine-bottom, 20px))",
     backgroundColor: colorVars["--color-accent"],
     color: colorVars["--color-on-accent"],
+  },
+  mineOfThree: {
+    "--mine-bottom": { default: "20px", [tightForThree]: "12px" },
+    "--mine-gap": { default: "4px", [tightForThree]: "0px" },
+  },
+  mineOfFour: {
+    "--mine-bottom": { default: "20px", [tightForFour]: "12px" },
+    "--mine-gap": { default: "4px", [tightForFour]: "0px" },
+  },
+  // Above everyone's rows in a group.
+  bar: {
+    boxSizing: "content-box",
+    paddingTop: "var(--top-inset)",
+    paddingInline: 20,
+    paddingBottom: { default: 8, [tightForThree]: 4 },
+  },
+  row: {
+    borderTopWidth: 1,
+    borderTopStyle: "solid",
+    borderTopColor: colorVars["--color-border"],
+    paddingBottom: "var(--row-bottom)",
+  },
+  rowOfThree: {
+    "--row-bottom": { default: "12px", [tightForThree]: "8px" },
+    flexBasis: { default: 55, [tightForThree]: 36 },
+    gap: { default: 4, [tightForThree]: 2 },
+    paddingTop: { default: 10, [tightForThree]: 7 },
+  },
+  rowOfFour: {
+    "--row-bottom": { default: "12px", [tightForFour]: "8px" },
+    flexBasis: { default: 55, [tightForFour]: 36 },
+    gap: { default: 4, [tightForFour]: 2 },
+    paddingTop: { default: 10, [tightForFour]: 7 },
+  },
+  rowHeader: {
+    display: "flex",
+    alignItems: "center",
+    flexShrink: 0,
+  },
+  rowHeaderOfThree: {
+    gap: 10,
+    height: { default: 28, [tightForThree]: 18 },
+    fontSize: { default: 17, [tightForThree]: 13 },
+  },
+  rowHeaderOfFour: {
+    gap: 10,
+    height: { default: 28, [tightForFour]: 18 },
+    fontSize: { default: 17, [tightForFour]: 13 },
+  },
+  rowAvatarOfThree: { display: { default: null, [tightForThree]: "none" } },
+  rowAvatarOfFour: { display: { default: null, [tightForFour]: "none" } },
+  rowStatus: {
+    flexShrink: 0,
+  },
+  rowWords: {
+    display: "flex",
+    flexDirection: "column",
+    flexGrow: 1,
+    minHeight: 0,
+  },
+  // Their words may be out of date.
+  away: {
+    color: colorVars["--color-text-secondary"],
   },
   header: {
     display: "flex",

@@ -30,14 +30,15 @@ export function CallPage({ id, navigate }: { id: string; navigate: (path: string
   if (state.screen === "incoming") {
     return (
       <Incoming
-        callerName={state.callerName}
+        kind={state.kind}
+        people={state.people}
         onAnswer={(name) => {
           // An iPhone only opens the keyboard if the field takes focus within the tap.
           flushSync(() => answer(name));
           textarea.current?.focus();
         }}
-        onDecline={() => {
-          decline();
+        onDecline={(name) => {
+          decline(name);
           home();
         }}
       />
@@ -47,6 +48,7 @@ export function CallPage({ id, navigate }: { id: string; navigate: (path: string
     return (
       <Waiting
         link={state.link}
+        declinedBy={state.view.declinedBy}
         onCancel={() => {
           hangUp();
           home();
@@ -57,6 +59,7 @@ export function CallPage({ id, navigate }: { id: string; navigate: (path: string
   return (
     <LiveCall
       view={state.view}
+      link={state.link}
       startedAt={state.startedAt}
       lines={state.lines}
       inputRef={textarea}

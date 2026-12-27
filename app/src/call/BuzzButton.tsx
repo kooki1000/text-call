@@ -8,12 +8,12 @@ import { BuzzIcon } from "../ui/icons";
 interface Props {
   /** A buzz has just gone, so the button waits. */
   sent: boolean;
-  /** Your friend can't be reached right now. */
+  /** Nobody can be reached right now. */
   unreachable: boolean;
   onClick: () => void;
 }
 
-/** Shakes your friend's screen. It sits on your blue half. */
+/** Shakes everyone else's screen. It sits on your blue half. */
 export function BuzzButton({ sent, unreachable, onClick }: Props) {
   // Under 360px the row has no room for the icon, once "N left" shows too.
   const narrow = useMediaQuery("(max-width: 359px)");
