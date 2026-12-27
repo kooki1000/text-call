@@ -4,6 +4,7 @@ import { BackHandler } from "react-native";
 import { LiveCall } from "../call/LiveCall";
 import { useCall } from "../call/useCall";
 import { useStartCall } from "../call/useStartCall";
+import { useRings } from "../lib/friends";
 import { loadName } from "../lib/storage";
 import { Screen } from "../ui/Screen";
 import { Calling } from "./Calling";
@@ -22,6 +23,16 @@ export function CallPage({ id }: { id: string }) {
   const { calling, byLink, friend: ring } = useStartCall();
   /** Calling again found them gone. */
   const [offline, setOffline] = useState(false);
+
+  // Whether this call is a friend ringing you, which stays so once it stops.
+  const rings = useRings().some((each) => each.id === id);
+  const [friendRang, setFriendRang] = useState(rings);
+  if (rings && !friendRang) setFriendRang(true);
+  // It stopped while still on the screen to answer it: answered on another of your devices, or given up.
+  const stopped = friendRang && !rings && state.screen === "incoming";
+  useEffect(() => {
+    if (stopped) home();
+  }, [stopped]);
 
   const done = () => {
     dismiss();
@@ -71,6 +82,7 @@ export function CallPage({ id }: { id: string }) {
   if (state.screen === "incoming") {
     return (
       <Incoming
+        known={friendRang}
         kind={state.kind}
         people={state.people}
         onAnswer={answer}

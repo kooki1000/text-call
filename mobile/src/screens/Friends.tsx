@@ -34,8 +34,17 @@ export function Friends({ account }: { account: Account }) {
   const [away, setAway] = useState<Person>();
   const [failed, showFailed] = useBriefly(4000);
 
-  // This screen stays behind the call it starts, so it's back to the list by then.
-  useFocusEffect(useCallback(() => () => setAway(undefined), []));
+  // This screen stays behind a call, yours or a friend's. A sheet left open would cover it.
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        setAway(undefined);
+        setAdding(false);
+        setRemoving(undefined);
+      },
+      [],
+    ),
+  );
 
   const call = (friend: Person) =>
     void ring(friend.username).then((why) => {
