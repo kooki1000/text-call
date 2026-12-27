@@ -10,6 +10,26 @@ test("counts letters typed and taken back", () => {
   expect(addChange(tally, "teh", "the")).toBe(tally);
 });
 
+test("doesn't count a Japanese or Chinese conversion as taking letters back", () => {
+  // Each pair is what was on the line, then what the keyboard turned it into.
+  for (const [before, after] of [
+    ["にほん", "日本"],
+    ["きょうはがっこう", "今日は学校"],
+    ["sh", "し"],
+    ["ni hao", "你好"],
+    ["えがお", "😊"],
+  ] as const) {
+    expect(addChange(emptyTally, before, after)).toBe(emptyTally);
+  }
+});
+
+test("counts a Japanese letter that was deleted", () => {
+  expect(addChange(emptyTally, "日本語", "日本")).toEqual({ typed: 0, takenBack: 1 });
+  expect(addChange(emptyTally, "がっこう", "")).toEqual({ typed: 0, takenBack: 4 });
+  // Autocorrect dropping a letter still counts.
+  expect(addChange(emptyTally, "helllo", "hello")).toEqual({ typed: 0, takenBack: 1 });
+});
+
 test("rejects totals that aren't counts", () => {
   expect(isTally({ typed: 1, takenBack: 0 })).toBe(true);
   expect(isTally({ typed: -1, takenBack: 0 })).toBe(false);

@@ -89,7 +89,7 @@ Shown to both people after hang-up: call length, longest pause, time typed toget
 - It arrives with the end of the call. A phone that missed the end can fetch it for 10 minutes. After that the server forgets it, and only the tab that shows it has it, until Done.
 - A call that never had both phones in it has no receipt.
 - Each phone counts its own letters and sends running totals with every update. The server holds them and returns them on rejoin, so a reload doesn't start from zero.
-- Letters taken back are counted by the line getting shorter, since phone keyboards don't reliably report Backspace. Starting a new line doesn't count.
+- Letters taken back are counted by the line getting shorter, since phone keyboards don't reliably report Backspace. Starting a new line doesn't count, and nor does a keyboard turning what was typed into other characters, such as kana into kanji.
 - It can be saved as an image through the share sheet or a long press. The share sheet needs HTTPS, so over plain HTTP the image is shown to press and hold.
 
 ## Phone limits
