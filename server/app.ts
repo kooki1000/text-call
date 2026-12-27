@@ -3,13 +3,15 @@ import { Server, type Socket } from "socket.io";
 import { BUZZ_INTERVAL_MS, LINES_PER_SECOND, LINE_BURST, MAX_MESSAGE_BYTES, isLineState } from "../shared/protocol";
 import type { ClientToServer, SeatNumber, Seated, ServerToClient } from "../shared/protocol";
 import { isTally } from "../shared/receipt";
-import { AUTH_PATH, type Auth } from "./auth";
+import { AUTH_PATH, type Account, type Auth } from "./auth";
 import { createCalls } from "./calls";
 import { createLimiter } from "./limiter";
 import { staticFiles } from "./static";
 
 interface SocketData {
   seat?: { id: string; number: SeatNumber };
+  /** Unset for someone who isn't signed in. */
+  account?: Account;
 }
 
 type Phone = Socket<ClientToServer, ServerToClient, Record<string, never>, SocketData>;
@@ -57,6 +59,22 @@ export function createApp({ distDir, linkBase, auth }: { distDir: string; linkBa
     return { view: calls.view(id, number), link: `${linkBase()}/c/${id}`, lines: calls.lines(id, number) };
   }
 
+  io.use((phone, next) => {
+    // handshake.secure is always false with the Bun engine, so the address is what tells.
+    const secure = phone.handshake.url.startsWith("https:");
+    void auth.accountOf(phone.handshake.headers, secure).then((account) => {
+      phone.data.account = account;
+      next();
+    });
+  });
+
+  // Signing out drops the connection. The phone reconnects by itself and takes its seat back as a guest.
+  auth.onSessionEnd((sessionId) => {
+    for (const phone of io.sockets.sockets.values()) {
+      if (phone.data.account?.sessionId === sessionId) phone.conn.close();
+    }
+  });
+
   io.on("connection", (phone) => {
     const allowLine = createLimiter(LINE_BURST, LINES_PER_SECOND);
     const allowRequest = createLimiter(20, 2);
@@ -72,7 +90,7 @@ export function createApp({ distDir, linkBase, auth }: { distDir: string; linkBa
     phone.on("create", (name, reply) => {
       if (typeof reply !== "function" || !allowRequest()) return;
       hangUp();
-      reply(calls.create(name));
+      reply(calls.create(name, phone.data.account?.username));
     });
 
     phone.on("open", (id, reply) => {
@@ -87,7 +105,7 @@ export function createApp({ distDir, linkBase, auth }: { distDir: string; linkBa
       hangUp();
       // Leave first, or this phone hears that its own call is now full.
       void phone.leave(linkRoom(id));
-      const number = calls.answer(id, name, key);
+      const number = calls.answer(id, name, key, phone.data.account?.username);
       reply(number === null ? null : takeSeat(phone, id, number));
     });
 
@@ -99,7 +117,7 @@ export function createApp({ distDir, linkBase, auth }: { distDir: string; linkBa
 
     phone.on("rejoin", (id, key, reply) => {
       if (typeof id !== "string" || typeof reply !== "function" || !allowRequest()) return;
-      const number = calls.rejoin(id, key);
+      const number = calls.rejoin(id, key, phone.data.account?.username);
       if (number !== null) return reply(takeSeat(phone, id, number));
       const receipt = calls.receipt(id, key);
       reply(receipt ? { receipt } : null);

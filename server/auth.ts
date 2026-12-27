@@ -17,6 +17,12 @@ const IP_HEADER = "x-ringtype-ip";
 
 const LOOPBACK = ["localhost", "127.0.0.1", "[::1]"];
 
+/** Who a phone's connection is signed in as. */
+export interface Account {
+  username: string;
+  sessionId: string;
+}
+
 interface Settings {
   database: Database;
   /** Signs the session cookies. Changing it signs everyone out. */
@@ -29,11 +35,21 @@ const inUrl = (host: string) => (host.includes(":") && !host.startsWith("[") ? `
 /** A host with or without a port. */
 const anyPort = (hosts: string[]) => hosts.map(inUrl).flatMap((host) => [host, `${host}:*`]);
 
+/** A Host header without its port, or nothing if it isn't a host at all. */
+const nameOf = (host: string) => {
+  try {
+    return new URL(`http://${host}`).hostname;
+  } catch {
+    return "";
+  }
+};
+
 const refuse = (message: string) => new APIError("BAD_REQUEST", { message });
 const answer = (status: number, code: string, message: string) => Response.json({ code, message }, { status });
 
 export async function createAuth({ database, secret, hosts }: Settings) {
   const httpsNames = [...LOOPBACK, ...hosts.map((host) => inUrl(host.toLowerCase()))];
+  const sessionEnded = new Set<(sessionId: string) => void>();
 
   const options = (protocol: "http" | "https", allowed: string[]) =>
     ({
@@ -80,6 +96,13 @@ export async function createAuth({ database, secret, hosts }: Settings) {
             },
           },
         },
+        session: {
+          delete: {
+            after: async (session) => {
+              for (const ended of sessionEnded) ended(session.id);
+            },
+          },
+        },
       },
       // Off by default outside production. Password guesses get 3 tries in 10 seconds.
       rateLimit: { enabled: true },
@@ -117,6 +140,34 @@ export async function createAuth({ database, secret, hosts }: Settings) {
       const response = await (secure ? overHttps : overHttp).handler(new Request(request, { headers }));
       response.headers.set("Cache-Control", "no-store");
       return response;
+    },
+
+    /** Who a call connection's cookie belongs to. Calls work without an account, so nobody is fine. */
+    async accountOf(
+      { host, origin, cookie }: { host?: string; origin?: string; cookie?: string },
+      secure: boolean,
+    ): Promise<Account | undefined> {
+      if (!host || !cookie) return;
+      // A browser sends cookies with another page's WebSocket too, so only this site's own pages
+      // count. A native app may send no Origin at all.
+      if (origin && origin !== `${secure ? "https" : "http"}://${host}`) return;
+      if (!(secure ? httpsNames : LOOPBACK).includes(nameOf(host))) return;
+      try {
+        const found = await (secure ? overHttps : overHttp).api.getSession({
+          headers: new Headers({ host, cookie }),
+          // A renewed cookie couldn't be sent back from here, so renewing is left to the page.
+          query: { disableRefresh: true },
+        });
+        if (!found?.user.username) return;
+        return { username: found.user.username, sessionId: found.session.id };
+      } catch (error) {
+        console.error("Couldn't check who is signed in:", error);
+      }
+    },
+
+    /** Runs `listener` when a session is signed out or expires. */
+    onSessionEnd(listener: (sessionId: string) => void) {
+      sessionEnded.add(listener);
     },
   };
 }

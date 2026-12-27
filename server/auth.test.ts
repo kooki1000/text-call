@@ -1,8 +1,11 @@
-import { beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { io, type Socket } from "socket.io-client";
+import type { ClientToServer, ServerToClient } from "../shared/protocol";
+import { createApp } from "./app";
 import { createAuth } from "./auth";
 import { openData } from "./data";
 
@@ -55,7 +58,10 @@ const sessionOf = async (cookie: string, options?: Options) =>
     user: { username: string; name: string };
   } | null;
 
+const hostOf = (base: string) => new URL(base).host;
 const codeOf = async (response: Promise<Response>) => ((await (await response).json()) as { code?: string }).code;
+const accountOf = (base: string, cookie: string, origin: string | undefined = base) =>
+  auth.accountOf({ host: hostOf(base), origin, cookie }, base.startsWith("https:"));
 
 // The account most tests sign in to.
 beforeAll(async () => {
@@ -145,6 +151,125 @@ describe("cookies and where sign-in works", () => {
       statuses.push((await signIn("koki", { ip: "10.9.9.9", headers }, "not the password at all")).status);
     }
     expect(statuses).toEqual([401, 401, 401, 429]);
+  });
+});
+
+describe("who a call connection is", () => {
+  test("reads the cookie from this site's pages, or from an app that sends no origin", async () => {
+    for (const base of [HERE, WIFI]) {
+      const cookie = cookieFrom(await signIn("koki", { base }));
+      expect((await accountOf(base, cookie))?.username).toBe("koki");
+      expect((await auth.accountOf({ host: hostOf(base), cookie }, base.startsWith("https:")))?.username).toBe("koki");
+      expect(await accountOf(base, cookie, "https://evil.example")).toBeUndefined();
+      expect(await accountOf(base, `${cookie}x`)).toBeUndefined();
+    }
+  });
+
+  test("takes no cookie over plain HTTP from the network", async () => {
+    const cookie = cookieFrom(await signIn("koki"));
+    expect(await accountOf("http://192.168.1.5:3000", cookie)).toBeUndefined();
+  });
+});
+
+describe("calls", () => {
+  const app = createApp({ distDir: import.meta.dir, linkBase: () => "http://phone.test", auth });
+  let server: ReturnType<typeof app.serve>;
+  type Phone = Socket<ServerToClient, ClientToServer>;
+  const phones: Phone[] = [];
+
+  beforeAll(() => {
+    server = app.serve(0);
+  });
+
+  afterAll(() => {
+    for (const phone of phones) phone.disconnect();
+    server.stop(true);
+  });
+
+  const here = () => `http://localhost:${server.port}`;
+
+  function connect(extraHeaders?: Record<string, string>, address = here()) {
+    const options = { transports: ["websocket"], forceNew: true, extraHeaders, rejectUnauthorized: false };
+    const phone: Phone = io(address, options);
+    phones.push(phone);
+    return new Promise<Phone>((resolve) => phone.once("connect", () => resolve(phone)));
+  }
+
+  const nextCall = (phone: Phone) =>
+    new Promise<Parameters<ServerToClient["call"]>[0]>((resolve) => phone.once("call", resolve));
+
+  /** Signs in over the running server, as a page or an app would. */
+  async function signedIn(username: string, address = here()) {
+    const response = await fetch(`${address}/api/auth/sign-in/username`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: address },
+      body: JSON.stringify({ username, password: PASSWORD }),
+      tls: { rejectUnauthorized: false },
+    });
+    expect(response.status).toBe(200);
+    return cookieFrom(response);
+  }
+
+  test("tell the people in them who is signed in, until they sign out", async () => {
+    const cookie = await signedIn("koki");
+    // As a browser connects, and as a React Native app does.
+    const browser = await connect({ cookie, origin: here() });
+    const native = await connect({ cookie });
+    const guest = await connect();
+    const onlooker = await connect();
+
+    for (const caller of [browser, native]) {
+      const { id, key } = (await caller.emitWithAck("create", "Koki"))!;
+      await caller.emitWithAck("rejoin", id, key);
+      const answered = (await guest.emitWithAck("answer", id, "Sam", "a".repeat(32)))!;
+      expect(answered.view.others).toEqual([{ seat: 0, name: "Koki", here: true, username: "koki" }]);
+      // Someone who only has the link learns the names typed for the call, and no more.
+      expect(await onlooker.emitWithAck("open", id)).toMatchObject({ people: [{ name: "Koki" }, { name: "Sam" }] });
+      expect(JSON.stringify(await onlooker.emitWithAck("open", id))).not.toContain("username");
+    }
+
+    const { id, key } = (await browser.emitWithAck("create", "Koki"))!;
+    await browser.emitWithAck("rejoin", id, key);
+    await guest.emitWithAck("answer", id, "Sam", "b".repeat(32));
+
+    // Signing out drops the connection, and the phone comes back as a guest.
+    const back = new Promise<void>((resolve) => browser.once("connect", () => resolve()));
+    const signOut = await fetch(`${here()}/api/auth/sign-out`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: here(), Cookie: cookie },
+      body: "{}",
+    });
+    expect(signOut.status).toBe(200);
+    await back;
+    const update = nextCall(guest);
+    await browser.emitWithAck("rejoin", id, key);
+    expect((await update).others).toEqual([{ seat: 0, name: "Koki", here: true }]);
+  });
+
+  test.skipIf(!Bun.which("openssl"))("know who is signed in over HTTPS too", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "ringtype-tls-"));
+    const [cert, key] = [join(dir, "cert.pem"), join(dir, "key.pem")];
+    const made = Bun.spawnSync(
+      ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=localhost"].concat([
+        "-keyout",
+        key,
+        "-out",
+        cert,
+      ]),
+    );
+    expect(made.exitCode).toBe(0);
+    const secure = app.serve(0, { cert: Bun.file(cert), key: Bun.file(key) });
+    const address = `https://localhost:${secure.port}`;
+
+    const cookie = await signedIn("koki", address);
+    const caller = await connect({ cookie, origin: address }, address);
+    const guest = await connect(undefined, address);
+    const { id } = (await caller.emitWithAck("create", "Koki"))!;
+    const answered = (await guest.emitWithAck("answer", id, "Sam", "c".repeat(32)))!;
+    expect(answered.view.others[0]!.username).toBe("koki");
+
+    void secure.stop(true);
+    rmSync(dir, { recursive: true });
   });
 });
 

@@ -23,6 +23,8 @@ interface Seat {
   number: SeatNumber;
   key: string;
   name: string;
+  /** From the server's own check of who is signed in, never from what a phone sends. */
+  username?: string;
   here: boolean;
   /** Set once this person has left for good. Their letters still count. */
   left: boolean;
@@ -83,10 +85,11 @@ const randomKey = () => crypto.randomUUID().replaceAll("-", "");
 const randomId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => ID_CHARS[byte % ID_CHARS.length]).join("");
 
-const newSeat = (number: SeatNumber, name: string, key: string): Seat => ({
+const newSeat = (number: SeatNumber, name: string, key: string, username?: string): Seat => ({
   number,
   key,
   name,
+  username,
   here: true,
   left: false,
   line: emptyLine,
@@ -98,6 +101,8 @@ const present = (call: Call) => call.seats.filter((seat) => !seat.left);
 /** How many more people a call can take. */
 const roomIn = (call: Call) => Math.min(MAX_PEOPLE - present(call).length, MAX_SEATS - call.seats.length);
 const someone = ({ number, name, here }: Seat): Someone => ({ seat: number, name, here });
+/** Only the people in a call are told who is signed in, not everyone who has its link. */
+const inCall = (seat: Seat): Someone => ({ ...someone(seat), ...(seat.username && { username: seat.username }) });
 
 /** `onChange` runs whenever what a phone should see may have changed. */
 export function createCalls(onChange: (id: string) => void, clock = realClock) {
@@ -186,13 +191,13 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
   return {
     seatOf,
 
-    create(name: unknown) {
+    create(name: unknown, username?: string) {
       const clean = cleanName(name);
       if (!clean || open.size >= MAX_OPEN) return null;
       const key = randomKey();
       const call: Call = {
         id: randomId(),
-        seats: [newSeat(0, clean, key)],
+        seats: [newSeat(0, clean, key, username)],
         live: false,
         answeredAt: 0,
         answeredOn: 0,
@@ -216,13 +221,13 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
     },
 
     /** Seats a friend who holds `key`, in a call that is ringing or live. Null if there's no room. */
-    answer(id: string, name: unknown, key: unknown): SeatNumber | null {
+    answer(id: string, name: unknown, key: unknown, username?: string): SeatNumber | null {
       const call = open.get(id);
       if (!call || !isSeatKey(key)) return null;
       // The same phone asking twice keeps the seat it has.
       if (call.seats.some((seat) => seat.key === key)) return seatOf(id, key);
       if (roomIn(call) <= 0) return null;
-      const seat = newSeat(call.seats.length, cleanName(name) || "Friend", key);
+      const seat = newSeat(call.seats.length, cleanName(name) || "Friend", key, username);
       call.seats.push(seat);
       const now = clock.now();
       if (!call.live) {
@@ -248,13 +253,15 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
     },
 
     /** Returns whose seat the key opens, or null if that seat or the call is gone. */
-    rejoin(id: string, key: unknown): SeatNumber | null {
+    rejoin(id: string, key: unknown, username?: string): SeatNumber | null {
       const call = open.get(id);
       const number = seatOf(id, key);
       if (!call || number === null) return null;
       const seat = seatIn(call, number)!;
       clock.clear(seat.hold);
       seat.here = true;
+      // They may have signed in or out since.
+      seat.username = username;
       if (call.live) checkCompany(call, clock.now());
       onChange(id);
       return number;
@@ -356,7 +363,7 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
         myName: mine?.name ?? "",
         others: present(call)
           .filter((seat) => seat !== mine)
-          .map(someone),
+          .map(inCall),
         room: roomIn(call),
         declinedBy: call.declinedBy,
         elapsed: call.live ? Math.round(clock.now() - call.answeredAt) : 0,

@@ -81,6 +81,8 @@ export interface Someone {
   seat: SeatNumber;
   name: string;
   here: boolean;
+  /** The account they're signed in to, if any. Only sent to people in the call. */
+  username?: string;
 }
 
 /** A call as one of its phones sees it. */
