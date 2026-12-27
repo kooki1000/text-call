@@ -71,7 +71,8 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 - It says how many friends can join and that the call starts with the first answer. If someone declines, "Sam declined. The link still works for anyone else." takes that place, and the call keeps ringing.
 - A QR code of the link fills the space above the buttons, up to 200px. A friend can scan it to open the call. It is black on white in both themes, so any camera reads it.
 - **Share QR code** sends it as a picture through the phone's share sheet. Without HTTPS there is no share sheet, so "Press and hold the code to save it" takes the button's place.
-- On screens shorter than 780px the space at the top tightens, and under 700px the avatar hides to keep the code big enough to scan. Under 600px the other gaps tighten too.
+- On screens shorter than 800px the space at the top tightens, and under 720px the avatar hides to keep the code big enough to scan. Under 620px the other gaps tighten too.
+- A 1px line, with 20px on each side, sets the code and its button apart from the link, as in the Add people dialog.
 - The link sits in one row and is cut off with "…" if too long. **Copy** reads "Copied" for 1.6s. It works over plain HTTP too.
 - **Share link** opens the phone's share sheet. It needs HTTPS, so it is missing without it. In the mockup it jumps to Incoming call so you can click through.
 - **Cancel call** goes back to Home.

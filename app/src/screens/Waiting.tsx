@@ -1,5 +1,6 @@
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
+import { Divider } from "@astryxdesign/core/Divider";
 import { Heading } from "@astryxdesign/core/Heading";
 import { colorVars } from "@astryxdesign/core/theme/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -39,6 +40,7 @@ export function Waiting({ link, declinedBy, onCancel }: Props) {
       </div>
       <div {...stylex.props(styles.actions)}>
         <ShareCode link={link} />
+        <Divider xstyle={styles.divider} />
         <LinkRow link={link} />
         <ShareLink link={link} />
         <Button label="Cancel call" variant="ghost" size="lg" width="100%" onClick={onCancel} xstyle={styles.cancel} />
@@ -53,12 +55,12 @@ const grow = stylex.keyframes({
 });
 
 // Less space at the top leaves more for the code.
-const short = "@media (max-height: 780px)";
+const short = "@media (max-height: 800px)";
 // Too low for the avatar as well as a code that a camera can read.
-const tiny = "@media (max-height: 700px)";
+const tiny = "@media (max-height: 720px)";
 
 // The smallest phones, where every gap tightens to keep Cancel call in view.
-const smallest = "@media (max-height: 600px)";
+const smallest = "@media (max-height: 620px)";
 
 const styles = stylex.create({
   middle: {
@@ -68,9 +70,9 @@ const styles = stylex.create({
     gap: 8,
     flexGrow: 1,
     paddingInline: 20,
-    paddingBottom: { default: 20, [smallest]: 8 },
+    paddingBottom: 8,
     paddingTop: {
-      default: "calc(env(safe-area-inset-top, 0px) + min(84px, 10vh))",
+      default: "calc(env(safe-area-inset-top, 0px) + min(64px, 8vh))",
       [short]: "calc(env(safe-area-inset-top, 0px) + 20px)",
       [smallest]: "calc(env(safe-area-inset-top, 0px) + 12px)",
     },
@@ -113,7 +115,7 @@ const styles = stylex.create({
     alignSelf: "stretch",
     flexGrow: 1,
     flexBasis: 0,
-    minHeight: 128,
+    minHeight: 120,
     marginTop: 8,
   },
   code: {
@@ -131,6 +133,10 @@ const styles = stylex.create({
       default: "max(env(safe-area-inset-bottom, 0px), 20px)",
       [smallest]: "max(env(safe-area-inset-bottom, 0px), 8px)",
     },
+  },
+  // Sets the code apart from the link, as in the Add people dialog.
+  divider: {
+    marginBlock: { default: 8, [smallest]: 4 },
   },
   cancel: {
     color: "light-dark(#c22d31, #ff7a7d)",
