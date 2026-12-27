@@ -186,7 +186,7 @@ const questions = [
   ],
   [
     "Does anything get saved?",
-    "What you type never is. The server holds the lines on screen only while the call lasts. If you make an account, it saves your email, username, name, friends and a hash of your password.",
+    "What you type never is. The server holds the lines on screen only while the call lasts. An account saves your email, username, name, friends and a hash of your password, plus the IP address and browser of each sign-in.",
   ],
   [
     "What if my phone locks or loses Wi-Fi?",

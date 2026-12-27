@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import { LiveCall } from "../call/LiveCall";
 import { useStartCall } from "../call/start";
 import { useCall } from "../call/useCall";
+import { useRingingScreen } from "../call/useRingingScreen";
 import { useRinging } from "../socket";
 import { loadName } from "../storage";
 import { Screen } from "../ui/Screen";
@@ -32,6 +33,13 @@ export function CallPage({ id }: { id: string }) {
   useEffect(() => {
     if (stopped) void navigate({ to: "/call", replace: true });
   }, [stopped, navigate]);
+
+  // Once this call is over, a friend's can take the screen. Before then it's busy.
+  const done =
+    state.screen === "unanswered" ||
+    state.screen === "receipt" ||
+    (state.screen === "over" && state.reason !== "leaving");
+  useRingingScreen(!done, id);
 
   if (state.screen === "loading") return <Screen />;
   if (state.screen === "unanswered") {

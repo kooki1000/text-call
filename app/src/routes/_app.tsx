@@ -1,10 +1,13 @@
-import { createFileRoute, Outlet, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { createFileRoute, Outlet, useLocation, useRouter } from "@tanstack/react-router";
+import { lazy, Suspense, useEffect } from "react";
 import { leaveCall } from "../call/leaving";
+import { useRingingScreen } from "../call/useRingingScreen";
 import { useViewport } from "../lib/useViewport";
 import { callId, heldBack } from "../route";
-import { useRinging } from "../socket";
 import { unlockSound } from "../sound";
+
+// Fetched only where signing in can work, so a friend on a call link doesn't download it.
+const FollowAccount = lazy(() => import("../account/client").then((account) => ({ default: account.FollowAccount })));
 
 // The screens of the app. Calls only exist in the browser, so none of this is
 // drawn at build time.
@@ -34,27 +37,20 @@ function useBackButton() {
   );
 }
 
-/** A friend's call takes over the screen, unless this one is busy with a call. */
-function useRingingScreen() {
-  const calls = useRinging();
-  const onCall = useLocation({ select: ({ pathname }) => callId(pathname) !== undefined });
-  const navigate = useNavigate();
-  // Once each, or going back while it still rings would return to it.
-  const shown = useRef(new Set<string>());
-
-  useEffect(() => {
-    if (onCall) return;
-    const call = calls.find(({ id }) => !shown.current.has(id));
-    if (!call) return;
-    shown.current.add(call.id);
-    void navigate({ to: "/c/$id", params: { id: call.id } });
-  }, [calls, onCall, navigate]);
-}
-
 function AppLayout() {
   useViewport();
   useBackButton();
-  useRingingScreen();
+  // A call screen decides for itself, once its call is over.
+  useRingingScreen(useLocation({ select: ({ pathname }) => callId(pathname) !== undefined }));
   useEffect(() => unlockSound(), []);
-  return <Outlet />;
+  return (
+    <>
+      <Outlet />
+      {window.isSecureContext && (
+        <Suspense>
+          <FollowAccount />
+        </Suspense>
+      )}
+    </>
+  );
 }

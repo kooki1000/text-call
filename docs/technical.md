@@ -108,10 +108,10 @@ Calls need no account. Signing in is for the [friends list](#friends). The websi
 - A username is 3 to 20 letters, digits or `_`, kept in lower case, and can't be changed. A password is at least 15 characters. A name follows the same rules as in a call, and an empty one becomes the username.
 - Passwords are kept as Argon2id hashes, made by [Bun](https://bun.com/docs/guides/util/hash-a-password).
 - Accounts are in `data/ringtype.sqlite`, next to the secret that signs sessions. Both are made on the first start and are left out of git. `DATA_DIR` moves them and `BETTER_AUTH_SECRET` replaces the secret. Changing the secret signs everyone out.
-- A session lasts 7 days and is renewed with use. The cookie is `HttpOnly` and `SameSite=Lax`, and `Secure` over HTTPS.
+- A session lasts 7 days and is renewed with use. It records the IP address and browser. The cookie is `HttpOnly` and `SameSite=Lax`, and `Secure` over HTTPS.
 - Over plain HTTP only the computer running the server can sign in, so a password never crosses the Wi-Fi unencrypted. This goes for the dev server too.
 - Each address gets 3 sign-ins or sign-ups in 10 seconds. Requests from another site's pages are refused.
-- A call connection takes its account from the cookie when it connects. The people in a call are sent each other's usernames. Someone who only has the link isn't. Signing out drops the connection, and it comes back as a guest. After signing in, a page has to reconnect its socket, and the website does.
+- A call connection takes its account from the cookie when it connects. The people in a call are sent each other's usernames. Someone who only has the link isn't. Signing out drops the connection, and it comes back as a guest. After signing in, a page has to reconnect its socket, and the website does, also after a sign-in from another tab.
 - Call links are plain HTTP, so someone who opens one joins as a guest, even with an account.
 - The website offers no sign-in over plain HTTP from another device, where it couldn't work.
 - There is no email check or password reset. Signing up with an email that's taken says so.

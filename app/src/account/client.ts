@@ -48,28 +48,36 @@ async function attempt(request: () => Promise<Answer>): Promise<Problem | undefi
   }
 }
 
-/** The connection takes its account from the cookie as it starts, so it starts again. */
-function reconnect() {
+/** Who the connection was opened as, "" for a guest. Unset until the session is known. */
+let openedAs: string | undefined;
+
+/** The connection takes its account from the cookie as it opens, so a change of account needs a new one. */
+function openAs(username: string) {
+  openedAs = username;
+  forgetFriends();
   socket.disconnect().connect();
 }
 
-async function enter(request: () => Promise<Answer>) {
+async function enter(username: string, request: () => Promise<Answer>) {
   const problem = await attempt(request);
-  if (!problem) reconnect();
+  if (!problem) openAs(username);
   return problem;
 }
 
 export const signUp = (email: string, username: string, password: string) =>
   // An empty name becomes the username.
-  enter(() => client.signUp.email({ email, username, password, name: "" }));
+  enter(username, () => client.signUp.email({ email, username, password, name: "" }));
 
 export const signIn = (username: string, password: string) =>
-  enter(() => client.signIn.username({ username, password }));
+  enter(username, () => client.signIn.username({ username, password }));
 
 /** The server drops the connection itself, and it comes back as a guest. */
 export async function signOut() {
   const problem = await attempt(() => client.signOut());
-  if (!problem) forgetFriends();
+  if (!problem) {
+    openedAs = "";
+    forgetFriends();
+  }
   return problem;
 }
 
@@ -77,6 +85,18 @@ export const rename = (name: string) => attempt(() => client.updateUser({ name }
 
 // The server closes a connection whose session has ended, say from another tab.
 socket.io.on("reconnect", () => client.$store.notify("$sessionSignal"));
+
+/** Draws nothing. Reconnects after signing in or out somewhere else, such as another tab. */
+export function FollowAccount() {
+  const { data, isPending, error } = client.useSession();
+  const username = data?.user.username ?? "";
+  useEffect(() => {
+    if (isPending || error) return;
+    if (openedAs !== undefined && openedAs !== username) openAs(username);
+    openedAs = username;
+  }, [isPending, error, username]);
+  return null;
+}
 
 /** Who is signed in. `loading` until the first answer. */
 export function useAccount(): { loading: boolean; account?: Account } {
