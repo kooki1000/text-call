@@ -21,10 +21,12 @@ interface Props {
   people: Someone[];
   onAnswer: (name: string) => void;
   onDecline: (name: string) => void;
+  /** A friend calling. You're signed in, so there is no name to ask for. */
+  known?: boolean;
 }
 
-/** What a friend sees on opening the link of a call. */
-export function Incoming({ kind, people, onAnswer, onDecline }: Props) {
+/** What a friend sees on opening the link of a call, or when you ring them. */
+export function Incoming({ kind, people, onAnswer, onDecline, known }: Props) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -61,9 +63,11 @@ export function Incoming({ kind, people, onAnswer, onDecline }: Props) {
         </Txt>
         <Txt color={colors.secondary}>{ringing ? "Incoming text call" : "Text call in progress"}</Txt>
       </View>
-      <View style={styles.name}>
-        <NameField value={name} onChangeText={setName} placeholder="Friend" />
-      </View>
+      {!known && (
+        <View style={styles.name}>
+          <NameField value={name} onChangeText={setName} placeholder="Friend" />
+        </View>
+      )}
       <View style={[styles.buttons, { paddingTop: typing ? 12 : 40, paddingBottom: typing ? 12 : insets.bottom + 30 }]}>
         <Choice label="Decline">
           <RoundButton

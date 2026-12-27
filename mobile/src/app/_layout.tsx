@@ -8,11 +8,18 @@ import { useEffect } from "react";
 import { useColorScheme } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { useRingingScreen } from "../call/useRingingScreen";
 import { refreshAccount } from "../lib/account";
 import { useColors } from "../theme";
 
 // Stays up until Inter is ready, so no words change shape on screen.
 void SplashScreen.preventAutoHideAsync();
+
+/** After the screens, so that there is somewhere to go. */
+function RingingScreen() {
+  useRingingScreen();
+  return null;
+}
 
 export default function Layout() {
   const [loaded, failed] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
@@ -36,6 +43,7 @@ export default function Layout() {
             {/* A swipe would leave a call without hanging up. */}
             <Stack.Screen name="c/[id]" options={{ gestureEnabled: false }} />
           </Stack>
+          <RingingScreen />
         </ThemeProvider>
       </KeyboardProvider>
     </SafeAreaProvider>

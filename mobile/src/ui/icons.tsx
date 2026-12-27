@@ -58,6 +58,14 @@ export function AddPersonIcon({ color, size = 20 }: Props) {
   );
 }
 
+export function LinkIcon({ color, size = 20 }: Props) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
+    </Svg>
+  );
+}
+
 export function ClearIcon({ color, size = 20 }: Props) {
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20">

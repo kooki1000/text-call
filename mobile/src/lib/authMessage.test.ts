@@ -4,6 +4,10 @@ import { authMessage, signUpProblem } from "./authMessage";
 describe("authMessage", () => {
   test("says what the server refused", () => {
     expect(authMessage(401, { code: "INVALID_USERNAME_OR_PASSWORD" })).toBe("Wrong username or password.");
+    expect(authMessage(422, { code: "INVALID_USERNAME", message: "Username is invalid" })).toBe(
+      "Wrong username or password.",
+    );
+    expect(authMessage(422, { code: "USERNAME_TOO_SHORT" })).toBe("Wrong username or password.");
     expect(authMessage(429, null)).toBe("Too many tries. Wait a few seconds.");
     expect(authMessage(400, { code: "NEW", message: "A new rule" })).toBe("A new rule");
     expect(authMessage(500, null)).toBe("Something went wrong. Try again.");

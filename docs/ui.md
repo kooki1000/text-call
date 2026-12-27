@@ -314,20 +314,19 @@ A white handset beside a typing caret, on the brand blue (`app/public/icon.svg`)
 
 ## Phone app
 
-The iPhone and Android app has the screens above, without the main page and, for now, without friends. It is drawn on the [iPhone and Android](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-app) page of the mockups. Where it differs:
+The iPhone and Android app has the screens above, without the main page. It is drawn on the [iPhone and Android](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-app) page of the mockups. Where it differs:
 
 - Signed out, it opens on Welcome: the headline, **Create account**, **Sign in** and **Call without an account**, which goes to Home.
-- Signed in, it opens on Home, with your avatar at the top right. It opens your account. Calls start out with your account's name.
+- Signed in, it opens on Friends, and Home is only for calls without an account. Calls start out with your account's name.
+- Friends also has **Join with a link**, under **Call with a link**. With no connection it reads "Can’t reach the server. Trying again…" under the blue top.
+- **Add a friend** and removing one are sheets that come up from the bottom.
+- A friend's call that comes in over a receipt leaves it there to come back to.
 - **Create account** and **Sign in** say what went wrong above their button, such as "That username is taken." or "Wrong username or password."
 - On Account, the name is saved when you leave the field. The username has **Copy**. **Sign out** is at the bottom.
 - Home has **Join with a link** under **New call**, since a phone without the website's address bar needs a way in. It opens a screen with a **Link** field and **Paste**. Pasting a call link joins straight away, and anything else reads "That isn't a call link."
-- With the keyboard open on Home, the app's name and the line under the headline make way for the form.
+- With the keyboard open on Home, the headline shrinks and the line under it makes way for the form.
 - **Share QR code** and **Share link** are always there, since an app can open the share sheet over plain HTTP.
 - Android's Back hangs up, as the browser's does. An iPhone's swipe back is off during a call.
 - The keyboard is open from the moment a call is answered, for the caller too.
 - **Share receipt** opens the share sheet with the picture.
 - Each phone shares with its own icon.
-
-## Not built yet
-
-The friends list and calling a friend aren't in the phone app yet. Its friends screens are drawn on the [iPhone and Android](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-app) page of the mockups. The design is approved, and this spec will describe them as they're built.
