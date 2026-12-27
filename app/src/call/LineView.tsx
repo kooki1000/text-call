@@ -18,7 +18,7 @@ interface Props {
 
 /**
  * The previous line above the current one, with a caret after the last word.
- * A current line of one emoji fills the space instead.
+ * A current line of one emoji is shown big.
  */
 export function LineView({ line, typing, mine, caret = true, placeholder }: Props) {
   const lines = useRef<HTMLDivElement>(null);
@@ -95,10 +95,11 @@ const styles = stylex.create({
   size22: { fontSize: 22 },
   size17: { fontSize: 17 },
   size15: { fontSize: 15 },
-  // As large as fits under the previous line, which takes 30px. Below 64px the
-  // previous line goes instead, so the emoji still stands out on a short screen.
+  // Up to 128px: an iPhone's emoji are pictures, and go soft when stretched far.
+  // It fits under the previous line, which takes 30px. Below 64px that line goes
+  // instead, so the emoji still stands out on a short screen.
   big: {
-    fontSize: "max(min(64px, (100cqh - 6px) / 1.25), min((100cqh - 30px) / 1.25, 70cqw, 240px))",
+    fontSize: "max(min(64px, (100cqh - 6px) / 1.25), min((100cqh - 30px) / 1.25, 128px))",
     textAlign: "center",
     animationName: { default: pop, [reducedMotion]: "none" },
     animationDuration: "220ms",
