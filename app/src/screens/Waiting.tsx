@@ -1,35 +1,22 @@
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
 import { Heading } from "@astryxdesign/core/Heading";
-import { Icon } from "@astryxdesign/core/Icon";
 import { colorVars } from "@astryxdesign/core/theme/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { useRef, useState } from "react";
-import { APP_NAME } from "../../../shared/app";
-import { copyText } from "../lib/copyText";
-import { ShareIcon } from "../ui/icons";
+import { MAX_PEOPLE } from "../../../shared/protocol";
 import { QrCode } from "../ui/QrCode";
 import { Screen } from "../ui/Screen";
+import { LinkRow, ShareCode, ShareLink } from "../ui/Sharing";
+
+interface Props {
+  link: string;
+  /** The last friend to turn the call down. It still rings for the others. */
+  declinedBy?: string;
+  onCancel: () => void;
+}
 
 /** The caller's screen while the call rings. */
-export function Waiting({ link, onCancel }: { link: string; onCancel: () => void }) {
-  const [copied, setCopied] = useState(false);
-  const shownLink = useRef<HTMLSpanElement>(null);
-  // The share sheet needs HTTPS.
-  const canShare = "share" in navigator;
-
-  const copy = () => {
-    if (!shownLink.current) return;
-    void copyText(link, shownLink.current).then((done) => {
-      if (!done) return;
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
-    });
-  };
-
-  // Closing the share sheet rejects, which isn't a failure.
-  const share = () => void navigator.share({ title: APP_NAME, url: link }).catch(() => {});
-
+export function Waiting({ link, declinedBy, onCancel }: Props) {
   return (
     <Screen>
       <div {...stylex.props(styles.middle)}>
@@ -39,30 +26,21 @@ export function Waiting({ link, onCancel }: { link: string; onCancel: () => void
           <Avatar size={180} tooltip={false} xstyle={styles.avatar} />
         </div>
         <Heading level={2} accessibilityLevel={1}>
-          Waiting for your friend
+          Waiting for an answer
         </Heading>
-        <p {...stylex.props(styles.hint)}>The call starts when they open your link and answer</p>
+        <p {...stylex.props(styles.hint)} aria-live="polite">
+          {declinedBy
+            ? `${declinedBy} declined. The link still works for anyone else.`
+            : `Up to ${MAX_PEOPLE - 1} friends can join with this link. It starts when the first one answers.`}
+        </p>
         <div {...stylex.props(styles.codeSpace)}>
-          <QrCode text={link} label="QR code that opens your call link" xstyle={styles.code} />
+          <QrCode link={link} xstyle={styles.code} />
         </div>
       </div>
       <div {...stylex.props(styles.actions)}>
-        <div {...stylex.props(styles.linkRow)}>
-          <span ref={shownLink} {...stylex.props(styles.link)}>
-            {link.replace(/^https?:\/\//, "")}
-          </span>
-          <Button label={copied ? "Copied" : "Copy"} variant="ghost" size="sm" onClick={copy} xstyle={styles.copy} />
-        </div>
-        {canShare && (
-          <Button
-            label="Share link"
-            variant="primary"
-            size="lg"
-            width="100%"
-            icon={<Icon icon={ShareIcon} />}
-            onClick={share}
-          />
-        )}
+        <ShareCode link={link} />
+        <LinkRow link={link} />
+        <ShareLink link={link} />
         <Button label="Cancel call" variant="ghost" size="lg" width="100%" onClick={onCancel} xstyle={styles.cancel} />
       </div>
     </Screen>
@@ -75,9 +53,12 @@ const grow = stylex.keyframes({
 });
 
 // Less space at the top leaves more for the code.
-const short = "@media (max-height: 700px)";
-// Too low for both the avatar and a code that a camera can read.
-const tiny = "@media (max-height: 640px)";
+const short = "@media (max-height: 780px)";
+// Too low for the avatar as well as a code that a camera can read.
+const tiny = "@media (max-height: 700px)";
+
+// The smallest phones, where every gap tightens to keep Cancel call in view.
+const smallest = "@media (max-height: 600px)";
 
 const styles = stylex.create({
   middle: {
@@ -86,10 +67,12 @@ const styles = stylex.create({
     alignItems: "center",
     gap: 8,
     flexGrow: 1,
-    padding: 20,
+    paddingInline: 20,
+    paddingBottom: { default: 20, [smallest]: 8 },
     paddingTop: {
       default: "calc(env(safe-area-inset-top, 0px) + min(84px, 10vh))",
       [short]: "calc(env(safe-area-inset-top, 0px) + 20px)",
+      [smallest]: "calc(env(safe-area-inset-top, 0px) + 12px)",
     },
     textAlign: "center",
   },
@@ -117,7 +100,7 @@ const styles = stylex.create({
     height: 120,
   },
   hint: {
-    maxWidth: 270,
+    maxWidth: 300,
     margin: 0,
     textWrap: "balance",
     color: colorVars["--color-text-secondary"],
@@ -131,6 +114,7 @@ const styles = stylex.create({
     flexGrow: 1,
     flexBasis: 0,
     minHeight: 128,
+    marginTop: 8,
   },
   code: {
     height: "100%",
@@ -140,31 +124,13 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     flexShrink: 0,
-    gap: 12,
-    padding: 20,
-    paddingBottom: "max(env(safe-area-inset-bottom, 0px), 20px)",
-  },
-  linkRow: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    minHeight: 52,
-    paddingInline: 16,
-    borderRadius: 14,
-    backgroundColor: colorVars["--color-background-muted"],
-  },
-  link: {
-    minWidth: 0,
-    userSelect: "all",
-    whiteSpace: "nowrap",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-  },
-  copy: {
-    flexShrink: 0,
-    color: colorVars["--color-text-accent"],
-    fontWeight: 500,
+    gap: { default: 12, [smallest]: 8 },
+    paddingInline: 20,
+    paddingTop: { default: 20, [smallest]: 8 },
+    paddingBottom: {
+      default: "max(env(safe-area-inset-bottom, 0px), 20px)",
+      [smallest]: "max(env(safe-area-inset-bottom, 0px), 8px)",
+    },
   },
   cancel: {
     color: "light-dark(#c22d31, #ff7a7d)",

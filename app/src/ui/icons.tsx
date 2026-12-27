@@ -40,6 +40,18 @@ export function ShareIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+/** A person and a plus. */
+export function AddPersonIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} {...stroke}>
+      <circle cx="9" cy="7.5" r="4" />
+      <path d="M2 21v-1.5a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5V21" />
+      <path d="M19 7v6" />
+      <path d="M22 10h-6" />
+    </svg>
+  );
+}
+
 export function ClearIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg {...props} viewBox="0 0 20 20">

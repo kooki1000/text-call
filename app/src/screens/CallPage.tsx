@@ -48,6 +48,7 @@ export function CallPage({ id, navigate }: { id: string; navigate: (path: string
     return (
       <Waiting
         link={state.link}
+        declinedBy={state.view.declinedBy}
         onCancel={() => {
           hangUp();
           home();
@@ -58,6 +59,7 @@ export function CallPage({ id, navigate }: { id: string; navigate: (path: string
   return (
     <LiveCall
       view={state.view}
+      link={state.link}
       startedAt={state.startedAt}
       lines={state.lines}
       inputRef={textarea}
