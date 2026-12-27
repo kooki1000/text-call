@@ -2,7 +2,7 @@
 
 The design for the client app (working name Ringtype), drawn for a 390 × 844 phone. The screenshots come from the mockup, except Waiting, which is from the app. There is a light theme (Cobalt) and a dark one (Midnight). Only the colors differ.
 
-The caller goes through Home, Waiting, Live call and Receipt. The friend opens the link on Incoming call, then joins the Live call and gets the same Receipt.
+The caller goes through Home, Waiting, Live call and Receipt. The friend opens the link on Incoming call, then joins the Live call and gets the same Receipt. Up to four people can be in a call. Whoever opens the link once it has started can join it from the same screen.
 
 ## Colors
 
@@ -16,6 +16,7 @@ The caller goes through Home, Waiting, Live call and Receipt. The friend opens t
 | Dividers | `#E3E5E9` | `#29313C` |
 | Text links (Copy, Done) | `#174FB5` | `#A9C6FF` |
 | Cancel call text | `#C22D31` | `#FF7A7D` |
+| Add people dialog, background / fields | `#FFFFFF` / `#F1F2F5` | `#1A2029` / `#29313C` |
 | Friend's avatar, fill / letter | `#5C6370` / `#FFFFFF` | `#343D4A` / `#F2F4F7` |
 | Focus outline | `#1B5FD9` | `#A9C6FF` |
 
@@ -23,8 +24,8 @@ Both themes share:
 
 - Brand blue `#1B5FD9` for primary buttons, the Home header, your half of the call and the caller's avatar
 - Black at 20% over the blue for the name field in a call
-- Red `#D13438` for Decline and End call
-- Green `#188A4B` for Answer
+- Red `#D13438` for Decline, End call and Leave call
+- Green `#188A4B` for Answer and Join
 - White text and icons on all three
 
 ## Type
@@ -36,14 +37,14 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 | 40px, line height 1.1 | 600 | Home and Receipt headlines |
 | 28px | 600 | Screen title, caller's name |
 | 28px, line height 1.25 | 400 | Current line in a call (22px past 72 characters, or 36 in Japanese) |
-| 17px, line height 1.35 | 400, 500, 600 | Body text, buttons, names |
-| 13px | 400 | Call timer, characters left, column names, labels under call buttons |
+| 17px, line height 1.35 | 400, 500, 600 | Body text, buttons, names, title of the Add people dialog |
+| 13px | 400 | Call timer, what a friend in a group is doing, characters left, column names, labels under call buttons |
 
 ## Layout
 
 - Side margin: 20px on every screen. Decline and Answer sit 48px in.
 - Buttons and fields: 52px tall, 14px corner radius, 12px apart.
-- Round buttons: 72px for Decline and Answer, 44px for End call.
+- Round buttons: 72px for Decline and Answer, 44px for Add people and End call.
 - Tap targets are at least 44px.
 - No floating cards. Color blocks run to the screen edges with square corners.
 - Primary actions sit at the bottom.
@@ -67,8 +68,10 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 | <img src="screenshots/waiting-light.png" width="260" alt="Waiting, light"> | <img src="screenshots/waiting-dark.png" width="260" alt="Waiting, dark"> |
 
 - A 120px placeholder avatar with a pulsing ring.
-- A QR code of the link fills the space above the link row, up to 200px. The friend can scan it to open the call. It is black on white in both themes, so any camera reads it.
-- On screens shorter than 700px the space at the top tightens, and under 640px the avatar hides to keep the code big enough to scan.
+- It says how many friends can join and that the call starts with the first answer. If someone declines, "Sam declined. The link still works for anyone else." takes that place, and the call keeps ringing.
+- A QR code of the link fills the space above the buttons, up to 200px. A friend can scan it to open the call. It is black on white in both themes, so any camera reads it.
+- **Share QR code** sends it as a picture through the phone's share sheet. Without HTTPS there is no share sheet, so "Press and hold the code to save it" takes the button's place.
+- On screens shorter than 780px the space at the top tightens, and under 700px the avatar hides to keep the code big enough to scan. Under 600px the other gaps tighten too.
 - The link sits in one row and is cut off with "…" if too long. **Copy** reads "Copied" for 1.6s. It works over plain HTTP too.
 - **Share link** opens the phone's share sheet. It needs HTTPS, so it is missing without it. In the mockup it jumps to Incoming call so you can click through.
 - **Cancel call** goes back to Home.
@@ -81,7 +84,14 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 
 - The caller's initial in a 120px blue circle, then their name and "Incoming text call".
 - Above the two buttons, the same "Your name" field as on Home. It holds the name this phone used last. Without one it is empty with "Friend" as its placeholder, and the call uses "Friend" if left that way.
-- **Decline** goes to Home, **Answer** to the call.
+- **Decline** goes to Home, **Answer** to the call. Declining tells the caller, but doesn't end the call for anyone else who has the link.
+
+| Light | Dark |
+| --- | --- |
+| <img src="screenshots/join-light.png" width="260" alt="Joining a call in progress, light"> | <img src="screenshots/join-dark.png" width="260" alt="Joining a call in progress, dark"> |
+
+- Once the call has started, the same screen shows everyone in it, with 96px circles that overlap by 16px, the caller's in blue. It reads "Text call in progress", the green button is **Join**, and nothing rings.
+- With four people in the call it reads "This call already has four people." If someone leaves while that is showing, it turns into the screen above.
 
 ### Live call
 
@@ -100,11 +110,11 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 **Layout**
 
 - Your friend is on top, you are below in blue. The two text areas are about the same height.
-- The top row has their avatar (40px), name, call timer and the End call button. There is no other header.
-- **Buzz** ends your own row, a text button with a vibrating-phone icon. It is on your half so that nobody hangs up by reaching for it. Under 360px wide it drops the icon to leave room for "N left". The mockup's screenshots don't have it.
+- The top row has their avatar (40px), name, call timer, a grey **Add people** button and the End call button. There is no other header.
+- **Buzz** ends your own row, a text button with a vibrating-phone icon. It is on your half so that nobody hangs up by reaching for it. Under 360px wide it drops the icon to leave room for "N left".
 - Text is left-aligned and anchored to the bottom of each half, so typed words don't shift sideways.
 - Each half shows the previous line (17px, one line) above the current one.
-- When both lines don't fit, as on a small phone with the keyboard open, the current line steps down through 22px, 17px and 15px. If it still doesn't fit, the previous line is hidden. With very little room, about 300px above the keyboard or less, a full line can still be cut off at the top.
+- When both lines don't fit, as on a small phone with the keyboard open, the current line steps down through 22px, 17px and 15px. If it still doesn't fit, the previous line is hidden. With very little room, about 300px above the keyboard or less, a full line can still lose its first rows. They go a whole row at a time.
 
 **Behavior**
 
@@ -123,6 +133,37 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 - **Buzz** shakes your friend's screen. It reads "Buzzed" and waits 3s before it works again, and it waits too while either phone is reconnecting.
 - When you are buzzed, "Buzzed you!" takes the timer's place for 2s, the phone vibrates and a sound plays. The keyboard stays as it was.
 
+### Adding people
+
+| Light | Dark |
+| --- | --- |
+| <img src="screenshots/add-people-light.png" width="260" alt="Adding people during a call, light"> | <img src="screenshots/add-people-dark.png" width="260" alt="Adding people during a call, dark"> |
+
+- **Add people** opens a dialog with the QR code and the link, and both can be shared. It says how many more people can join.
+- It works as on Waiting: without a share sheet, the code is saved by pressing and holding, and the link is copied.
+- The ✕, a tap outside and the browser's Back button all close it, and so does sharing. Your typing carries on where it was.
+- Anyone in the call can add people. With four, the button is gone.
+
+### Group call
+
+| Three people, light | Three people, dark |
+| --- | --- |
+| <img src="screenshots/group-three-light.png" width="260" alt="Three people in a call, light"> | <img src="screenshots/group-three-dark.png" width="260" alt="Three people in a call, dark"> |
+
+| Four people, light | Four people, dark |
+| --- | --- |
+| <img src="screenshots/group-four-light.png" width="260" alt="Four people in a call, light"> | <img src="screenshots/group-four-dark.png" width="260" alt="Four people in a call, dark"> |
+
+- With three or four people, the top row says how many there are, over the call timer. Each friend has a row under it, in the order they joined, and you stay below in blue. A call that goes back to two people goes back to the two halves.
+- A row has a 28px avatar and the friend's name over their words, with a 1px divider on top. Everyone's text area is the same height, yours included.
+- "Mia joined" or "Jun left" takes the timer's place for 2.5s.
+- At the right of a friend's row: "Just joined", "Buzzed you!" or "Reconnecting…". While they reconnect, their words turn grey.
+- A friend's caret shows only while they type. Two or three of them blinking at once would be too much.
+- When the words don't fit, the previous line goes first and then the size steps down, through 28px, 22px, 17px and 15px. With four people it starts at 22px.
+- With little height left above the keyboard (under 474px with four people, 376px with three), rows lose their avatars, names go down to 13px and the padding tightens.
+- **Buzz** shakes everyone else's screen. Buzzes from several friends shake it no more than once every 2.5s.
+- The red button is **Leave call**. It opens your Receipt, up to that moment, and the others go on. The call ends when one person is left.
+
 ### Receipt
 
 | Light | Dark |
@@ -131,12 +172,17 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 
 - The headline is a funny line picked from that call's numbers.
 - Call length, longest pause and typed together are shared. Letters typed and taken back have a column for each person.
+- With three or more people there is a 44px row for each person instead, with columns for typed and taken back.
 - Rows are 52px with 1px dividers, and numbers use tabular figures.
 - On screens shorter than 750px the gaps tighten so the whole receipt shows. The buttons stay at the bottom, and on very short screens the rows scroll above them, fading out at the edge.
 - Deleted text is never shown.
 - **Share receipt** is the main button. **Done** goes to Home.
 - The shared image is the receipt on white, with the app's name at the bottom. Where the share sheet isn't available, it opens in a dialog to press and hold.
 - The set of numbers isn't final.
+
+| Light | Dark |
+| --- | --- |
+| <img src="screenshots/group-receipt-light.png" width="260" alt="Receipt of a group call, light"> | <img src="screenshots/group-receipt-dark.png" width="260" alt="Receipt of a group call, dark"> |
 
 ## Motion
 
@@ -158,7 +204,7 @@ The sounds are made in the app, so there are no audio files.
 | When | Sound |
 | --- | --- |
 | Incoming call | Four quick notes, played twice, every 3s |
-| A call ends | Two falling notes, on both phones |
+| A call ends, or you leave it | Two falling notes |
 | Buzzed | Two low rattles |
 
 A browser stays silent until the page has been tapped, so the ringtone can start late on a friend's first visit.
@@ -177,4 +223,4 @@ A white handset beside a typing caret, on the brand blue (`app/public/icon.svg`)
 
 ## Not designed yet
 
-- Missed call, declined call and reconnecting
+- Missed call and reconnecting

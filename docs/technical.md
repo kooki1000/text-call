@@ -2,7 +2,7 @@
 
 How the app (working name Ringtype) is meant to work. This is the plan, and it is being built in stages. Screens, colors and behavior are in the [UI spec](ui.md).
 
-It is a web app (PWA) for one-to-one calls made of typing. Each person sees the other's text change as it is typed.
+It is a web app (PWA) for calls made of typing, between two to four people. Everyone sees the others' text change as it is typed.
 
 ## Stack
 
@@ -64,36 +64,41 @@ The project also has commands to develop, build, start and test.
 ## Calls
 
 - A call is ringing, live, ended or missed. The server decides which.
-- Each call has a random link and two private seats. A third person is refused.
-- Both people set a name before the call, on Home or on the incoming call screen, both filled with the name last used, and can change it during the call. The server keeps it with their seat and tells the other phone. Names are up to 24 characters and can't be blank: the caller has to enter one, a friend who doesn't is called "Friend", and clearing a name during a call keeps the old one.
+- Each call has a random link and up to four people. There is one kind of call: it starts when the first friend answers, and anyone who opens the link after that can join while there is room. A fifth person is refused until someone leaves.
+- Four is the most a phone has room for with the keyboard open. The limit is `MAX_PEOPLE` in `shared/protocol.ts`. [Jiffcy](https://jiffcy.com/) stops at four too.
+- Each person has a private, numbered seat. The caller's is 0, and a number is never used again, so a late update can't end up under someone else's name. One call hands out 12 seats at most, so people coming and going can't make its receipt grow without end.
+- Hanging up only gives up your own seat. The call goes on, even without the caller, until one person is left.
+- Declining tells the caller who declined. The call keeps ringing, since others may have the link.
+- Both people set a name before the call, on Home or on the incoming call screen, both filled with the name last used, and can change it during the call. The server keeps it with their seat and tells the other phones. Names are up to 24 characters and can't be blank: the caller has to enter one, a friend who doesn't is called "Friend", and clearing a name during a call keeps the old one.
 - Each phone saves a code to take back its own seat. Socket.IO's [own recovery](https://socket.io/docs/v4/connection-state-recovery/) doesn't always work. The friend's phone makes its code before answering, so a lost reply can't lock them out. Hanging up and renaming send the code too, so they still count when tapped offline.
 - An unanswered call rings for 5 minutes, then counts as missed. Cancelling does the same.
-- A ringing call stays open while the caller is away. This matters because [leaving Safari or locking an iPhone closes the connection](https://bugs.webkit.org/show_bug.cgi?id=247943), which happens when the caller goes to send the link. If the friend answers meanwhile, the caller has 2 minutes to get back.
+- A ringing call stays open while the caller is away. This matters because [leaving Safari or locking an iPhone closes the connection](https://bugs.webkit.org/show_bug.cgi?id=247943), which happens when the caller goes to send the link. If a friend answers meanwhile, the caller has 2 minutes to get back.
 - The browser's Back button hangs up. During a call it stays on the page and shows the receipt, like End call. While the call still rings it cancels and goes Home. A friend who opened the link directly has no page of the app to go back to, so Back leaves it and the call holds their seat.
-- A live call holds a dropped phone's seat for 30 seconds, then ends. The other phone shows that they're reconnecting, and both get the current lines back on return. The server holds those lines for this, only while the call lasts.
+- A live call holds a dropped phone's seat for 30 seconds, and then it counts as leaving. The others see that they're reconnecting. A phone that joins or comes back gets everyone's current lines. The server holds those lines for this, only while the call lasts.
 - A finished call keeps only its link and outcome, so a late friend sees a missed call. A server restart clears everything.
 
 ## Typing
 
 - A phone sends the whole current line on each change, not single keys, which copes with autocorrect.
 - It sends at most about ten updates a second and always includes the last change.
-- The server forwards each update to the other phone. It ignores lines over 120 characters, with wide characters such as Japanese counting as two, and updates that come too fast.
+- The server forwards each update to the other phones, with the seat it came from. It ignores lines over 120 characters, with wide characters such as Japanese counting as two, and updates that come too fast.
 
 ## Buzz
 
-- A buzz carries no data. The server passes it to the other phone, only during a live call.
+- A buzz carries no data. The server passes it to everyone else in the call, only while it is live.
 - A phone can buzz once every 3 seconds. The button waits that long, and the server allows two together in case Wi-Fi delivers them at once.
 - One tapped while offline is dropped, not sent later.
 
 ## Receipt
 
-Shown to both people after hang-up: call length, longest pause, time typed together, letters typed and letters taken back, plus a closing line picked from those numbers. It never shows deleted text.
+Shown to everyone after hang-up: call length, longest pause, time typed together, letters typed and letters taken back, plus a closing line picked from those numbers. It never shows deleted text.
 
-- The server times the call, pauses and overlaps on its own clock. Time a phone is away isn't counted as a pause, and a call that ends because a phone never came back stops at the moment it dropped.
-- "Typed together" counts the times both people were typing at once: one typed in the middle of the other's typing. A quick reply doesn't count.
+- The server times the call, pauses and overlaps on its own clock. A pause is when nobody types. Time with only one phone there isn't counted as one, and a call that ends because the others never came back stops at the moment the last of them dropped.
+- "Typed together" counts the times two or more people were typing at once: one typed in the middle of the other's typing. A quick reply doesn't count.
 - Hanging up leaves the call screen at once. The phone sends the hang-up again after each reconnect until the server answers, so a dead connection can't lose it or the receipt.
 - It arrives with the end of the call. A phone that missed the end can fetch it for 10 minutes. After that the server forgets it, and only the tab that shows it has it, until Done.
-- A call that never had both phones in it has no receipt.
+- Someone who leaves a group early gets a receipt up to that moment. The final one still counts their letters, or leaves them out if they never typed.
+- A call that never had two phones in it has no receipt.
 - Each phone counts its own letters and sends running totals with every update. The server holds them and returns them on rejoin, so a reload doesn't start from zero.
 - Letters taken back are counted by the line getting shorter, since phone keyboards don't reliably report Backspace. Starting a new line doesn't count, and nor does a keyboard turning what was typed into other characters, such as kana into kanji.
 - It can be saved as an image through the share sheet or a long press. The share sheet needs HTTPS, so over plain HTTP the image is shown to press and hold.
@@ -102,7 +107,7 @@ Shown to both people after hang-up: call length, longest pause, time typed toget
 
 - The Answer tap turns on sound and opens the keyboard. Before any tap, the browser may keep the ringtone silent.
 - An iPhone won't open the caller's keyboard by itself, so the caller needs a "tap to type" state.
-- Both lines must stay visible with the keyboard open in iPhone Safari and Android Chrome.
+- Everyone's lines must stay visible with the keyboard open in iPhone Safari and Android Chrome.
 - An iPhone [doesn't let a web page vibrate](https://caniuse.com/vibration), so there a buzz only shakes and sounds.
 - Over plain HTTP the text isn't encrypted. That is fine for a demo, not for private messages.
 
