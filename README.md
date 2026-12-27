@@ -6,6 +6,8 @@ A phone call made of typing. Your friend's screen rings, they answer, and you wa
   <img src="docs/demo.gif" width="720" alt="Both phones in one call: Sam answers Mia, they watch each other type, Mia buzzes Sam, and both get a receipt.">
 </p>
 
+The main page, at `/`, says what a text call is and has one you can try. The app is at `/call`.
+
 ## Features
 
 - Call a friend with a link or a QR code. Their screen rings and they answer or decline, with no account and nothing to install.
@@ -50,6 +52,7 @@ More in the [technical overview](docs/technical.md) and the [UI spec](docs/ui.md
 ## Built with
 
 - React, TypeScript and Vite
+- [TanStack Start](https://tanstack.com/start), which builds the main page as static HTML
 - [Astryx](https://astryx.atmeta.com) components, styled with [StyleX](https://stylexjs.com)
 - Bun and Socket.IO
 
@@ -64,7 +67,7 @@ bun run build
 bun run start
 ```
 
-`bun run cert` also prints how to trust the certificate on a test phone. Your own phone needs that for the share sheet and Add to Home Screen. A friend who opens your link doesn't need it. `bun run start` prints the address to open. Enter your name, tap New call, then scan the code with the second phone or send it the link. To try both sides on one computer, open the link in a private window.
+`bun run cert` also prints how to trust the certificate on a test phone. Your own phone needs that for the share sheet and Add to Home Screen. A friend who opens your link doesn't need it. `bun run start` prints the address to open. Tap **Start a call**, enter your name, tap **New call**, then scan the code with the second phone or send it the link. To try both sides on one computer, open the link in a private window.
 
 To work on the code, run `bun run dev` and open http://localhost:5173. Before committing, `bun run check` runs the format check, the linter, the type check and the tests. `bun run fmt` formats the code with [Oxfmt](https://oxc.rs), and `bun run lint:fix` fixes what [Oxlint](https://oxc.rs) can.
 

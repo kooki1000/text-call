@@ -1,3 +1,4 @@
+import { useNavigate } from "@tanstack/react-router";
 import { useRef } from "react";
 import { flushSync } from "react-dom";
 import { LiveCall } from "../call/LiveCall";
@@ -9,10 +10,11 @@ import { ReceiptScreen } from "./ReceiptScreen";
 import { Waiting } from "./Waiting";
 
 /** Whatever a call link shows this phone right now. */
-export function CallPage({ id, navigate }: { id: string; navigate: (path: string) => void }) {
+export function CallPage({ id }: { id: string }) {
+  const navigate = useNavigate();
   const { state, answer, decline, hangUp, rename, dismiss } = useCall(id);
   const textarea = useRef<HTMLTextAreaElement>(null);
-  const home = () => navigate("/");
+  const home = () => void navigate({ to: "/call" });
 
   if (state.screen === "loading") return <Screen />;
   if (state.screen === "over") return <Over reason={state.reason} onHome={home} />;

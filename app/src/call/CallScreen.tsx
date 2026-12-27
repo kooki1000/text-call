@@ -38,6 +38,11 @@ interface Props {
   /** Set when someone buzzes you. The screen shakes once each time it turns on. */
   shaking?: boolean;
   inputRef?: RefObject<HTMLTextAreaElement | null>;
+  /**
+   * Drawn inside a page as a call to try. It takes no focus on its own, and has
+   * no buttons that change your name or clear your line.
+   */
+  embedded?: boolean;
 }
 
 function holdFocus(event: MouseEvent) {
@@ -57,7 +62,8 @@ function keepKeyboard(node: HTMLElement | null) {
   return () => node?.removeEventListener("mousedown", holdFocus);
 }
 
-export function CallScreen({ friends, mine, myName, onRename, status, action, myAction, shaking, inputRef }: Props) {
+export function CallScreen(props: Props) {
+  const { friends, mine, myName, onRename, status, action, myAction, shaking, inputRef, embedded } = props;
   const ownRef = useRef<HTMLTextAreaElement>(null);
   const textarea = inputRef ?? ownRef;
   const nameRef = useRef<HTMLInputElement>(null);
@@ -70,7 +76,9 @@ export function CallScreen({ friends, mine, myName, onRename, status, action, my
   const left = Math.max(0, MAX_LINE - lineWidth(mine.line.current));
 
   // A computer can start typing at once. An iPhone waits for a tap.
-  useEffect(() => textarea.current?.focus(), [textarea]);
+  useEffect(() => {
+    if (!embedded) textarea.current?.focus();
+  }, [textarea, embedded]);
 
   const editName = () => {
     // The field has to exist within the tap, or an iPhone won't keep the keyboard open.
@@ -101,7 +109,11 @@ export function CallScreen({ friends, mine, myName, onRename, status, action, my
   };
 
   return (
-    <Screen ref={keepKeyboard} xstyle={[styles.call, shaking && styles.shaking]}>
+    <Screen
+      ref={keepKeyboard}
+      embedded={embedded}
+      xstyle={[styles.call, shaking && styles.shaking, embedded && styles.embedded]}
+    >
       {only ? (
         <section {...stylex.props(styles.half, styles.theirs)} aria-label={only.name}>
           <header {...stylex.props(styles.header)}>
@@ -153,20 +165,22 @@ export function CallScreen({ friends, mine, myName, onRename, status, action, my
         ) : (
           <div {...stylex.props(styles.header, styles.passThrough)}>
             <span {...stylex.props(styles.name, styles.you)}>You</span>
-            <IconButton
-              label="Change your name"
-              variant="ghost"
-              icon={<Icon icon={PencilIcon} size="sm" />}
-              onClick={editName}
-              xstyle={[styles.headerButton, styles.pencil]}
-            />
+            {!embedded && (
+              <IconButton
+                label="Change your name"
+                variant="ghost"
+                icon={<Icon icon={PencilIcon} size="sm" />}
+                onClick={editName}
+                xstyle={[styles.headerButton, styles.pencil]}
+              />
+            )}
             <span {...stylex.props(styles.who)} />
             {left <= 20 && (
               <Text type="supporting" color="inherit" hasTabularNumbers xstyle={styles.count}>
                 {left} left
               </Text>
             )}
-            {mine.line.current && (
+            {mine.line.current && !embedded && (
               <IconButton
                 label="Clear your line"
                 variant="ghost"
@@ -184,8 +198,8 @@ export function CallScreen({ friends, mine, myName, onRename, status, action, my
           people={people}
           line={mine.line}
           typing={mine.typing}
-          caret={focused}
-          placeholder={editing ? undefined : focused ? "Start typing" : "Tap to type"}
+          caret={focused || embedded}
+          placeholder={editing ? undefined : focused || embedded ? "Start typing" : "Tap to type"}
         />
         <textarea
           ref={textarea}
@@ -278,6 +292,15 @@ const styles = stylex.create({
   keyboardOpen: {
     "--bottom-inset": "0px",
   },
+  // Fills the phone drawn around it, with room at the top for the camera.
+  embedded: {
+    position: "relative",
+    top: 0,
+    height: "100%",
+    maxWidth: "none",
+    "--top-inset": "58px",
+    "--bottom-inset": "0px",
+  },
   half: {
     position: "relative",
     display: "flex",
@@ -302,6 +325,7 @@ const styles = stylex.create({
     paddingBottom: "calc(var(--bottom-inset) + var(--mine-bottom, 20px))",
     backgroundColor: colorVars["--color-accent"],
     color: colorVars["--color-on-accent"],
+    "--focus-outline-color": "#FFFFFF",
   },
   mineOfThree: {
     "--mine-bottom": { default: "20px", [tightForThree]: "12px" },

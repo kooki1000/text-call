@@ -38,5 +38,6 @@
   },
   "env": {
     "builtin": true
-  }
+  },
+  "ignorePatterns": ["app/src/routeTree.gen.ts"]
 }

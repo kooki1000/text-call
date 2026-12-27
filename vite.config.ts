@@ -1,7 +1,8 @@
+import { resolve } from "node:path";
 import stylex from "@stylexjs/unplugin";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig(({ command }) => ({
   root: "app",
@@ -16,31 +17,19 @@ export default defineConfig(({ command }) => ({
       // Astryx's layers come first, so the app's own styles win over the library's.
       useCSSLayers: { before: ["reset", "astryx-base", "astryx-theme"] },
     }),
-    react(),
-    // The icon, manifest and service worker that let a phone install the app.
-    VitePWA({
-      registerType: "autoUpdate",
-      manifest: {
-        name: "Ringtype",
-        short_name: "Ringtype",
-        description: "A phone call, made of typing.",
-        display: "standalone",
-        theme_color: "#FFFFFF",
-        background_color: "#FFFFFF",
-        icons: [
-          { src: "icon-192.png", sizes: "192x192", type: "image/png" },
-          { src: "icon-512.png", sizes: "512x512", type: "image/png" },
-          // The drawing stays clear of the edges, so Android can crop it to any shape.
-          { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
-        ],
-      },
-      workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
-      },
+    // The main page is written out as HTML at build time. A call link can't be,
+    // so it opens an empty shell that the browser fills in.
+    tanstackStart({
+      // Any address but "/" will do for the shell, which holds no page of its own.
+      spa: { enabled: true, maskPath: "/call", prerender: { outputPath: "/_shell.html" } },
+      prerender: { enabled: true, crawlLinks: false, autoStaticPathsDiscovery: false },
+      pages: [{ path: "/" }],
     }),
+    react(),
   ],
   build: {
-    outDir: "../dist",
+    // Absolute, or the step that writes out the pages looks a folder too high.
+    outDir: resolve(import.meta.dirname, "dist"),
     emptyOutDir: true,
     // Astryx colors use light-dark(). Older targets would rewrite it and break dark mode.
     cssTarget: ["chrome123", "edge123", "firefox120", "safari17.5"],

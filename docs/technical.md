@@ -8,10 +8,10 @@ It is a web app (PWA) for calls made of typing, between two to four people. Ever
 
 | Part | Choice |
 | --- | --- |
-| App | React, TypeScript, Vite |
+| App | React, TypeScript, [TanStack Start](https://tanstack.com/start) on Vite |
 | UI components | [Astryx](https://astryx.atmeta.com) |
 | Styling | [StyleX](https://stylexjs.com) |
-| Install to home screen | vite-plugin-pwa (icon, manifest, service worker) |
+| Install to home screen | A web manifest, and a service worker made with [Workbox](https://developer.chrome.com/docs/workbox) |
 | Server | Bun, TypeScript, Socket.IO through its [Bun engine](https://socket.io/blog/bun-engine/) |
 | Storage | None. Calls live in the server's memory |
 | Local certificate | [mkcert](https://github.com/FiloSottile/mkcert) |
@@ -28,8 +28,19 @@ StyleX is required for all styling in this codebase.
 - Components come from Astryx. Write our own only where Astryx has none, such as the live halves of a call.
 - Styles are written with `stylex.create` and applied with `stylex.props`, or `xstyle` on Astryx components.
 - Colors, spacing and corners use Astryx's tokens. Their values are set in `app/src/theme.ts` to match the UI spec.
-- There are no `style` or `className` props, and the linter rejects them. The one CSS file, `app/src/global.css`, covers `html` and `body`, which React doesn't render.
+- There are no `style` or `className` props, and the linter rejects them. The one CSS file, `app/src/global.css`, covers `html` and `body`.
 - Vite compiles StyleX in this repo's code. Astryx ships already compiled.
+- The theme adds its CSS from JavaScript, so the root route also writes it into the HTML. Without that, a page drawn at build time would first show in Astryx's colors.
+
+## Pages
+
+TanStack Start builds one app for the whole site.
+
+- The main page, `/`, is the same for everyone, so the build [writes it out as HTML](https://tanstack.com/start/latest/docs/framework/react/guide/static-prerendering). It can be read before any JavaScript runs, and it never opens a connection.
+- The app is at `/call`, and a call at `/c/<id>`. Call links can't be known ahead of time, so these get an empty shell, `_shell.html`, and the browser draws the page.
+- An app on the home screen opens at `/call`.
+- The build writes plain files to `dist/client`. Nothing renders pages while the app runs.
+- After the build, `scripts/sw.ts` makes the service worker, so that it sees the finished files. vite-plugin-pwa doesn't work with TanStack Start [yet](https://github.com/TanStack/router/issues/4988).
 
 ## Running setup
 
@@ -54,7 +65,9 @@ flowchart LR
 | Path | Holds |
 | --- | --- |
 | `app/` | The React app |
-| `server/index.ts` | Serves the app and runs Socket.IO |
+| `app/src/routes/` | One file for each address. The call screens are under `_app` |
+| `app/src/site/` | The main page |
+| `server/index.ts` | Serves the built files and runs Socket.IO |
 | `server/calls.ts` | Call states, seats and limits (tested) |
 | `shared/protocol.ts` | Messages, with their size and rate limits |
 | `shared/receipt.ts` | How each receipt number is counted (tested) |
