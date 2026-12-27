@@ -38,7 +38,8 @@ export function Hero() {
             </span>
           </Heading>
           <p {...stylex.props(common.lede, common.dimOnBlue, styles.lede)}>
-            Ring a friend from your browser and watch each other type, letter by letter. No account, nothing to install.
+            Ring a friend from your browser and watch each other type, letter by letter. No account needed, nothing to
+            install.
           </p>
           <div {...stylex.props(styles.actions)}>
             <Button
