@@ -22,3 +22,8 @@ export const useConnected = () => useSyncExternalStore(subscribe, () => socket.c
 export function sendLine(line: LineState, tally: Tally) {
   if (socket.connected) socket.emit("line", line, tally);
 }
+
+/** A buzz is only for now, so one tapped while disconnected is dropped. */
+export function sendBuzz() {
+  if (socket.connected) socket.emit("buzz");
+}

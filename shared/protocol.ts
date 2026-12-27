@@ -9,6 +9,8 @@ export const SEND_INTERVAL_MS = 100;
 /** The server allows bursts after a slow patch of Wi-Fi, then this many updates a second. */
 export const LINE_BURST = 120;
 export const LINES_PER_SECOND = 20;
+/** A phone can buzz the other one this often. */
+export const BUZZ_INTERVAL_MS = 3000;
 /** The largest message the server accepts, in bytes. */
 export const MAX_MESSAGE_BYTES = 16_384;
 
@@ -124,10 +126,13 @@ export interface ClientToServer {
   name: (id: string, key: string, name: string) => void;
   /** The whole current line, with your running letter totals. */
   line: (line: LineState, tally: Tally) => void;
+  /** Shakes the other phone's screen. */
+  buzz: () => void;
 }
 
 export interface ServerToClient {
   call: (view: SeatView) => void;
   link: (state: LinkState) => void;
   line: (line: LineState) => void;
+  buzz: () => void;
 }

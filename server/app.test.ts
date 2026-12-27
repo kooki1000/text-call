@@ -114,3 +114,29 @@ test("what a phone queued while offline still counts before it has its seat back
   back.emit("hangUp", id, key, () => {});
   expect((await over).phase).toBe("ended");
 });
+
+test("a buzz reaches only the other phone, and only so often", async () => {
+  const [caller, friend, third] = [await connect(), await connect(), await connect()];
+  const { id, key } = (await caller.emitWithAck("create", "Koki"))!;
+  await caller.emitWithAck("rejoin", id, key);
+  await third.emitWithAck("open", id);
+
+  let atCaller = 0;
+  let atFriend = 0;
+  let atThird = 0;
+  caller.on("buzz", () => atCaller++);
+  friend.on("buzz", () => atFriend++);
+  third.on("buzz", () => atThird++);
+
+  // Before the call is answered, there is nobody to buzz.
+  caller.emit("buzz");
+  await friend.emitWithAck("answer", id, "Sam", friendKey);
+
+  third.emit("buzz");
+  for (let tap = 0; tap < 5; tap++) caller.emit("buzz");
+  // Messages arrive in order, so once the line is there the buzzes are too.
+  const arrived = next(friend, "line");
+  caller.emit("line", hi, tally);
+  await arrived;
+  expect([atCaller, atFriend, atThird]).toEqual([0, 2, 0]);
+});

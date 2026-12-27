@@ -8,6 +8,7 @@ A phone call made of typing. Your friend's screen rings, they answer, and you wa
 
 - Call a friend with a link or a QR code. Their screen rings and they answer or decline, with no account and nothing to install.
 - Watch each other type, letter by letter. Your last line stays above the one you're writing.
+- Friend gone quiet? Buzz them and their screen shakes.
 - Change your name before the call or in the middle of it.
 - Lock your phone or lose Wi-Fi for up to 30 seconds and the call is still there.
 - Get a receipt when you hang up, with numbers about the call and a picture to share. It never shows deleted text.

@@ -6,7 +6,9 @@ import type { Lines, SeatView } from "../../../shared/protocol";
 import { sendLine, socket, useConnected } from "../socket";
 import { HangUpIcon } from "../ui/icons";
 import { RoundButton } from "../ui/RoundButton";
+import { BuzzButton } from "./BuzzButton";
 import { CallScreen } from "./CallScreen";
+import { useBuzz } from "./useBuzz";
 import { useMyLine, useTheirLine } from "./useLines";
 
 interface Props {
@@ -23,6 +25,7 @@ export function LiveCall({ view, startedAt, lines, inputRef, onHangUp, onRename 
   const connected = useConnected();
   const theirs = useTheirLine();
   const mine = useMyLine(sendLine);
+  const { buzzed, sent, buzz } = useBuzz(view.theirName);
   const { receive, restore: restoreTheirs } = theirs;
   const { restore: restoreMine } = mine;
 
@@ -40,6 +43,7 @@ export function LiveCall({ view, startedAt, lines, inputRef, onHangUp, onRename 
   let status = <Timer format="clock" startTime={startedAt} />;
   if (!connected) status = <Text type="supporting">You're offline. Reconnecting…</Text>;
   else if (!view.theyAreHere) status = <Text type="supporting">Reconnecting…</Text>;
+  else if (buzzed) status = <Text type="supporting">Buzzed you!</Text>;
 
   return (
     <CallScreen
@@ -57,6 +61,8 @@ export function LiveCall({ view, startedAt, lines, inputRef, onHangUp, onRename 
           onClick={onHangUp}
         />
       }
+      myAction={<BuzzButton sent={sent} unreachable={!connected || !view.theyAreHere} onClick={buzz} />}
+      shaking={buzzed}
       inputRef={inputRef}
     />
   );

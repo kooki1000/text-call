@@ -1,4 +1,4 @@
-/** The ringtone and the hang-up sound, made on the spot so there are no files to load. */
+/** The ringtone, the hang-up sound and the buzz, made on the spot so there are no files to load. */
 
 type Note = [frequency: number, start: number, length: number];
 
@@ -14,6 +14,11 @@ const HANG_UP: Note[] = [
   [523, 0, 0.16],
   [392, 0.14, 0.3],
 ];
+// Two low rattles.
+const BUZZ: Note[] = [
+  [160, 0, 0.22],
+  [160, 0.26, 0.3],
+];
 
 let shared: AudioContext | undefined;
 
@@ -25,11 +30,12 @@ const resume = () =>
     .resume()
     .catch(() => {});
 
-function play(notes: Note[], out: AudioNode, delay = 0) {
+function play(notes: Note[], out: AudioNode, delay = 0, wave: OscillatorType = "sine") {
   for (const [frequency, start, length] of notes) {
     const at = out.context.currentTime + delay + start;
     const tone = out.context.createOscillator();
     const volume = out.context.createGain();
+    tone.type = wave;
     tone.frequency.value = frequency;
     volume.gain.setValueAtTime(0, at);
     volume.gain.linearRampToValueAtTime(0.15, at + 0.01);
@@ -76,4 +82,9 @@ export function startRinging() {
 
 export function playHangUp() {
   if (shared?.state === "running") play(HANG_UP, shared.destination);
+}
+
+export function playBuzz() {
+  // A sharp wave, so a phone's small speaker can still be heard this low.
+  if (shared?.state === "running") play(BUZZ, shared.destination, 0, "sawtooth");
 }

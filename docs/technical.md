@@ -79,6 +79,12 @@ The project also has commands to develop, build, start and test.
 - It sends at most about ten updates a second and always includes the last change.
 - The server forwards each update to the other phone. It ignores lines over 120 characters, with wide characters such as Japanese counting as two, and updates that come too fast.
 
+## Buzz
+
+- A buzz carries no data. The server passes it to the other phone, only during a live call.
+- A phone can buzz once every 3 seconds. The button waits that long, and the server allows two together in case Wi-Fi delivers them at once.
+- One tapped while offline is dropped, not sent later.
+
 ## Receipt
 
 Shown to both people after hang-up: call length, longest pause, time typed together, letters typed and letters taken back, plus a closing line picked from those numbers. It never shows deleted text.
@@ -97,6 +103,7 @@ Shown to both people after hang-up: call length, longest pause, time typed toget
 - The Answer tap turns on sound and opens the keyboard. Before any tap, the browser may keep the ringtone silent.
 - An iPhone won't open the caller's keyboard by itself, so the caller needs a "tap to type" state.
 - Both lines must stay visible with the keyboard open in iPhone Safari and Android Chrome.
+- An iPhone [doesn't let a web page vibrate](https://caniuse.com/vibration), so there a buzz only shakes and sounds.
 - Over plain HTTP the text isn't encrypted. That is fine for a demo, not for private messages.
 
 ## Installing

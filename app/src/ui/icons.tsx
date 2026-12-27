@@ -57,3 +57,14 @@ export function PencilIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+/** A phone with shake lines on both sides. */
+export function BuzzIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} {...stroke}>
+      <rect x="8" y="5" width="8" height="14" rx="1.5" />
+      <path d="M2 8l2 2-2 2 2 2-2 2" />
+      <path d="M22 8l-2 2 2 2-2 2 2 2" />
+    </svg>
+  );
+}

@@ -1,6 +1,6 @@
 import { Server as Engine } from "@socket.io/bun-engine";
 import { Server, type Socket } from "socket.io";
-import { LINES_PER_SECOND, LINE_BURST, MAX_MESSAGE_BYTES, isLineState } from "../shared/protocol";
+import { BUZZ_INTERVAL_MS, LINES_PER_SECOND, LINE_BURST, MAX_MESSAGE_BYTES, isLineState } from "../shared/protocol";
 import type { ClientToServer, Role, ServerToClient } from "../shared/protocol";
 import { isTally } from "../shared/receipt";
 import { createCalls } from "./calls";
@@ -15,6 +15,7 @@ type Phone = Socket<ClientToServer, ServerToClient, Record<string, never>, Socke
 
 const seatRoom = (id: string, role: Role) => `seat:${id}:${role}`;
 const linkRoom = (id: string) => `link:${id}`;
+const otherRole = (role: Role): Role => (role === "caller" ? "friend" : "caller");
 
 function leaveSeat(phone: Phone) {
   const { seat } = phone.data;
@@ -55,6 +56,8 @@ export function createApp({ distDir, linkBase }: { distDir: string; linkBase: ()
   io.on("connection", (phone) => {
     const allowLine = createLimiter(LINE_BURST, LINES_PER_SECOND);
     const allowRequest = createLimiter(20, 2);
+    // Two at once, since a slow patch of Wi-Fi can deliver them together.
+    const allowBuzz = createLimiter(2, 1000 / BUZZ_INTERVAL_MS);
 
     /** Ends or cancels the call this phone is in, if any, without telling it. */
     const hangUp = () => {
@@ -128,7 +131,13 @@ export function createApp({ distDir, linkBase }: { distDir: string; linkBase: ()
       const clean = { n: line.n, previous: line.previous, current: line.current };
       const totals = { typed: tally.typed, takenBack: tally.takenBack };
       if (!calls.line(seat.id, seat.role, clean, totals)) return;
-      io.to(seatRoom(seat.id, seat.role === "caller" ? "friend" : "caller")).emit("line", clean);
+      io.to(seatRoom(seat.id, otherRole(seat.role))).emit("line", clean);
+    });
+
+    phone.on("buzz", () => {
+      const { seat } = phone.data;
+      if (!seat || calls.view(seat.id, seat.role).phase !== "live" || !allowBuzz()) return;
+      io.to(seatRoom(seat.id, otherRole(seat.role))).emit("buzz");
     });
 
     phone.on("disconnect", () => {
