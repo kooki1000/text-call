@@ -2,6 +2,8 @@ import * as stylex from "@stylexjs/stylex";
 
 /** The widths where the site's layout changes. */
 export const media = stylex.defineConsts({
+  /** Room for two columns. The opposite of `narrow`. */
+  wide: "@media (min-width: 901px)",
   /** Columns stack and type gets smaller. */
   narrow: "@media (max-width: 900px)",
   /** The smallest phones, where the pictures shrink too. */

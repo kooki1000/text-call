@@ -69,6 +69,8 @@ The front page says what a text call is, for someone who has never seen one. It 
 | <img src="screenshots/home-light.png" width="260" alt="Home, light"> | <img src="screenshots/home-dark.png" width="260" alt="Home, dark"> |
 
 - The blue block fills the screen down to the form. It holds the app name, the headline with a blinking caret, and one line saying what the app does.
+- The app name goes to the main page, and on a phone so does **What is this?** across from it.
+- From 901px wide there are two columns: the blue block on the left, and on the right "Who’s calling?", the form and "Next, you get a link to send to your friend." **Features**, **Questions** and **Code** sit in the top right.
 - "Your name" is one field, with the label on the left and the value on the right. It takes up to 24 characters and can also be changed during a call.
 - **New call** opens Waiting. It needs a name: with the field empty, it puts the cursor there instead.
 
