@@ -35,8 +35,14 @@ export function CallPage({ id }: { id: string }) {
     if (stopped) home();
   }, [stopped]);
 
-  // A friend can ring through a finished call. A receipt is left until Done.
-  useCallOver(state.screen === "over" || state.screen === "unanswered");
+  // A friend can ring through a finished call. The receipt is kept to come back to.
+  useCallOver(
+    state.screen === "receipt"
+      ? "push"
+      : state.screen === "over" || state.screen === "unanswered"
+        ? "replace"
+        : undefined,
+  );
 
   const done = () => {
     dismiss();

@@ -250,7 +250,7 @@ The iPhone and Android app has the screens above, without the main page. It is d
 - Friends lists requests with ✕ and **Accept**, then who is online, who is offline, and the requests you sent with **Cancel**. Tapping a friend calls them, and pressing and holding asks whether to remove them. **Call with a link** and **Join with a link** are at the bottom. With nobody there yet it reads "No friends yet", with an **Add a friend** button.
 - **Add a friend** is a sheet with a **Username** field, **Send request**, and your own username with **Copy**.
 - While a friend's phone rings you see their avatar, "Calling…" and **Cancel**. If they don't pick up it reads "No answer", with **Call again**, **Send a link** and **Done**. Tapping someone offline says they are and offers **Send a link**.
-- A friend's call takes over the screen as an incoming call, without the name field. It waits while a call or a receipt is up.
+- A friend's call takes over the screen as an incoming call, without the name field. It waits while you're on another call, and a receipt is still there afterwards.
 - **Create account** and **Sign in** say what went wrong above their button, such as "That username is taken." or "Wrong username or password."
 - On Account, the name is saved when you leave the field. The username has **Copy**. **Sign out** is at the bottom.
 - Home has **Join with a link** under **New call**, since a phone without the website's address bar needs a way in. It opens a screen with a **Link** field and **Paste**. Pasting a call link joins straight away, and anything else reads "That isn't a call link."

@@ -129,7 +129,7 @@ The server has this and no screen uses it yet. The events and their types are in
 - Each account gets 10 requests at once and then one every 6 seconds, which keeps trying usernames slow. Signing up also says if one is taken, limited like signing in. Better Auth's `is-username-available` is turned off.
 - An account can have 200 requests out, counting those accepted.
 - Friendships are kept next to the accounts and are deleted with them.
-- The [phone app](#phone-app) goes to `/c/<id>` when it is rung, unless a call or a receipt is up. A finished call's screen is replaced, never covered: the server's news about a call doesn't say which one, so only one call screen can be listening.
+- The [phone app](#phone-app) goes to `/c/<id>` when it is rung, unless a call is on the screen. The server's news about a call doesn't say which one, so only one call screen can be listening: a receipt stops listening and is covered, and any other finished screen is replaced.
 
 ## Calls
 

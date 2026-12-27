@@ -58,8 +58,9 @@ export function useCall(id: string) {
 
   const showView = useCallback(
     (view: SeatView, link?: string, lines?: Lines) => {
-      // Once you've hung up, only the answer to that counts.
-      if (loadLeaving(id)) return;
+      // Once you've hung up, only the answer to that counts. With the receipt, nothing
+      // does: a friend's call may be open over it, and news doesn't say which call it's about.
+      if (loadLeaving(id) || loadReceipt(id)) return;
       if (view.calling) rang.current = view.calling;
       if (view.phase !== "ringing" && view.phase !== "live") {
         return view.receipt ? showReceipt(view.receipt) : finish(view.phase);
@@ -80,7 +81,7 @@ export function useCall(id: string) {
 
   const showLink = useCallback(
     (link: LinkState) => {
-      if (loadLeaving(id)) return;
+      if (loadLeaving(id) || loadReceipt(id)) return;
       if ("people" in link) setState({ screen: "incoming", kind: link.kind, people: link.people });
       else finish(link.kind);
     },

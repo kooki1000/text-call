@@ -2,12 +2,14 @@ import { router, useFocusEffect, usePathname } from "expo-router";
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { useRings } from "../lib/friends";
 
-/** Set while the call screen on show has nothing left on it to lose. */
-let over = false;
+/** How a friend's call may open over the call screen on show. Unset while there's a call on it. */
+type Leave = "push" | "replace" | undefined;
+
+let leave: Leave;
 const listeners = new Set<() => void>();
 
-function set(next: boolean) {
-  over = next;
+function set(next: Leave) {
+  leave = next;
   for (const listener of listeners) listener();
 }
 
@@ -16,13 +18,17 @@ function subscribe(listener: () => void) {
   return () => void listeners.delete(listener);
 }
 
-/** For a call screen to say its call is over, so a friend's call can take its place. */
-export function useCallOver(isOver: boolean) {
+/**
+ * For a call screen to say its call is over, so a friend can ring through it.
+ * "push" keeps the screen underneath to come back to, which is only safe if it
+ * no longer listens for news of calls.
+ */
+export function useCallOver(how: Leave) {
   useFocusEffect(
     useCallback(() => {
-      set(isOver);
-      return () => set(false);
-    }, [isOver]),
+      set(how);
+      return () => set(undefined);
+    }, [how]),
   );
 }
 
@@ -30,16 +36,15 @@ export function useCallOver(isOver: boolean) {
 export function useRingingScreen() {
   const calls = useRings();
   const onCall = usePathname().startsWith("/c/");
-  const free = useSyncExternalStore(subscribe, () => over);
+  const over = useSyncExternalStore(subscribe, () => leave);
   // Once each, or going back while it still rings would return to it.
   const shown = useRef(new Set<string>());
 
   useEffect(() => {
-    if (onCall && !free) return;
+    if (onCall && !over) return;
     const call = calls.find(({ id }) => !shown.current.has(id));
     if (!call) return;
     shown.current.add(call.id);
-    // Never one call screen on another: the one underneath would take this one's news as its own.
-    router[onCall ? "replace" : "push"](`/c/${call.id}`);
-  }, [calls, onCall, free]);
+    router[over === "replace" ? "replace" : "push"](`/c/${call.id}`);
+  }, [calls, onCall, over]);
 }
