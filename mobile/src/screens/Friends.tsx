@@ -11,10 +11,11 @@ import { useSavedName } from "../lib/storage";
 import { useColors } from "../theme";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
-import { CloseIcon, LinkIcon } from "../ui/icons";
+import { AddPersonIcon, CloseIcon, LinkIcon } from "../ui/icons";
 import { Screen } from "../ui/Screen";
 import { Sheet } from "../ui/Sheet";
 import { Txt } from "../ui/Txt";
+import { AddFriend } from "./AddFriend";
 
 /** A signed-in phone's first screen. */
 export function Friends({ account }: { account: Account }) {
@@ -24,6 +25,7 @@ export function Friends({ account }: { account: Account }) {
   const list = useFriends();
   const { calling, byLink } = useStartCall();
   const savedName = useSavedName();
+  const [adding, setAdding] = useState(false);
   /** Who you're being asked about removing. */
   const [removing, setRemoving] = useState<Person>();
 
@@ -44,6 +46,14 @@ export function Friends({ account }: { account: Account }) {
         >
           Friends
         </Txt>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add a friend"
+          onPress={() => setAdding(true)}
+          style={[styles.round, { backgroundColor: colors.strip }]}
+        >
+          <AddPersonIcon color={colors.onAccent} />
+        </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Your account" onPress={() => router.push("/account")}>
           <Avatar name={account.name} size={44} onBlue />
         </Pressable>
@@ -114,6 +124,7 @@ export function Friends({ account }: { account: Account }) {
       </ScrollView>
 
       <View style={[styles.actions, { paddingBottom: Math.max(insets.bottom, 20) }]}>
+        {none && <Button label="Add a friend" icon={AddPersonIcon} onPress={() => setAdding(true)} />}
         <Button
           label="Call with a link"
           variant="secondary"
@@ -124,6 +135,7 @@ export function Friends({ account }: { account: Account }) {
         <Button label="Join with a link" variant="ghost" onPress={() => router.push("/join")} />
       </View>
 
+      <AddFriend you={account.username} isOpen={adding} onClose={() => setAdding(false)} />
       <Sheet title={`Remove ${removing?.name}?`} isOpen={!!removing} onClose={() => setRemoving(undefined)}>
         <Txt color={colors.secondary}>You won’t see each other in Friends anymore. {removing?.name} isn’t told.</Txt>
         <Button

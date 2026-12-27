@@ -1,6 +1,6 @@
 /** The friends list, as the server last sent it. */
 import { useSyncExternalStore } from "react";
-import type { Friends } from "../../../shared/protocol";
+import type { AddResult, Friends } from "../../../shared/protocol";
 import { socket } from "./socket";
 
 let friends: Friends | null = null;
@@ -29,6 +29,9 @@ function subscribe(listener: () => void) {
 
 /** Null until the server has sent the list. */
 export const useFriends = () => useSyncExternalStore(subscribe, () => friends);
+
+export const addFriend = (username: string) =>
+  new Promise<AddResult>((resolve) => socket.emit("addFriend", username, resolve));
 
 export const acceptFriend = (username: string) => socket.emit("acceptFriend", username);
 
