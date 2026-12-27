@@ -8,6 +8,7 @@ const parent = mkdtempSync(join(tmpdir(), "ringtype-static-"));
 const root = join(parent, "dist");
 mkdirSync(join(root, "assets"), { recursive: true });
 writeFileSync(join(root, "_shell.html"), "app");
+writeFileSync(join(root, "index.html"), "main page");
 writeFileSync(join(root, "assets", "main.js"), "code");
 writeFileSync(join(parent, "secret.txt"), "secret");
 afterAll(() => rmSync(parent, { recursive: true }));
@@ -53,6 +54,11 @@ describe("staticFiles", () => {
 
   test("opens the app for a call link", async () => {
     expect(await (await get("/c/k7f2q9xm")).text()).toBe("app");
+    expect(await (await get("/call")).text()).toBe("app");
+  });
+
+  test("serves the main page at the root", async () => {
+    expect(await (await get("/")).text()).toBe("main page");
   });
 
   test("never leaves the build folder", async () => {

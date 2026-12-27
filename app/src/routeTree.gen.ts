@@ -9,11 +9,17 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as AppRouteImport } from './routes/_app'
-import { Route as AppIndexRouteImport } from './routes/_app.index'
+import { Route as AppCallRouteImport } from './routes/_app.call'
 import { Route as AppCIdRouteImport } from './routes/_app.c.$id'
 
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SplatRoute = SplatRouteImport.update({
   id: '/$',
   path: '/$',
@@ -23,9 +29,9 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppIndexRoute = AppIndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AppCallRoute = AppCallRouteImport.update({
+  id: '/call',
+  path: '/call',
   getParentRoute: () => AppRoute,
 } as any)
 const AppCIdRoute = AppCIdRouteImport.update({
@@ -35,37 +41,48 @@ const AppCIdRoute = AppCIdRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
   '/$': typeof SplatRoute
-  '/': typeof AppIndexRoute
+  '/call': typeof AppCallRoute
   '/c/$id': typeof AppCIdRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof IndexRoute
   '/$': typeof SplatRoute
-  '/': typeof AppIndexRoute
+  '/call': typeof AppCallRoute
   '/c/$id': typeof AppCIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/_app': typeof AppRouteWithChildren
-  '/_app/': typeof AppIndexRoute
+  '/_app/call': typeof AppCallRoute
   '/_app/c/$id': typeof AppCIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/$' | '/' | '/c/$id'
+  fullPaths: '/' | '/$' | '/call' | '/c/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/$' | '/' | '/c/$id'
-  id: '__root__' | '/$' | '/_app' | '/_app/' | '/_app/c/$id'
+  to: '/' | '/$' | '/call' | '/c/$id'
+  id: '__root__' | '/' | '/$' | '/_app' | '/_app/call' | '/_app/c/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
   AppRoute: typeof AppRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/$': {
       id: '/$'
       path: '/$'
@@ -80,11 +97,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/': {
-      id: '/_app/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof AppIndexRouteImport
+    '/_app/call': {
+      id: '/_app/call'
+      path: '/call'
+      fullPath: '/call'
+      preLoaderRoute: typeof AppCallRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/c/$id': {
@@ -98,18 +115,19 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
-  AppIndexRoute: typeof AppIndexRoute
+  AppCallRoute: typeof AppCallRoute
   AppCIdRoute: typeof AppCIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppIndexRoute: AppIndexRoute,
+  AppCallRoute: AppCallRoute,
   AppCIdRoute: AppCIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
   AppRoute: AppRouteWithChildren,
 }

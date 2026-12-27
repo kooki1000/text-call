@@ -2,7 +2,7 @@
 
 The design for the client app (working name Ringtype), drawn for a 390 × 844 phone. The screenshots come from the mockup, except Waiting, which is from the app. There is a light theme (Cobalt) and a dark one (Midnight). Only the colors differ.
 
-The caller goes through Home, Waiting, Live call and Receipt. The friend opens the link on Incoming call, then joins the Live call and gets the same Receipt. Up to four people can be in a call. Whoever opens the link once it has started can join it from the same screen.
+The site starts with a main page at `/`, and the app itself is at `/call`. The caller goes through Home, Waiting, Live call and Receipt. The friend opens the link on Incoming call, then joins the Live call and gets the same Receipt. Up to four people can be in a call. Whoever opens the link once it has started can join it from the same screen.
 
 ## Colors
 
@@ -50,6 +50,17 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 - Primary actions sit at the bottom.
 
 ## Screens
+
+### Main page
+
+The front page says what a text call is, for someone who has never seen one. It uses the app's colors and type, at a larger size, and scrolls like any web page. Its headings are in sentence case, like the app's. The design is the "Main page" tab of the [mockups](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA).
+
+- The top is blue: the headline, what the app does, **Start a call**, and two phones in a call. The call types to itself until you type on Mia's phone, or tap its Buzz button. From then on it is yours.
+- The phones are the app's own call screen, so they stay true to it. The pictures further down are screenshots, taken at 390px wide, in light and dark.
+- The headline types "texting", takes it back and types "typing".
+- **Pause** stops both. With reduced motion on, nothing moves until you press **Play**.
+- At 900px and under, only Sam's phone shows, with a field above it to type as Mia.
+- **Start a call** goes to `/call`. **Features** and **Questions** jump down the page, and **Code** opens the repository.
 
 ### Home
 

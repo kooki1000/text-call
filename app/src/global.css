@@ -9,11 +9,14 @@ html {
   background: light-dark(#ffffff, #0e1116);
 }
 
-html,
 body {
-  height: 100%;
   margin: 0;
-  /* Screens scroll inside themselves, so the page never moves under the keyboard. */
+}
+
+/* The app's screens scroll inside themselves, so the page never moves under the keyboard. */
+html:has(main[data-screen]),
+html:has(main[data-screen]) body {
+  height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
 }

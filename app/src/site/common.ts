@@ -1,0 +1,73 @@
+import { colorVars } from "@astryxdesign/core/theme/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
+import { media } from "./media.stylex";
+
+/** The type and blocks that the site's sections share. */
+export const common = stylex.create({
+  // The content's column, with the side margins.
+  wrap: {
+    width: "100%",
+    maxWidth: 1280,
+    marginInline: "auto",
+    paddingInline: { default: 64, [media.narrow]: 20 },
+  },
+  blue: {
+    backgroundColor: colorVars["--color-accent"],
+    color: colorVars["--color-on-accent"],
+  },
+  h2: {
+    margin: 0,
+    fontSize: { default: 52, [media.narrow]: 36 },
+    lineHeight: 1.06,
+    letterSpacing: "-0.035em",
+    textWrap: "balance",
+  },
+  h3: {
+    margin: 0,
+    fontSize: { default: 22, [media.narrow]: 20 },
+    lineHeight: 1.25,
+    letterSpacing: "-0.015em",
+    textWrap: "balance",
+  },
+  text: {
+    margin: 0,
+  },
+  lede: {
+    margin: 0,
+    fontSize: { default: 20, [media.narrow]: 17 },
+    lineHeight: 1.5,
+    textWrap: "pretty",
+  },
+  dim: {
+    color: colorVars["--color-text-secondary"],
+  },
+  dimOnBlue: {
+    color: "rgb(255 255 255 / 0.88)",
+  },
+  // White on blue, where the usual blue button would vanish.
+  invert: {
+    backgroundColor: { default: "#FFFFFF", ":hover": "#E6EEFC" },
+    color: "#174FB5",
+  },
+  // A plain link in a row of them, 44px tall to tap.
+  navLink: {
+    display: "inline-flex",
+    alignItems: "center",
+    height: 44,
+    color: "inherit",
+    fontWeight: 500,
+    textDecorationLine: { default: "none", ":hover": "underline" },
+    textDecorationThickness: 1.5,
+    textUnderlineOffset: 5,
+  },
+  brand: {
+    display: "inline-flex",
+    alignItems: "center",
+    height: 44,
+    color: "inherit",
+    fontSize: 20,
+    fontWeight: 600,
+    letterSpacing: "-0.01em",
+    textDecorationLine: "none",
+  },
+});

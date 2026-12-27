@@ -17,9 +17,14 @@ export default defineConfig(({ command }) => ({
       // Astryx's layers come first, so the app's own styles win over the library's.
       useCSSLayers: { before: ["reset", "astryx-base", "astryx-theme"] },
     }),
-    // A call link can't be written out ahead of time, so it opens an empty shell
-    // that the browser fills in.
-    tanstackStart({ spa: { enabled: true, prerender: { outputPath: "/_shell.html" } } }),
+    // The main page is written out as HTML at build time. A call link can't be,
+    // so it opens an empty shell that the browser fills in.
+    tanstackStart({
+      // Any address but "/" will do for the shell, which holds no page of its own.
+      spa: { enabled: true, maskPath: "/call", prerender: { outputPath: "/_shell.html" } },
+      prerender: { enabled: true, crawlLinks: false, autoStaticPathsDiscovery: false },
+      pages: [{ path: "/" }],
+    }),
     react(),
   ],
   build: {

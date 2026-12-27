@@ -1,3 +1,4 @@
+import { LinkProvider } from "@astryxdesign/core/Link";
 import { Theme, generateThemeCSS } from "@astryxdesign/core/theme";
 import inter from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import { HeadContent, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
@@ -8,6 +9,7 @@ import "@fontsource-variable/inter";
 import "../global.css";
 import { APP_NAME } from "../../../shared/app";
 import { ringtypeTheme } from "../theme";
+import { AppLink } from "../ui/AppLink";
 
 // The theme adds its CSS once React is running, so a page written out at build
 // time would first show in Astryx's own colors. This puts the same rules in the HTML.
@@ -67,7 +69,9 @@ function Root() {
 
   return (
     <Theme theme={ringtypeTheme}>
-      <Outlet />
+      <LinkProvider component={AppLink}>
+        <Outlet />
+      </LinkProvider>
     </Theme>
   );
 }

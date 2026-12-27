@@ -36,7 +36,9 @@ StyleX is required for all styling in this codebase.
 
 TanStack Start builds one app for the whole site.
 
-- Call links can't be known ahead of time. They get an empty shell, `_shell.html`, and the browser draws the page.
+- The main page, `/`, is the same for everyone, so the build [writes it out as HTML](https://tanstack.com/start/latest/docs/framework/react/guide/static-prerendering). It can be read before any JavaScript runs, and it never opens a connection.
+- The app is at `/call`, and a call at `/c/<id>`. Call links can't be known ahead of time, so these get an empty shell, `_shell.html`, and the browser draws the page.
+- An app on the home screen opens at `/call`.
 - The build writes plain files to `dist/client`. Nothing renders pages while the app runs.
 - After the build, `scripts/sw.ts` makes the service worker, so that it sees the finished files. vite-plugin-pwa doesn't work with TanStack Start [yet](https://github.com/TanStack/router/issues/4988).
 
@@ -64,6 +66,7 @@ flowchart LR
 | --- | --- |
 | `app/` | The React app |
 | `app/src/routes/` | One file for each address. The call screens are under `_app` |
+| `app/src/site/` | The main page |
 | `server/index.ts` | Serves the built files and runs Socket.IO |
 | `server/calls.ts` | Call states, seats and limits (tested) |
 | `shared/protocol.ts` | Messages, with their size and rate limits |

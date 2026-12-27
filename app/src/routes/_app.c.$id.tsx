@@ -4,7 +4,7 @@ import { CallPage } from "../screens/CallPage";
 
 export const Route = createFileRoute("/_app/c/$id")({
   beforeLoad: ({ params }) => {
-    if (!callId(`/c/${params.id}`)) throw redirect({ to: "/", replace: true });
+    if (!callId(`/c/${params.id}`)) throw redirect({ to: "/call", replace: true });
   },
   component: CallRoute,
 });

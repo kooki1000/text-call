@@ -14,7 +14,7 @@ export function CallPage({ id }: { id: string }) {
   const navigate = useNavigate();
   const { state, answer, decline, hangUp, rename, dismiss } = useCall(id);
   const textarea = useRef<HTMLTextAreaElement>(null);
-  const home = () => void navigate({ to: "/" });
+  const home = () => void navigate({ to: "/call" });
 
   if (state.screen === "loading") return <Screen />;
   if (state.screen === "over") return <Over reason={state.reason} onHome={home} />;
