@@ -1,12 +1,16 @@
 import { router } from "expo-router";
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { BackHandler } from "react-native";
 import { LiveCall } from "../call/LiveCall";
 import { useCall } from "../call/useCall";
+import { useStartCall } from "../call/useStartCall";
+import { loadName } from "../lib/storage";
 import { Screen } from "../ui/Screen";
+import { Calling } from "./Calling";
 import { Incoming } from "./Incoming";
 import { Over } from "./Over";
 import { ReceiptScreen } from "./ReceiptScreen";
+import { NoAnswer, Offline } from "./Unanswered";
 import { Waiting } from "./Waiting";
 
 /** Back to the screen the call came from, or Home if a link opened the app. */
@@ -15,6 +19,9 @@ const home = () => (router.canDismiss() ? router.dismiss() : router.replace("/")
 /** Whatever a call link shows this phone right now. */
 export function CallPage({ id }: { id: string }) {
   const { state, answer, decline, hangUp, rename, dismiss } = useCall(id);
+  const { calling, byLink, friend: ring } = useStartCall();
+  /** Calling again found them gone. */
+  const [offline, setOffline] = useState(false);
 
   const done = () => {
     dismiss();
@@ -39,6 +46,26 @@ export function CallPage({ id }: { id: string }) {
   }, []);
 
   if (state.screen === "loading") return <Screen />;
+  if (state.screen === "unanswered") {
+    const { friend } = state;
+    const link = () => byLink(loadName() || "Friend", true);
+    if (offline) return <Offline friend={friend} busy={calling} onLink={link} onDone={home} />;
+    return (
+      <NoAnswer
+        friend={friend}
+        busy={calling}
+        onAgain={() =>
+          void ring(friend.username, true).then((why) => {
+            if (why === "offline") setOffline(true);
+            // Not friends any more, or no connection. The list says which.
+            if (why === "failed") home();
+          })
+        }
+        onLink={link}
+        onDone={home}
+      />
+    );
+  }
   if (state.screen === "over") return <Over reason={state.reason} onHome={home} />;
   if (state.screen === "receipt") return <ReceiptScreen receipt={state.receipt} onDone={done} />;
   if (state.screen === "incoming") {
@@ -55,6 +82,7 @@ export function CallPage({ id }: { id: string }) {
     );
   }
   if (state.view.phase === "ringing") {
+    if (state.view.calling) return <Calling friend={state.view.calling} onCancel={cancel} />;
     return <Waiting link={state.link} declinedBy={state.view.declinedBy} onCancel={cancel} />;
   }
   return (

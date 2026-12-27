@@ -38,5 +38,22 @@ export function useStartCall() {
       setCalling(true);
       socket.emit("create", name, (call) => arrived(call, replace));
     },
+    /** Rings a friend. Says why not if it can't. */
+    async friend(username: string, replace = false): Promise<"offline" | "failed" | undefined> {
+      // Sent later, after a reconnect, it would ring them out of the blue.
+      if (!socket.connected) return "failed";
+      if (calling) return;
+      setCalling(true);
+      try {
+        // With no name, the call shows the account's.
+        const call = await socket.timeout(8000).emitWithAck("callFriend", username, "");
+        arrived(call === "offline" ? null : call, replace);
+        if (call === "offline") return "offline";
+        return call ? undefined : "failed";
+      } catch {
+        arrived(null, replace);
+        return "failed";
+      }
+    },
   };
 }
