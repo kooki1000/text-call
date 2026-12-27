@@ -39,5 +39,17 @@
   "env": {
     "builtin": true
   },
+  "overrides": [
+    {
+      "files": ["mobile/**"],
+      "rules": {
+        "react/forbid-dom-props": "off",
+        "react/forbid-component-props": "off",
+        "react/style-prop-object": "off",
+        "jsx-a11y/no-autofocus": "off",
+        "import/no-unassigned-import": ["error", { "allow": ["expo-router/entry", "**/polyfills", "**/intl-polyfill"] }]
+      }
+    }
+  ],
   "ignorePatterns": ["app/src/routeTree.gen.ts"]
 }
