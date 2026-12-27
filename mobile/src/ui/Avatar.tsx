@@ -16,13 +16,17 @@ interface Props {
   size: number;
   /** Blue, as the caller's is. */
   blue?: boolean;
+  /** White, for your own on a blue header. */
+  onBlue?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
-export function Avatar({ name, size, blue, style }: Props) {
+export function Avatar({ name, size, blue, onBlue, style }: Props) {
   const colors = useColors();
-  const fill = name ? (blue ? colors.accent : colors.friend) : colors.border;
-  const letter = blue ? colors.onAccent : colors.friendLetter;
+  let fill = name ? colors.friend : colors.border;
+  let letter = colors.friendLetter;
+  if (blue) [fill, letter] = [colors.accent, colors.onAccent];
+  if (onBlue) [fill, letter] = [colors.onAccent, colors.accent];
 
   return (
     <View
