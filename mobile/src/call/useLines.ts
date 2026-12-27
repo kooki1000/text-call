@@ -4,6 +4,7 @@ import { SEND_INTERVAL_MS, clampLine, emptyLine } from "../../../shared/protocol
 import type { LineState, Lines, SeatNumber } from "../../../shared/protocol";
 import { addChange, emptyTally, type Tally } from "../../../shared/receipt";
 import { createThrottle } from "../../../shared/throttle";
+import { createKeptLine } from "./keptLine";
 import { useBriefly, useBrieflyEach } from "./useBriefly";
 import { enterLine, typeLine } from "../../../shared/line";
 
@@ -19,6 +20,7 @@ export function useMyLine(send: (line: LineState, tally: Tally) => void) {
   const latest = useRef(emptyLine);
   const tally = useRef(emptyTally);
   const [typing, touch] = useBriefly(TYPING_CARET_MS);
+  const [kept] = useState(createKeptLine);
   const [throttle] = useState(() => createThrottle((update: [LineState, Tally]) => send(...update), SEND_INTERVAL_MS));
 
   const push = useCallback(
@@ -49,8 +51,11 @@ export function useMyLine(send: (line: LineState, tally: Tally) => void) {
   return {
     line,
     typing,
-    type: (text: string) => change(typeLine(latest.current, text)),
-    enter: () => change(enterLine(latest.current)),
+    type: (text: string) => change(typeLine(latest.current, kept.typed(text))),
+    enter: () => {
+      kept.returned(latest.current.current);
+      change(enterLine(latest.current));
+    },
     /**
      * After the seat is taken back. A reopened app takes the server's copy,
      * and one that has typed since keeps its own and sends it again.
