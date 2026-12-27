@@ -6,7 +6,7 @@ import { colorVars } from "@astryxdesign/core/theme/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState } from "react";
 import type { Someone } from "../../../shared/protocol";
-import { joinNames } from "../lib/names";
+import { joinNames } from "../../../shared/names";
 import { startRinging } from "../sound";
 import { loadName } from "../storage";
 import { HangUpIcon, PhoneIcon } from "../ui/icons";

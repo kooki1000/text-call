@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useRef } from "react";
 import { lineWidth, type LineState } from "../../../shared/protocol";
 import { Caret } from "../ui/Caret";
-import { isBigEmoji } from "./line";
+import { isBigEmoji } from "../../../shared/line";
 import { useFit } from "./useFit";
 
 interface Props {

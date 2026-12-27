@@ -1,0 +1,7 @@
+# Expo's cache and generated files
+.expo/
+expo-env.d.ts
+
+# Made by `expo prebuild`, never edited by hand
+/ios
+/android

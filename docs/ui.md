@@ -214,7 +214,7 @@ With reduced motion on, all of these stop.
 
 ## Sound
 
-The sounds are made in the app, so there are no audio files.
+The website makes the sounds as it plays them. The [phone app](#phone-app) plays the same notes from files.
 
 | When | Sound |
 | --- | --- |
@@ -241,6 +241,18 @@ A white handset beside a typing caret, on the brand blue (`app/public/icon.svg`)
 - A link with no call to join shows a title, one line and a **Home** button, centered. The titles are "Missed call", "Call ended", "Call in progress" (the call is full) and "No call here".
 - While a friend reconnects, "Reconnecting…" takes the timer's place, or shows in their row in a group. When your own phone is offline, it reads "You're offline. Reconnecting…".
 
+## Phone app
+
+The iPhone and Android app has the screens above, without the main page. It is drawn on the [iPhone and Android](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-app) page of the mockups. Where it differs:
+
+- Home has **Join with a link** under **New call**, since a phone without the website's address bar needs a way in. It opens a screen with a **Link** field and **Paste**. Pasting a call link joins straight away, and anything else reads "That isn't a call link."
+- With the keyboard open on Home, the app's name and the line under the headline make way for the form.
+- **Share QR code** and **Share link** are always there, since an app can open the share sheet over plain HTTP.
+- Android's Back hangs up, as the browser's does. An iPhone's swipe back is off during a call.
+- The keyboard is open from the moment a call is answered, for the caller too.
+- **Share receipt** opens the share sheet with the picture.
+- Each phone shares with its own icon.
+
 ## Not built yet
 
-Sign-in, the friends list and calling a friend are drawn on the [Sign-in and friends](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-friends) page of the mockups, and the mobile app on the [iPhone and Android](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-app) page. Both designs are approved. This spec will describe them as they're built.
+Sign-in, the friends list and calling a friend are drawn on the [Sign-in and friends](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-friends) page of the mockups, and their app screens on the [iPhone and Android](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-app) page. Both designs are approved. This spec will describe them as they're built.

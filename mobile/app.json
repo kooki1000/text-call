@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "Ringtype",
+    "slug": "ringtype",
+    "version": "1.0.0",
+    "scheme": "ringtype",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.kooki1000.ringtype",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.kooki1000.ringtype",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1B5FD9"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-sqlite",
+      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false }],
+      ["expo-splash-screen", { "backgroundColor": "#1B5FD9", "image": "./assets/adaptive-icon.png", "imageWidth": 288 }]
+    ]
+  }
+}

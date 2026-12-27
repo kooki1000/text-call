@@ -55,6 +55,7 @@ More in the [technical overview](docs/technical.md) and the [UI spec](docs/ui.md
 - [TanStack Start](https://tanstack.com/start), which builds the main page as static HTML
 - [Astryx](https://astryx.atmeta.com) components, styled with [StyleX](https://stylexjs.com)
 - Bun and Socket.IO
+- [Expo](https://expo.dev) and React Native for the iPhone and Android app
 - [Better Auth](https://better-auth.com) and SQLite for accounts
 
 ## Running it
@@ -72,6 +73,21 @@ bun run start
 
 To work on the code, run `bun run dev` and open http://localhost:5173. Before committing, `bun run check` runs the format check, the linter, the type check and the tests. `bun run fmt` formats the code with [Oxfmt](https://oxc.rs), and `bun run lint:fix` fixes what [Oxlint](https://oxc.rs) can.
 
+### The app for iPhone and Android
+
+The app in `mobile/` makes and joins calls by link, with the same server and the people on the website. It runs in the iOS Simulator, which needs Xcode, or in an Android emulator, which needs Android Studio.
+
+With the server running:
+
+```sh
+cd mobile
+bun install
+bun run ios       # or: bun run android
+bun run reverse   # Android only, once the emulator is up
+```
+
+The app looks for the server at `http://localhost:3000`. To try it on a real phone with [Expo Go](https://expo.dev/go), start it with `EXPO_PUBLIC_SERVER_URL=http://<computer's address>:3000 bun run start`.
+
 ## Limitations
 
 - It isn't hosted. Both phones have to be on the same Wi-Fi as the computer, and some networks don't let devices reach each other.
@@ -85,7 +101,7 @@ To work on the code, run `bun run dev` and open http://localhost:5173. Before co
 
 ## What's next
 
-The server can sign people in, keep a friends list and ring a friend, but there are no screens for that yet. Those come next, then one app for iPhone and Android. See [what comes next](docs/technical.md#what-comes-next).
+The server can sign people in, keep a friends list and ring a friend, but there are no screens for that yet. Those come next, on the website and in the app. See [what comes next](docs/technical.md#what-comes-next).
 
 ## Credits
 

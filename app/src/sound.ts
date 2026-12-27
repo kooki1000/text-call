@@ -1,24 +1,6 @@
 /** The ringtone, the hang-up sound and the buzz, made on the spot so there are no files to load. */
 
-type Note = [frequency: number, start: number, length: number];
-
-// Up three notes and back one.
-const RINGTONE: Note[] = [
-  [784, 0, 0.18],
-  [988, 0.13, 0.18],
-  [1175, 0.26, 0.18],
-  [988, 0.39, 0.4],
-];
-// Two notes falling.
-const HANG_UP: Note[] = [
-  [523, 0, 0.16],
-  [392, 0.14, 0.3],
-];
-// Two low rattles.
-const BUZZ: Note[] = [
-  [160, 0, 0.22],
-  [160, 0.26, 0.3],
-];
+import { BUZZ, HANG_UP, RINGTONE, type Note } from "../../shared/sounds";
 
 let shared: AudioContext | undefined;
 
