@@ -245,6 +245,10 @@ A white handset beside a typing caret, on the brand blue (`app/public/icon.svg`)
 
 The iPhone and Android app has the screens above, without the main page. It is drawn on the [iPhone and Android](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-app) page of the mockups. Where it differs:
 
+- Signed out, it opens on Welcome: the headline, **Create account**, **Sign in** and **Call without an account**, which goes to Home.
+- Signed in, it opens on Home, with your avatar at the top right. It opens your account. Calls start out with your account's name.
+- **Create account** and **Sign in** say what went wrong above their button, such as "That username is taken." or "Wrong username or password."
+- On Account, the name is saved when you leave the field. The username has **Copy**. **Sign out** is at the bottom.
 - Home has **Join with a link** under **New call**, since a phone without the website's address bar needs a way in. It opens a screen with a **Link** field and **Paste**. Pasting a call link joins straight away, and anything else reads "That isn't a call link."
 - With the keyboard open on Home, the app's name and the line under the headline make way for the form.
 - **Share QR code** and **Share link** are always there, since an app can open the share sheet over plain HTTP.
@@ -255,4 +259,4 @@ The iPhone and Android app has the screens above, without the main page. It is d
 
 ## Not built yet
 
-Sign-in, the friends list and calling a friend are drawn on the [Sign-in and friends](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-friends) page of the mockups, and their app screens on the [iPhone and Android](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-app) page. Both designs are approved. This spec will describe them as they're built.
+Sign-in on the website, the friends list and calling a friend are drawn on the [Sign-in and friends](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-friends) page of the mockups, and the app's friends screens on the [iPhone and Android](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-app) page. Both designs are approved. This spec will describe them as they're built.
