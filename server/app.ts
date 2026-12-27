@@ -1,10 +1,18 @@
 import { Server as Engine } from "@socket.io/bun-engine";
 import { Server, type Socket } from "socket.io";
-import { BUZZ_INTERVAL_MS, LINES_PER_SECOND, LINE_BURST, MAX_MESSAGE_BYTES, isLineState } from "../shared/protocol";
+import {
+  BUZZ_INTERVAL_MS,
+  LINES_PER_SECOND,
+  LINE_BURST,
+  MAX_MESSAGE_BYTES,
+  cleanName,
+  isLineState,
+} from "../shared/protocol";
 import type { ClientToServer, SeatNumber, Seated, ServerToClient } from "../shared/protocol";
 import { isTally } from "../shared/receipt";
 import { AUTH_PATH, type Account, type Auth } from "./auth";
 import { createCalls } from "./calls";
+import type { FriendsStore } from "./friends";
 import { createLimiter } from "./limiter";
 import { staticFiles } from "./static";
 
@@ -18,6 +26,15 @@ type Phone = Socket<ClientToServer, ServerToClient, Record<string, never>, Socke
 
 const callRoom = (id: string) => `call:${id}`;
 const linkRoom = (id: string) => `link:${id}`;
+/** Every connection signed in to one account. */
+const userRoom = (username: string) => `user:${username}`;
+
+interface Options {
+  distDir: string;
+  linkBase: () => string;
+  auth: Auth;
+  friends: FriendsStore;
+}
 
 function leaveSeat(phone: Phone) {
   const { seat } = phone.data;
@@ -27,8 +44,8 @@ function leaveSeat(phone: Phone) {
   return seat;
 }
 
-/** The app's files, its accounts and its calls, ready to be served on one or more ports. */
-export function createApp({ distDir, linkBase, auth }: { distDir: string; linkBase: () => string; auth: Auth }) {
+/** The app's files, its accounts, friends and calls, ready to be served on one or more ports. */
+export function createApp({ distDir, linkBase, auth, friends }: Options) {
   const io = new Server<ClientToServer, ServerToClient, Record<string, never>, SocketData>({ serveClient: false });
   // A short heartbeat notices a locked phone within about ten seconds.
   const engine = new Engine({
@@ -45,10 +62,32 @@ export function createApp({ distDir, linkBase, auth }: { distDir: string; linkBa
       (socketId) => io.sockets.sockets.get(socketId) ?? [],
     );
 
-  const calls = createCalls((id) => {
-    for (const phone of phonesIn(id)) if (phone.data.seat) phone.emit("call", calls.view(id, phone.data.seat.number));
-    io.to(linkRoom(id)).emit("link", calls.linkState(id));
-  });
+  const calls = createCalls(
+    (id) => {
+      for (const phone of phonesIn(id)) if (phone.data.seat) phone.emit("call", calls.view(id, phone.data.seat.number));
+      io.to(linkRoom(id)).emit("link", calls.linkState(id));
+    },
+    undefined,
+    (username) => io.to(userRoom(username)).emit("ringing", calls.ringsFor(username)),
+  );
+
+  /** Whether someone has Ringtype open, signed in. */
+  const isOnline = (username: string) => (io.sockets.adapter.rooms.get(userRoom(username))?.size ?? 0) > 0;
+  const sendFriends = (...usernames: string[]) => {
+    for (const username of usernames) {
+      if (isOnline(username)) io.to(userRoom(username)).emit("friends", friends.list(username, isOnline));
+    }
+  };
+  // A new name shows on every list that has this person, their own connections included.
+  auth.onUserChange((username) => sendFriends(username, ...friends.seenBy(username)));
+
+  // Counted for each account, so reconnecting doesn't buy more guesses at usernames.
+  const addLimits = new Map<string, () => boolean>();
+  function allowAdd(username: string) {
+    let allow = addLimits.get(username);
+    if (!allow) addLimits.set(username, (allow = createLimiter(10, 1 / 6)));
+    return allow();
+  }
 
   function takeSeat(phone: Phone, id: string, number: SeatNumber): Seated {
     // The same seat opened again, by a reload or a second tab, replaces the old connection.
@@ -80,6 +119,16 @@ export function createApp({ distDir, linkBase, auth }: { distDir: string; linkBa
     const allowRequest = createLimiter(20, 2);
     // Two at once, since a slow patch of Wi-Fi can deliver them together.
     const allowBuzz = createLimiter(2, 1000 / BUZZ_INTERVAL_MS);
+    /** Set for the life of the connection. Signing out drops it. */
+    const me = phone.data.account?.username;
+
+    if (me) {
+      const arrived = !isOnline(me);
+      void phone.join(userRoom(me));
+      phone.emit("friends", friends.list(me, isOnline));
+      phone.emit("ringing", calls.ringsFor(me));
+      if (arrived) sendFriends(...friends.friendsOf(me));
+    }
 
     /** Leaves or cancels the call this phone is in, if any, without telling it. */
     const hangUp = () => {
@@ -90,7 +139,7 @@ export function createApp({ distDir, linkBase, auth }: { distDir: string; linkBa
     phone.on("create", (name, reply) => {
       if (typeof reply !== "function" || !allowRequest()) return;
       hangUp();
-      reply(calls.create(name, phone.data.account?.username));
+      reply(calls.create(name, me));
     });
 
     phone.on("open", (id, reply) => {
@@ -105,19 +154,19 @@ export function createApp({ distDir, linkBase, auth }: { distDir: string; linkBa
       hangUp();
       // Leave first, or this phone hears that its own call is now full.
       void phone.leave(linkRoom(id));
-      const number = calls.answer(id, name, key, phone.data.account?.username);
+      const number = calls.answer(id, name, key, me);
       reply(number === null ? null : takeSeat(phone, id, number));
     });
 
     phone.on("decline", (id, name) => {
       if (typeof id !== "string" || !allowRequest()) return;
       void phone.leave(linkRoom(id));
-      calls.decline(id, name);
+      calls.decline(id, name, me);
     });
 
     phone.on("rejoin", (id, key, reply) => {
       if (typeof id !== "string" || typeof reply !== "function" || !allowRequest()) return;
-      const number = calls.rejoin(id, key, phone.data.account?.username);
+      const number = calls.rejoin(id, key, me);
       if (number !== null) return reply(takeSeat(phone, id, number));
       const receipt = calls.receipt(id, key);
       reply(receipt ? { receipt } : null);
@@ -157,9 +206,44 @@ export function createApp({ distDir, linkBase, auth }: { distDir: string; linkBa
       phone.to(callRoom(seat.id)).emit("buzz", seat.number);
     });
 
+    phone.on("addFriend", (username, reply) => {
+      if (typeof username !== "string" || typeof reply !== "function") return;
+      if (!me) return reply(null);
+      if (!allowRequest() || !allowAdd(me)) return reply("tooMany");
+      const { result, changed } = friends.add(me, username);
+      // The new list goes first, so it's there when the answer arrives.
+      if (changed) sendFriends(me, changed);
+      reply(result);
+    });
+
+    phone.on("acceptFriend", (username) => {
+      if (typeof username !== "string" || !me || !allowRequest()) return;
+      const them = friends.accept(me, username);
+      if (them) sendFriends(me, them);
+    });
+
+    phone.on("removeFriend", (username) => {
+      if (typeof username !== "string" || !me || !allowRequest()) return;
+      const them = friends.remove(me, username);
+      if (!them) return;
+      calls.stopRingingBetween(me, them);
+      sendFriends(me, them);
+    });
+
+    phone.on("callFriend", (username, name, reply) => {
+      if (typeof username !== "string" || typeof reply !== "function") return;
+      const friend = me && allowRequest() ? friends.friend(me, username) : undefined;
+      if (!me || !friend) return reply(null);
+      if (!isOnline(friend.username)) return reply("offline");
+      hangUp();
+      reply(calls.create(cleanName(name) || friends.nameOf(me), me, friend));
+    });
+
     phone.on("disconnect", () => {
       const { seat } = phone.data;
       if (seat) calls.away(seat.id, seat.number);
+      // It has left its rooms by now, so this asks about the account's other connections.
+      if (me && !isOnline(me)) sendFriends(...friends.friendsOf(me));
     });
   });
 

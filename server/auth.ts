@@ -52,6 +52,7 @@ const answer = (status: number, code: string, message: string) => Response.json(
 export async function createAuth({ database, secret, hosts }: Settings) {
   const httpsNames = [...LOOPBACK, ...hosts.map((host) => inUrl(host.toLowerCase()))];
   const sessionEnded = new Set<(sessionId: string) => void>();
+  const userChanged = new Set<(username: string) => void>();
 
   const options = (protocol: "http" | "https", allowed: string[]) =>
     ({
@@ -59,7 +60,8 @@ export async function createAuth({ database, secret, hosts }: Settings) {
       database,
       secret,
       // Signing in is by username. A second way would double the password guesses.
-      disabledPaths: ["/sign-in/email"],
+      // The other answers "is this username taken" to anyone, 100 times in 10 seconds.
+      disabledPaths: ["/sign-in/email", "/is-username-available"],
       baseURL: { allowedHosts: anyPort(allowed), protocol },
       emailAndPassword: {
         enabled: true,
@@ -100,6 +102,10 @@ export async function createAuth({ database, secret, hosts }: Settings) {
               const name = cleanName(changes.name);
               if (!name) throw refuse("A name is required");
               return { data: { ...changes, name } };
+            },
+            after: async (user) => {
+              const { username: handle } = user as { username?: string };
+              if (handle) for (const changed of userChanged) changed(handle);
             },
           },
         },
@@ -172,6 +178,11 @@ export async function createAuth({ database, secret, hosts }: Settings) {
       } catch (error) {
         console.error("Couldn't check who is signed in:", error);
       }
+    },
+
+    /** Runs `listener` when someone changes their account, such as their name. */
+    onUserChange(listener: (username: string) => void) {
+      userChanged.add(listener);
     },
 
     /** Runs `listener` when a session is deleted, as signing out does. */

@@ -8,6 +8,7 @@ import type { ClientToServer, ServerToClient } from "../shared/protocol";
 import { createApp } from "./app";
 import { createAuth } from "./auth";
 import { openData } from "./data";
+import { createFriends } from "./friends";
 
 const database = new Database(":memory:");
 const auth = await createAuth({ database, secret: "test".repeat(8), hosts: ["192.168.1.5"] });
@@ -101,6 +102,8 @@ describe("accounts", () => {
   test("has no other way in, and no pictures", async () => {
     const byEmail = { email: "koki@example.com", password: PASSWORD };
     expect((await request("sign-in/email", byEmail)).status).toBe(404);
+    // It would let anyone try usernames far faster than a friend request can.
+    expect((await request("is-username-available", { username: "koki" })).status).toBe(404);
     const image = "javascript:alert(1)";
     expect((await signUp("eve", {}, { image })).status).toBe(400);
     const cookie = cookieFrom(await signIn("koki"));
@@ -190,7 +193,8 @@ describe("who a call connection is", () => {
 });
 
 describe("calls", () => {
-  const app = createApp({ distDir: import.meta.dir, linkBase: () => "http://phone.test", auth });
+  const friends = createFriends(database);
+  const app = createApp({ distDir: import.meta.dir, linkBase: () => "http://phone.test", auth, friends });
   let server: ReturnType<typeof app.serve>;
   type Phone = Socket<ServerToClient, ClientToServer>;
   const phones: Phone[] = [];
