@@ -1,6 +1,6 @@
 /** How each number on a call receipt is counted, and the line picked from them. */
 
-import { clampLine, lineLength } from "./protocol";
+import { clampLine, lineLength, lineWidth } from "./protocol";
 
 /** One person's running letter totals. */
 export interface Tally {
@@ -30,13 +30,22 @@ export interface Receipt {
 }
 
 /**
+ * An input method shortens a line when it swaps what was typed for other characters, as in にほん
+ * to 日本. Backspace only cuts from the end, so it leaves the start of what was there.
+ */
+const isConversion = (before: string, after: string) =>
+  !before.startsWith(after) && lineWidth([...after].at(-1)!) === 2;
+
+/**
  * Adds one change of a line to the totals. Letters taken back are counted by the
  * line getting shorter, since phone keyboards don't reliably report Backspace.
  */
 export function addChange(tally: Tally, before: string, after: string): Tally {
-  const grew = lineLength(clampLine(after)) - lineLength(clampLine(before));
+  const was = clampLine(before);
+  const is = clampLine(after);
+  const grew = lineLength(is) - lineLength(was);
   if (grew > 0) return { ...tally, typed: tally.typed + grew };
-  if (grew < 0) return { ...tally, takenBack: tally.takenBack - grew };
+  if (grew < 0 && !isConversion(was, is)) return { ...tally, takenBack: tally.takenBack - grew };
   return tally;
 }
 
