@@ -4,8 +4,8 @@
  */
 export function createKeptLine() {
   let finished = "";
-  /** Whether the field has been caught keeping it. */
-  let caught = false;
+  /** What the field held when it was last caught keeping it. */
+  let held = "";
   /** The key behind the next change, which an iPhone reports first. */
   let key = "";
 
@@ -16,22 +16,24 @@ export function createKeptLine() {
       // Return on an empty line leaves the field holding whatever it did.
       if (!line.trim()) return;
       finished = line;
-      caught = false;
+      held = "";
     },
     pressed(next: string) {
       key = next;
     },
     /** What was typed, without a line the field should have let go of. */
     typed(text: string) {
-      // Kept if it is the finished line and then just the key. A swiped word or a
-      // paste that starts the same way as that line doesn't look like this.
-      const kept = finished && (caught ? text.startsWith(finished) : key !== "" && text === finished + key);
+      // Kept if it is what the field held, the finished line at first, and then just the
+      // key. A swiped word or a paste that starts the same way doesn't look like this,
+      // and nor does the line being typed again once the field has let go.
+      const grown = key !== "" && text === (held || finished) + key;
+      const rubbedOut = key === "Backspace" && held.startsWith(text);
       key = "";
-      if (!kept) {
+      if (!finished || !(grown || rubbedOut)) {
         finished = "";
         return text;
       }
-      caught = true;
+      held = text;
       return text.slice(finished.length);
     },
   };

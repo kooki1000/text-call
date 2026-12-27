@@ -35,6 +35,10 @@ describe("createKeptLine", () => {
     ]);
   });
 
+  test("leaves the line typed again after catching it once", () => {
+    expect(after("ok", ["o", "oko"], ["k", "ok"], ["a", "oka"], ["y", "okay"])).toEqual(["o", "ok", "oka", "okay"]);
+  });
+
   test("still does after Return again on an empty line", () => {
     const kept = createKeptLine();
     kept.returned("hello");
