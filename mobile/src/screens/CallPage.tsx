@@ -9,7 +9,8 @@ import { Over } from "./Over";
 import { ReceiptScreen } from "./ReceiptScreen";
 import { Waiting } from "./Waiting";
 
-const home = () => router.dismissTo("/");
+/** Back to the screen the call came from, or Home if a link opened the app. */
+const home = () => (router.canDismiss() ? router.dismiss() : router.replace("/"));
 
 /** Whatever a call link shows this phone right now. */
 export function CallPage({ id }: { id: string }) {

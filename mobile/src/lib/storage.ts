@@ -1,7 +1,9 @@
 /** What the phone keeps: your name, the key to your seat in a call, and its receipt. */
 import { getRandomBytes } from "expo-crypto";
 import Storage from "expo-sqlite/kv-store";
+import { useSyncExternalStore } from "react";
 import type { Receipt } from "../../../shared/receipt";
+import type { Account } from "./account";
 
 const read = (key: string) => Storage.getItemSync(key);
 
@@ -12,8 +14,32 @@ function write(key: string, value: string | null) {
 
 const seatKey = (id: string) => `ringtype.seat.${id}`;
 
+/** Who was signed in when the app last heard from the server, so it opens without waiting. */
+export function loadAccount(): Account | null {
+  const saved = read("ringtype.account");
+  return saved ? (JSON.parse(saved) as Account) : null;
+}
+
+export const saveAccount = (account: Account | null) =>
+  write("ringtype.account", account ? JSON.stringify(account) : null);
+
 export const loadName = () => read("ringtype.name") ?? "";
-export const saveName = (name: string) => write("ringtype.name", name);
+
+const nameListeners = new Set<() => void>();
+
+export function saveName(name: string) {
+  write("ringtype.name", name);
+  for (const listener of nameListeners) listener();
+}
+
+function onName(listener: () => void) {
+  nameListeners.add(listener);
+  return () => void nameListeners.delete(listener);
+}
+
+/** The saved name, for a screen that stays open while it can change. */
+export const useSavedName = () => useSyncExternalStore(onName, loadName);
+
 export const loadSeat = (id: string) => read(seatKey(id));
 export const saveSeat = (id: string, key: string) => write(seatKey(id), key);
 export const clearSeat = (id: string) => write(seatKey(id), null);

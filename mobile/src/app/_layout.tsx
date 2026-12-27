@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { useColorScheme } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { refreshAccount } from "../lib/account";
 import { useColors } from "../theme";
 
 // Stays up until Inter is ready, so no words change shape on screen.
@@ -18,6 +19,8 @@ export default function Layout() {
   const ready = loaded || !!failed;
   const base = useColorScheme() === "dark" ? DarkTheme : DefaultTheme;
   const colors = useColors();
+
+  useEffect(() => void refreshAccount(), []);
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();

@@ -19,13 +19,13 @@ It is a web app (PWA) for calls made of typing, between two to four people. Ever
 | Local certificate | [mkcert](https://github.com/FiloSottile/mkcert) |
 | Linting and formatting | [Oxlint and Oxfmt](https://oxc.rs) |
 
-There is no hosting. Screens for signing in and friends aren't built yet ([what comes next](#what-comes-next)).
+There is no hosting. Screens for friends aren't built yet, and nor is signing in on the website ([what comes next](#what-comes-next)).
 
 Phones need iOS 17.5 or Chrome 123 and later, because Astryx colors use `light-dark()`.
 
 ## Styling
 
-StyleX is required for all styling on the website. The [phone app](#phone-app) is React Native, where it doesn't run.
+StyleX is required for all styling on the website. The [phone app](#phone-app) uses React Native's own `StyleSheet` instead. StyleX can run there through [React Strict DOM](https://facebook.github.io/react-strict-dom), which we chose not to add.
 
 - Components come from Astryx. Write our own only where Astryx has none, such as the live halves of a call.
 - Styles are written with `stylex.create` and applied with `stylex.props`, or `xstyle` on Astryx components.
@@ -89,11 +89,12 @@ The project also has commands to develop, build, start and test.
 
 ## Phone app
 
-`mobile/` is an [Expo](https://docs.expo.dev) app (SDK 58) with [Expo Router](https://docs.expo.dev/router/introduction/). It makes and joins calls by link, and has no sign-in or friends yet. Its screens follow the website's, and [the UI spec](ui.md#phone-app) says where they differ.
+`mobile/` is an [Expo](https://docs.expo.dev) app (SDK 58) with [Expo Router](https://docs.expo.dev/router/introduction/). It makes and joins calls by link and signs people up and in. Friends aren't in yet. Its screens follow the website's, and [the UI spec](ui.md#phone-app) says where they differ.
 
 - It has its own `package.json` and lockfile instead of being a Bun workspace, so the website and the app each keep their own copy of React. Metro also watches `shared/`, which both import.
 - It talks to the same server over a WebSocket and sends an `Origin` header with the server's address.
-- The server is `http://localhost:3000` unless `EXPO_PUBLIC_SERVER_URL` says otherwise. The iOS Simulator reaches the computer there. An Android emulator does after `bun run reverse`, which keeps the request coming from the computer itself, as signing in over plain HTTP will need.
+- [Sign-in](#sign-in) is plain requests to Better Auth, without its Expo plugin. The session cookie stays in the phone's own cookie store, which also sends it with the call connection, so the app reconnects that after signing in or out.
+- The server is `http://localhost:3000` unless `EXPO_PUBLIC_SERVER_URL` says otherwise. The iOS Simulator reaches the computer there. An Android emulator does after `bun run reverse`, which keeps the request coming from the computer itself, as signing in over plain HTTP needs. A real phone can only sign in over HTTPS, with the mkcert certificate trusted.
 - React Native's JavaScript engine, Hermes, has no `Intl.Segmenter`, `Intl.ListFormat`, `toSorted` or the regex `v` flag. `mobile/src/polyfills.ts` adds the first and third, and `shared/` does without the others.
 - Styles are written with `StyleSheet`, and `mobile/src/theme.ts` holds the UI spec's colors.
 - The sounds are WAV files made from `shared/sounds.ts` with `bun run sounds`.
@@ -113,7 +114,7 @@ Calls need no account. Signing in is for the [friends list](#friends).
 - A call connection takes its account from the cookie when it connects. The people in a call are sent each other's usernames. Someone who only has the link isn't. Signing out drops the connection, and it comes back as a guest. After signing in, a page has to reconnect its socket.
 - Call links are plain HTTP, so someone who opens one joins as a guest, even with an account.
 - There is no email check or password reset. Signing up with an email that's taken says so.
-- A React Native app has to send an `Origin` header with the server's address on requests that change something, such as signing out. Better Auth's [Expo plugin](https://better-auth.com/docs/integrations/expo) is the other way.
+- The [phone app](#phone-app) sends an `Origin` header with the server's address, which requests that change something need, such as signing out.
 
 ## Friends
 
@@ -199,12 +200,12 @@ It has been tested in desktop browsers at phone sizes, not yet on real phones. T
 | Sign-in on the server, with [Better Auth](https://better-auth.com) | Done |
 | Friends list on the server, and calling a friend | Done |
 | Sign-in and friends on the website | Planned |
-| One [React Native](https://reactnative.dev) app for iPhone and Android | Calls by link are built. Sign-in and friends are next |
+| One [React Native](https://reactnative.dev) app for iPhone and Android | Calls by link and sign-in are built. Friends are next |
 
 - Signing up takes an email, a username and a password, because Better Auth needs an email.
 - Friends are added by username only, not by email.
 - Answering a call link will still need no account.
-- The mobile app shares the server, the messages and the receipt rules. Its screens are rebuilt, since Astryx and StyleX are for the web. Simulators are enough for it.
+- The mobile app shares the server, the messages and the receipt rules. Its screens are rebuilt, since Astryx is for the web. Simulators are enough for it.
 - The main page says there is no account and nothing is written to disk. It needs new wording once the screens are in.
 
 ## Still open
