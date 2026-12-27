@@ -101,7 +101,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 
 - Your friend is on top, you are below in blue. The two text areas are about the same height.
 - The top row has their avatar (40px), name, call timer and the End call button. There is no other header.
-- **Buzz** ends your own row, a text button with a vibrating-phone icon. It is on your half so that nobody hangs up by reaching for it. The mockup's screenshots don't have it.
+- **Buzz** ends your own row, a text button with a vibrating-phone icon. It is on your half so that nobody hangs up by reaching for it. Under 360px wide it drops the icon to leave room for "N left". The mockup's screenshots don't have it.
 - Text is left-aligned and anchored to the bottom of each half, so typed words don't shift sideways.
 - Each half shows the previous line (17px, one line) above the current one.
 - When both lines don't fit, as on a small phone with the keyboard open, the current line steps down through 22px, 17px and 15px. If it still doesn't fit, the previous line is hidden. With very little room, about 300px above the keyboard or less, a full line can still be cut off at the top.

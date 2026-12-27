@@ -118,7 +118,7 @@ export function CallScreen({ friend, mine, myName, onRename, status, action, myA
           </div>
         ) : (
           <div {...stylex.props(styles.header, styles.passThrough)}>
-            <span {...stylex.props(styles.name)}>You</span>
+            <span {...stylex.props(styles.name, styles.you)}>You</span>
             <IconButton
               label="Change your name"
               variant="ghost"
@@ -128,7 +128,7 @@ export function CallScreen({ friend, mine, myName, onRename, status, action, myA
             />
             <span {...stylex.props(styles.who)} />
             {left <= 20 && (
-              <Text type="supporting" color="inherit" hasTabularNumbers>
+              <Text type="supporting" color="inherit" hasTabularNumbers xstyle={styles.count}>
                 {left} left
               </Text>
             )}
@@ -272,6 +272,14 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
     overflow: "hidden",
     textOverflow: "ellipsis",
+  },
+  // On a narrow phone these two stay whole, on one line.
+  you: {
+    flexShrink: 0,
+  },
+  count: {
+    flexShrink: 0,
+    whiteSpace: "nowrap",
   },
   status: {
     display: "flex",
