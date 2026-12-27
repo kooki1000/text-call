@@ -1,0 +1,286 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Animated, Easing, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from "react-native";
+import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-controller";
+import { useReducedMotion } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { MAX_LINE, cleanName, lineWidth, type LineState, type SeatNumber } from "../../../shared/protocol";
+import { useColors } from "../theme";
+import { Avatar } from "../ui/Avatar";
+import { NameField } from "../ui/Field";
+import { ClearIcon, PencilIcon } from "../ui/icons";
+import { Txt } from "../ui/Txt";
+import { LineView } from "./LineView";
+import type { MyLine } from "./useLines";
+
+interface Friend {
+  seat: SeatNumber;
+  name: string;
+  line: LineState;
+  typing: boolean;
+  here: boolean;
+  /** Shown beside the name in a group. */
+  status?: string;
+}
+
+interface Props {
+  /** One friend has the top half. More share it, a row each. */
+  friends: Friend[];
+  mine: MyLine;
+  myName: string;
+  onRename: (name: string) => void;
+  /** The call timer, or what has just happened. Under the friend's name, or how many people there are. */
+  status: string;
+  /** At the end of the top row. */
+  action: ReactNode;
+  /** At the end of your header row. */
+  myAction: ReactNode;
+  /** Set when someone buzzes you. The screen shakes once each time it turns on. */
+  shaking: boolean;
+}
+
+export function CallScreen({ friends, mine, myName, onRename, status, action, myAction, shaking }: Props) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const keyboardOpen = useKeyboardState((state) => state.isVisible);
+  const input = useRef<TextInputInstance>(null);
+  const [focused, setFocused] = useState(false);
+  const [height, setHeight] = useState(0);
+  /** The name being typed, or null when it isn't being changed. */
+  const [draft, setDraft] = useState<string | null>(null);
+  const editing = draft !== null;
+  const only = friends.length === 1 ? friends[0] : undefined;
+  const people = friends.length + 1;
+  const left = Math.max(0, MAX_LINE - lineWidth(mine.line.current));
+
+  // With the keyboard open on a small phone, a group drops its avatars and tightens
+  // up, which leaves each person room for a second line of words.
+  const tight = height > 0 && ((people === 3 && height < 376) || (people > 3 && height < 474));
+
+  const top = Math.max(insets.top, 12);
+  // The keyboard covers the home indicator, so its inset isn't needed then.
+  const bottomInset = keyboardOpen ? 0 : insets.bottom;
+  const mineBottom = tight ? 12 : 20;
+  const mineGap = tight ? 0 : 4;
+
+  const type = () => {
+    // Android can hide the keyboard and leave the field in focus, which then ignores a focus.
+    if (input.current?.isFocused() && !keyboardOpen) input.current.blur();
+    input.current?.focus();
+  };
+
+  const saveName = () => {
+    const name = cleanName(draft);
+    setDraft(null);
+    if (name && name !== myName) onRename(name);
+  };
+
+  return (
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
+      <Shake shaking={shaking} onHeight={setHeight}>
+        {only ? (
+          <View style={[styles.half, styles.theirs, { flexBasis: top + 72, paddingTop: top }]}>
+            <View style={styles.header}>
+              <Avatar name={only.name} size={40} />
+              <View style={styles.who}>
+                <Txt weight="semibold" numberOfLines={1} style={styles.tightLine}>
+                  {only.name}
+                </Txt>
+                <Txt size={13} color={colors.secondary} numberOfLines={1} style={styles.tabular}>
+                  {status}
+                </Txt>
+              </View>
+              {action}
+            </View>
+            <LineView line={only.line} typing={only.typing} away={!only.here} />
+          </View>
+        ) : (
+          <>
+            <View style={{ paddingTop: top, paddingHorizontal: 20, paddingBottom: tight ? 4 : 8 }}>
+              <View style={styles.header}>
+                <View style={styles.who}>
+                  <Txt weight="semibold" style={styles.tightLine}>
+                    {people} people
+                  </Txt>
+                  <Txt size={13} color={colors.secondary} numberOfLines={1} style={styles.tabular}>
+                    {status}
+                  </Txt>
+                </View>
+                {action}
+              </View>
+            </View>
+            {friends.map((friend) => (
+              <FriendRow key={friend.seat} friend={friend} people={people} tight={tight} />
+            ))}
+          </>
+        )}
+        <Pressable
+          accessible={false}
+          onPress={type}
+          style={[
+            styles.half,
+            {
+              flexBasis: bottomInset + 48 + mineGap + mineBottom,
+              gap: mineGap,
+              paddingTop: 4,
+              paddingBottom: bottomInset + mineBottom,
+              backgroundColor: colors.accent,
+            },
+          ]}
+        >
+          {editing ? (
+            <View style={styles.nameStrip}>
+              <NameField
+                inCall
+                autoFocus
+                selectTextOnFocus
+                value={draft}
+                onChangeText={setDraft}
+                onSubmitEditing={() => input.current?.focus()}
+                submitBehavior="submit"
+                onBlur={saveName}
+              />
+            </View>
+          ) : (
+            <View style={styles.header}>
+              <Txt weight="semibold" color={colors.onAccent}>
+                You
+              </Txt>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Change your name"
+                onPress={() => setDraft(myName)}
+                style={styles.pencil}
+              >
+                <PencilIcon color={colors.onAccent} />
+              </Pressable>
+              <View style={styles.who} />
+              {left <= 20 && (
+                <Txt size={13} color={colors.onAccent} style={styles.tabular}>
+                  {left} left
+                </Txt>
+              )}
+              {mine.line.current ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear your line"
+                  onPress={() => mine.type("")}
+                  style={styles.clear}
+                >
+                  <ClearIcon color={colors.onAccent} />
+                </Pressable>
+              ) : null}
+              {myAction}
+            </View>
+          )}
+          {/* No caret until the typing field has focus. */}
+          <LineView
+            mine
+            people={people}
+            line={mine.line}
+            typing={mine.typing}
+            caret={focused}
+            placeholder={editing ? undefined : focused ? "Start typing" : "Tap to type"}
+          />
+          {/* Out of sight: your words are drawn above, and this takes the keyboard's typing. */}
+          <TextInput
+            ref={input}
+            accessibilityLabel={`Your words. ${only ? `${only.name} sees` : "Everyone sees"} them as you type.`}
+            autoFocus
+            caretHidden
+            value={mine.line.current}
+            onChangeText={(text) => mine.type(text.replace(/\s*\n\s*/g, " "))}
+            // Return starts a new line, and the keyboard stays.
+            onSubmitEditing={mine.enter}
+            submitBehavior="submit"
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            style={styles.capture}
+          />
+        </Pressable>
+      </Shake>
+    </KeyboardAvoidingView>
+  );
+}
+
+/** One friend in a group: their name over their words. */
+function FriendRow({ friend, people, tight }: { friend: Friend; people: number; tight: boolean }) {
+  const colors = useColors();
+  return (
+    <View
+      style={[
+        styles.half,
+        {
+          flexBasis: tight ? 36 : 55,
+          gap: tight ? 2 : 4,
+          paddingTop: tight ? 7 : 10,
+          paddingBottom: tight ? 8 : 12,
+          borderTopWidth: 1,
+          borderTopColor: colors.border,
+        },
+      ]}
+    >
+      <View style={[styles.rowHeader, { height: tight ? 18 : 28 }]}>
+        {!tight && <Avatar name={friend.name} size={28} />}
+        <Txt size={tight ? 13 : 17} weight="semibold" numberOfLines={1} style={styles.who}>
+          {friend.name}
+        </Txt>
+        {friend.status ? (
+          <Txt size={13} color={colors.secondary}>
+            {friend.status}
+          </Txt>
+        ) : null}
+      </View>
+      {/* Carets blinking in every row would be too much, so only whoever types has one. */}
+      <LineView line={friend.line} typing={friend.typing} caret={friend.typing} people={people} away={!friend.here} />
+    </View>
+  );
+}
+
+// Side to side, less each time.
+const SHAKES = [-16, 14, -12, 10, -8, 6, -3, 0];
+
+function Shake({
+  shaking,
+  onHeight,
+  children,
+}: {
+  shaking: boolean;
+  onHeight: (height: number) => void;
+  children: ReactNode;
+}) {
+  const still = useReducedMotion();
+  const [x] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    if (!shaking || still) return;
+    const steps = SHAKES.map((toValue) =>
+      Animated.timing(x, { toValue, duration: 600 / SHAKES.length, easing: Easing.linear, useNativeDriver: true }),
+    );
+    Animated.sequence(steps).start();
+  }, [shaking, still, x]);
+
+  return (
+    <Animated.View
+      style={{ flex: 1, transform: [{ translateX: x }] }}
+      onLayout={(event) => onHeight(event.nativeEvent.layout.height)}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  // The flex bases are what surrounds each text area, so all areas come out equal.
+  half: { flexGrow: 1, flexShrink: 1, minHeight: 0, paddingHorizontal: 20 },
+  theirs: { gap: 8, paddingBottom: 20 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, height: 44 },
+  who: { flex: 1 },
+  tightLine: { lineHeight: 21 },
+  tabular: { fontVariant: ["tabular-nums"] },
+  rowHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
+  // Takes the place of the header row, from one edge of the screen to the other.
+  nameStrip: { height: 48, marginTop: -4, marginHorizontal: -20 },
+  pencil: { width: 44, height: 44, marginLeft: -16, alignItems: "center", justifyContent: "center" },
+  clear: { width: 32, height: 44, alignItems: "center", justifyContent: "center" },
+  capture: { position: "absolute", bottom: 0, left: 0, width: 1, height: 1, opacity: 0 },
+});
