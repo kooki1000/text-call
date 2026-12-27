@@ -114,7 +114,7 @@ export function BuzzAndEmoji() {
             Friend gone quiet? One tap shakes their whole screen.
           </p>
         </div>
-        <Phone xstyle={[styles.pairPhone, styles.shaking]}>
+        <Phone xstyle={styles.pairPhone}>
           <Screenshot name="buzzed" alt="Sam’s phone reading Buzzed you, under Mia’s name" />
         </Phone>
       </div>
@@ -414,37 +414,6 @@ const styles = stylex.create({
   },
   pairPhone: {
     "--w": { default: "340px", [narrow]: "290px", [tiny]: "260px" },
-  },
-  // Two outlines beside the phone, as if it were moving.
-  shaking: {
-    "::before": {
-      content: '""',
-      position: "absolute",
-      inset: 0,
-      bottom: -4,
-      borderWidth: 2,
-      borderStyle: "solid",
-      borderColor: colorVars["--color-text-secondary"],
-      borderRadius: "inherit",
-      opacity: 0.7,
-      pointerEvents: "none",
-      transform: "translateX(-16px)",
-      clipPath: "inset(0 calc(100% - 60px) 0 0)",
-    },
-    "::after": {
-      content: '""',
-      position: "absolute",
-      inset: 0,
-      bottom: -4,
-      borderWidth: 2,
-      borderStyle: "solid",
-      borderColor: colorVars["--color-text-secondary"],
-      borderRadius: "inherit",
-      opacity: 0.7,
-      pointerEvents: "none",
-      transform: "translateX(16px)",
-      clipPath: "inset(0 0 0 calc(100% - 60px))",
-    },
   },
 
   group: {
