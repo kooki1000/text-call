@@ -1,12 +1,17 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { LiveCall } from "../call/LiveCall";
+import { useStartCall } from "../call/start";
 import { useCall } from "../call/useCall";
+import { useRinging } from "../socket";
+import { loadName } from "../storage";
 import { Screen } from "../ui/Screen";
+import { Calling } from "./Calling";
 import { Incoming } from "./Incoming";
 import { Over } from "./Over";
 import { ReceiptScreen } from "./ReceiptScreen";
+import { NoAnswer, Offline } from "./Unanswered";
 import { Waiting } from "./Waiting";
 
 /** Whatever a call link shows this phone right now. */
@@ -15,8 +20,39 @@ export function CallPage({ id }: { id: string }) {
   const { state, answer, decline, hangUp, rename, dismiss } = useCall(id);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const home = () => void navigate({ to: "/call" });
+  const { startLink, startFriend } = useStartCall();
+  const [offline, setOffline] = useState(false);
+
+  // Whether this call is a friend ringing you, which stays so once it stops.
+  const ringing = useRinging().some((ring) => ring.id === id);
+  const [friendRang, setFriendRang] = useState(ringing);
+  if (ringing && !friendRang) setFriendRang(true);
+  // It stopped while still on the screen to answer it: answered on another of your devices, or given up.
+  const stopped = friendRang && !ringing && state.screen === "incoming";
+  useEffect(() => {
+    if (stopped) void navigate({ to: "/call", replace: true });
+  }, [stopped, navigate]);
 
   if (state.screen === "loading") return <Screen />;
+  if (state.screen === "unanswered") {
+    const { friend } = state;
+    const link = () => startLink(loadName() || "Friend");
+    if (offline) return <Offline friend={friend} onLink={link} onDone={home} />;
+    return (
+      <NoAnswer
+        friend={friend}
+        onAgain={() =>
+          void startFriend(friend.username).then((why) => {
+            if (why === "offline") setOffline(true);
+            // Not friends any more, or no connection. The list says which.
+            if (why === "failed") home();
+          })
+        }
+        onLink={link}
+        onDone={home}
+      />
+    );
+  }
   if (state.screen === "over") return <Over reason={state.reason} onHome={home} />;
   if (state.screen === "receipt") {
     return (
@@ -32,6 +68,7 @@ export function CallPage({ id }: { id: string }) {
   if (state.screen === "incoming") {
     return (
       <Incoming
+        known={friendRang}
         kind={state.kind}
         people={state.people}
         onAnswer={(name) => {
@@ -47,16 +84,12 @@ export function CallPage({ id }: { id: string }) {
     );
   }
   if (state.view.phase === "ringing") {
-    return (
-      <Waiting
-        link={state.link}
-        declinedBy={state.view.declinedBy}
-        onCancel={() => {
-          hangUp();
-          home();
-        }}
-      />
-    );
+    const cancel = () => {
+      hangUp();
+      home();
+    };
+    if (state.view.calling) return <Calling friend={state.view.calling} onCancel={cancel} />;
+    return <Waiting link={state.link} declinedBy={state.view.declinedBy} onCancel={cancel} />;
   }
   return (
     <LiveCall

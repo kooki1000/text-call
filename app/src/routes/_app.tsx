@@ -1,8 +1,9 @@
-import { createFileRoute, Outlet, useRouter } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { createFileRoute, Outlet, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 import { leaveCall } from "../call/leaving";
 import { useViewport } from "../lib/useViewport";
 import { callId, heldBack } from "../route";
+import { useRinging } from "../socket";
 import { unlockSound } from "../sound";
 
 // The screens of the app. Calls only exist in the browser, so none of this is
@@ -33,9 +34,27 @@ function useBackButton() {
   );
 }
 
+/** A friend's call takes over the screen, unless this one is busy with a call. */
+function useRingingScreen() {
+  const calls = useRinging();
+  const onCall = useLocation({ select: ({ pathname }) => callId(pathname) !== undefined });
+  const navigate = useNavigate();
+  // Once each, or going back while it still rings would return to it.
+  const shown = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (onCall) return;
+    const call = calls.find(({ id }) => !shown.current.has(id));
+    if (!call) return;
+    shown.current.add(call.id);
+    void navigate({ to: "/c/$id", params: { id: call.id } });
+  }, [calls, onCall, navigate]);
+}
+
 function AppLayout() {
   useViewport();
   useBackButton();
+  useRingingScreen();
   useEffect(() => unlockSound(), []);
   return <Outlet />;
 }
