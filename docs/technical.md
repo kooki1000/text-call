@@ -1,6 +1,6 @@
 # Technical overview
 
-How the app (working name Ringtype) is meant to work. This is the plan, and it is being built in stages. Screens, colors and behavior are in the [UI spec](ui.md).
+How Ringtype (a working name) works. The web app is built, and [Status](#status) says what has been tried and what comes next. Screens, colors and behavior are in the [UI spec](ui.md).
 
 It is a web app (PWA) for calls made of typing, between two to four people. Everyone sees the others' text change as it is typed.
 
@@ -17,7 +17,7 @@ It is a web app (PWA) for calls made of typing, between two to four people. Ever
 | Local certificate | [mkcert](https://github.com/FiloSottile/mkcert) |
 | Linting and formatting | [Oxlint and Oxfmt](https://oxc.rs) |
 
-Not included: accounts, a database, hosting and native apps.
+There is no hosting. Accounts, a database and native apps aren't in the app yet ([what comes next](#what-comes-next)).
 
 Phones need iOS 17.5 or Chrome 123 and later, because Astryx colors use `light-dark()`.
 
@@ -53,12 +53,12 @@ flowchart LR
 ```
 
 - The server listens on both HTTPS and plain HTTP.
-- It sends text files gzipped, which brings the first load from about 970 KB to 300 KB.
+- It sends text files gzipped, which brings the app's first load from about 1.1 MB to 330 KB.
 - The call link uses HTTP, so a friend needs no certificate.
 - Without HTTPS, a phone [blocks the share sheet, the Clipboard API and service workers](https://developer.mozilla.org/docs/Web/Security/Secure_Contexts/features_restricted_to_secure_contexts). Installing on Android and notifications need it too. The link's Copy button uses the older copy command there instead.
 - The QR code of the link is made on the phone with [lean-qr](https://github.com/davidje13/lean-qr), so the link goes to no other service.
-- The test phones have the mkcert certificate installed and trusted.
-- Some Wi-Fi networks stop devices reaching each other, so this is checked first.
+- A test phone needs the mkcert certificate installed and trusted. `bun run cert` makes it and says how.
+- Some Wi-Fi networks stop devices reaching each other.
 
 ## Code layout
 
@@ -66,11 +66,15 @@ flowchart LR
 | --- | --- |
 | `app/` | The React app |
 | `app/src/routes/` | One file for each address. The call screens are under `_app` |
+| `app/src/screens/`, `app/src/call/` | The screens around a call, and the live call |
 | `app/src/site/` | The main page |
-| `server/index.ts` | Serves the built files and runs Socket.IO |
+| `app/src/ui/`, `app/src/lib/`, `app/src/receipt/` | Shared pieces, helpers and the receipt picture |
+| `server/app.ts` | Serves the built files and runs Socket.IO |
+| `server/index.ts` | Starts it over HTTP, and over HTTPS if there is a certificate |
 | `server/calls.ts` | Call states, seats and limits (tested) |
 | `shared/protocol.ts` | Messages, with their size and rate limits |
 | `shared/receipt.ts` | How each receipt number is counted (tested) |
+| `scripts/` | The local certificate and the service worker |
 
 The project also has commands to develop, build, start and test.
 
@@ -119,8 +123,8 @@ Shown to everyone after hang-up: call length, longest pause, time typed together
 ## Phone limits
 
 - The Answer tap turns on sound and opens the keyboard. Before any tap, the browser may keep the ringtone silent.
-- An iPhone won't open the caller's keyboard by itself, so the caller needs a "tap to type" state.
-- Everyone's lines must stay visible with the keyboard open in iPhone Safari and Android Chrome.
+- An iPhone won't open the caller's keyboard by itself, so their half reads "Tap to type" until they do.
+- The call screen makes text smaller to keep everyone's lines above the keyboard. With very little room, a long line loses its first rows.
 - An iPhone [doesn't let a web page vibrate](https://caniuse.com/vibration), so there a buzz only shakes and sounds.
 - Over plain HTTP the text isn't encrypted. That is fine for a demo, not for private messages.
 
@@ -130,19 +134,30 @@ Shown to everyone after hang-up: call length, longest pause, time typed together
 - This needs HTTPS. A friend who only opens the link doesn't need to install anything.
 - A service worker keeps a copy of the app. After rebuilding, the first load can still show the old version, and the next one shows the new.
 
-## Build order
+## Status
 
-| Stage | Done when |
+The web app is built and merged: live typing, calling by link, dropped connections, the receipt, the look and sounds, and then Copy and QR sharing, Buzz, big emoji, group calls and the main page.
+
+It has been tested in desktop browsers at phone sizes, not yet on real phones. Sound, sharing, installing, Japanese typing and a group call on a small screen are the things to try there.
+
+## What comes next
+
+| Step | Status |
 | --- | --- |
-| 0. Setup | A blank app opens over HTTPS on the computer and both phones |
-| 1. Live text | Typing on one phone shows on the other straight away |
-| 2. Calling | A friend answers from a link, and an old link shows a missed call |
-| 3. Dropped calls | A phone can be locked mid-call and rejoin |
-| 4. Receipt | Both phones show the same numbers, even after a drop |
-| 5. Look and sound | It matches the UI spec and opens full screen from its own icon |
-| 6. Finish | Someone new finishes a call unaided, and the clip and README are done |
+| Mockups for sign-in, friends and the mobile app | Approved |
+| Sign-in on the server, with [Better Auth](https://better-auth.com) | In progress |
+| Friends list on the server | Planned |
+| Sign-in and friends on the website | Planned |
+| One [React Native](https://reactnative.dev) app for iPhone and Android | Planned |
+
+- Better Auth runs inside the same Bun server and keeps accounts in a file on the computer. There is no outside auth service.
+- Signing up takes an email, a username and a password, because Better Auth needs an email. Signing in takes the username and password. With no mail service, there is no email check or password reset.
+- Friends are added by username only, not by email.
+- Answering a call link will still need no account.
+- The mobile app shares the server, the messages and the receipt rules. Its screens are rebuilt, since Astryx and StyleX are for the web. Simulators are enough for it.
+- The main page and the README say nothing is written to disk, and the main page says there is no account. Both need new wording once sign-in is in.
 
 ## Still open
 
-- Which receipt numbers stay. The app shows all of the ones above for now.
-- Ringing a closed app (suggested: no). It would mean saving a friend's notification address.
+- Which receipt numbers stay. The app shows all of the ones above.
+- Ringing a closed app isn't planned. It would mean saving a friend's notification address.
