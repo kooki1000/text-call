@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { SEND_INTERVAL_MS, clampLine, emptyLine } from "../../../shared/protocol";
 import type { LineState, Lines, SeatNumber } from "../../../shared/protocol";
 import { addChange, emptyTally, type Tally } from "../../../shared/receipt";
-import { createThrottle } from "../lib/throttle";
+import { createThrottle } from "../../../shared/throttle";
 import { useBriefly, useBrieflyEach } from "../lib/useBriefly";
-import { enterLine, typeLine } from "./line";
+import { enterLine, typeLine } from "../../../shared/line";
 
 /** How long after a change someone still counts as typing: the caret holds still, then blinks. */
 const TYPING_CARET_MS = 900;

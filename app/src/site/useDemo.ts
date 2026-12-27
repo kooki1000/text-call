@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { emptyLine, type LineState } from "../../../shared/protocol";
-import { enterLine, typeLine } from "../call/line";
+import { enterLine, typeLine } from "../../../shared/line";
 import type { MyLine } from "../call/useLines";
 import { useBriefly } from "../lib/useBriefly";
 

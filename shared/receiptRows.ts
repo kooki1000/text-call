@@ -1,7 +1,7 @@
 /** The words and numbers of a receipt, shared by the screen and the saved image. */
 
-import { formatDuration, type Person, type Receipt } from "../../../shared/receipt";
-import { joinNames } from "../lib/names";
+import { formatDuration, type Person, type Receipt } from "./receipt";
+import { joinNames } from "./names";
 
 export const sharedRows = ({ length, longestPause, together }: Receipt) =>
   [

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { MAX_LINE, emptyLine } from "../../../shared/protocol";
+import { MAX_LINE, emptyLine } from "./protocol";
 import { enterLine, isBigEmoji, typeLine } from "./line";
 
 test("Return moves the line up and starts an empty one", () => {
@@ -17,10 +17,12 @@ test("a line stops at the limit", () => {
 });
 
 test("one emoji on its own is shown big", () => {
-  for (const line of ["😂", "❤️", "👍🏽", "👨‍👩‍👧", "🇹🇭", "1️⃣", " 🎉 "]) expect(isBigEmoji(line)).toBe(true);
+  for (const line of ["😂", "❤️", "©️", "👍🏽", "🏽", "👨‍👩‍👧", "🏳️‍🌈", "🧑🏽‍💻", "🇹🇭", "🏴󠁧󠁢󠁳󠁣󠁴󠁿", "1️⃣", " 🎉 "]) {
+    expect(isBigEmoji(line)).toBe(true);
+  }
 });
 
 test("anything else stays at the usual size", () => {
-  for (const line of ["", " ", "a", "1", "字", "©", "😂😂", "😂 ok", "ok 😂", "🇹"])
+  for (const line of ["", " ", "a", "1", "1\uFE0F", "字", "©", "❤", "😂😂", "😂 ok", "ok 😂", "🇹", "😂\u200D"])
     expect(isBigEmoji(line)).toBe(false);
 });

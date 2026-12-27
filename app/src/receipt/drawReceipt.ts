@@ -2,7 +2,7 @@
 
 import { APP_NAME } from "../../../shared/app";
 import { closingLine, type Receipt } from "../../../shared/receipt";
-import { letters, sharedRows, whoAndWhen } from "./rows";
+import { letters, sharedRows, whoAndWhen } from "../../../shared/receiptRows";
 
 const WIDTH = 390;
 const MARGIN = 20;

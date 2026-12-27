@@ -9,7 +9,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState } from "react";
 import { closingLine, type Receipt } from "../../../shared/receipt";
 import { drawReceipt } from "../receipt/drawReceipt";
-import { letters, sharedRows, whoAndWhen } from "../receipt/rows";
+import { letters, sharedRows, whoAndWhen } from "../../../shared/receiptRows";
 import { ShareIcon } from "../ui/icons";
 import { Screen } from "../ui/Screen";
 
