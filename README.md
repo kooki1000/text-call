@@ -2,7 +2,9 @@
 
 A phone call made of typing. Your friend's screen rings, they answer, and you watch each other type as it happens, typos and second thoughts included.
 
-<!-- Add a short clip of a call here. -->
+<p align="center">
+  <img src="docs/demo.gif" width="720" alt="Both phones in one call: Sam answers Mia, they watch each other type, Mia buzzes Sam, and both get a receipt.">
+</p>
 
 ## Features
 
