@@ -152,6 +152,7 @@ It has been tested in desktop browsers at phone sizes, not yet on real phones. S
 
 - Better Auth runs inside the same Bun server and keeps accounts in a file on the computer. There is no outside auth service.
 - Signing up takes an email, a username and a password, because Better Auth needs an email. Signing in takes the username and password. With no mail service, there is no email check or password reset.
+- Friends are added by username only, not by email.
 - Answering a call link will still need no account.
 - The mobile app shares the server, the messages and the receipt rules. Its screens are rebuilt, since Astryx and StyleX are for the web. Simulators are enough for it.
 - The main page and the README say nothing is written to disk, and the main page says there is no account. Both need new wording once sign-in is in.
@@ -159,5 +160,4 @@ It has been tested in desktop browsers at phone sizes, not yet on real phones. S
 ## Still open
 
 - Which receipt numbers stay. The app shows all of the ones above.
-- Whether friends can be added by email as well as by username.
 - Ringing a closed app isn't planned. It would mean saving a friend's notification address.
