@@ -96,7 +96,7 @@ The project also has commands to develop, build, start and test.
 - It talks to the same server over a WebSocket and sends an `Origin` header with the server's address.
 - [Sign-in](#sign-in) is plain requests to Better Auth, without its Expo plugin. The session cookie stays in the phone's own cookie store, which also sends it with the call connection, so the app reconnects that after signing in or out.
 - The server is `http://localhost:3000` unless `EXPO_PUBLIC_SERVER_URL` says otherwise. The iOS Simulator reaches the computer there. An Android emulator does after `bun run reverse`, which keeps the request coming from the computer itself, as signing in over plain HTTP needs. A real phone can only sign in over HTTPS, with the mkcert certificate trusted.
-- React Native's JavaScript engine, Hermes, has no `Intl.Segmenter`, `Intl.ListFormat`, `toSorted` or the regex `v` flag. `mobile/src/polyfills.ts` adds the first and third, and `shared/` does without the others.
+- React Native's JavaScript engine, Hermes, has no `Intl.Segmenter`, `Intl.ListFormat`, `toSorted` or the regex `v` flag. `mobile/src/polyfills.ts` adds the first and third, and `shared/` does without the others. Its `TextDecoder` has no Shift-JIS either, so the QR code is made without that mode.
 - Styles are written with `StyleSheet`, and `mobile/src/theme.ts` holds the UI spec's colors.
 - The sounds are WAV files made from `shared/sounds.ts` with `bun run sounds`.
 - `bun run check` at the root formats, lints and tests the app too. Its type check is `bun run typecheck` in `mobile/`.
@@ -194,7 +194,7 @@ Shown to everyone after hang-up: call length, longest pause, time typed together
 
 The web app is built: live typing, calling by link, dropped connections, the receipt, the look and sounds, and then Copy and QR sharing, Buzz, big emoji, group calls, the main page, and sign-in with a friends list.
 
-It has been tested in desktop browsers at phone sizes, not yet on real phones. Sound, sharing, installing, Japanese typing, a group call on a small screen, signing in over HTTPS and holding a friend's name to remove them are the things to try there. The phone app has not run in a simulator or on a phone yet: it type checks and bundles for both, and its screens were tried as a web page.
+It has been tested in desktop browsers at phone sizes, not yet on real phones. Sound, sharing, installing, Japanese typing, a group call on a small screen, signing in over HTTPS and holding a friend's name to remove them are the things to try there. The phone app has run in the iOS Simulator as far as calls by link and accounts. Its friends screens have only been tried as a web page, and it hasn't run on Android or a real phone.
 
 ## What comes next
 
