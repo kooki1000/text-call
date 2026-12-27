@@ -1,4 +1,4 @@
-import { networkInterfaces } from "node:os";
+import { hostname, networkInterfaces } from "node:os";
 
 interface Address {
   name: string;
@@ -24,4 +24,12 @@ export function lanAddresses(): string[] {
     }
   }
   return rankAddresses(found);
+}
+
+/** Every name and address this computer is reached by, which is what the certificate covers. */
+export function ownHosts(linkHost?: string) {
+  const localName = hostname().endsWith(".local") ? hostname() : `${hostname()}.local`;
+  const hosts = ["localhost", "127.0.0.1", "::1", localName.toLowerCase(), ...lanAddresses()];
+  if (linkHost) hosts.push(linkHost);
+  return hosts;
 }

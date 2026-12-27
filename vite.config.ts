@@ -3,6 +3,10 @@ import stylex from "@stylexjs/unplugin";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { config } from "./server/config";
+
+// A path as a glob that matches only itself.
+const literal = (path: string) => path.replace(/[()[\]{}*?!+@|]/g, "\\$&");
 
 export default defineConfig(({ command }) => ({
   root: "app",
@@ -38,7 +42,24 @@ export default defineConfig(({ command }) => ({
     host: true,
     port: 5173,
     strictPort: true,
-    // In development the Bun server still handles the calls.
-    proxy: { "/socket.io": { target: "http://localhost:3000", ws: true } },
+    // This server is open to the network and can read the whole repo, so the accounts
+    // and the sign-in secret are refused. The rest are Vite's own, which this list replaces.
+    fs: {
+      deny: [
+        `${literal(config.dataDir)}/**`,
+        ".env",
+        ".env.*",
+        "*.{crt,pem,key,p12,pfx,cer,der}",
+        ".npmrc",
+        ".yarnrc.yml",
+        "**/.git/**",
+      ],
+    },
+    // In development the Bun server still handles the calls and sign-in. Its proxy entries
+    // keep the Host header, which sign-in checks.
+    proxy: {
+      "/socket.io": { target: "http://localhost:3000", ws: true },
+      "/api/auth": { target: "http://localhost:3000" },
+    },
   },
 }));

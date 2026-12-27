@@ -11,7 +11,7 @@ const { count, size, warnings } = await generateSW({
   swDest: join(dist, "sw.js"),
   // Call links aren't files. They get the same shell the server sends.
   navigateFallback: "/_shell.html",
-  navigateFallbackDenylist: [/^\/socket\.io\//],
+  navigateFallbackDenylist: [/^\/socket\.io\//, /^\/api\//],
   // Files under assets/ have a hash in their name already.
   dontCacheBustURLsMatching: /^assets\//,
   // A rebuild takes over on the next load.

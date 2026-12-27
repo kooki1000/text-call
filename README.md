@@ -45,7 +45,7 @@ sequenceDiagram
   S->>B: Receipt
 ```
 
-Each phone sends its whole current line, at most about ten times a second, rather than single keys. That way autocorrect and a lost update sort themselves out with the next one. The server holds the current lines only while the call lasts, so a phone that drops can get them back. Nothing is written to disk.
+Each phone sends its whole current line, at most about ten times a second, rather than single keys. That way autocorrect and a lost update sort themselves out with the next one. The server holds the current lines only while the call lasts, so a phone that drops can get them back. What people type is never written to disk.
 
 More in the [technical overview](docs/technical.md) and the [UI spec](docs/ui.md).
 
@@ -55,6 +55,7 @@ More in the [technical overview](docs/technical.md) and the [UI spec](docs/ui.md
 - [TanStack Start](https://tanstack.com/start), which builds the main page as static HTML
 - [Astryx](https://astryx.atmeta.com) components, styled with [StyleX](https://stylexjs.com)
 - Bun and Socket.IO
+- [Better Auth](https://better-auth.com) and SQLite for accounts
 
 ## Running it
 
@@ -78,12 +79,13 @@ To work on the code, run `bun run dev` and open http://localhost:5173. Before co
 - It rings only while the page is open. A closed phone won't ring.
 - A call holds up to four people, and a line holds 120 characters, or 60 in Japanese, Chinese or Korean.
 - Restarting the server ends every call.
+- Signing in works over HTTPS, or on the computer itself. There is no password reset.
 - A browser stays silent until the page is tapped, so the first ring can start late.
 - It needs iOS 17.5 or Chrome 123, or later.
 
 ## What's next
 
-Sign-in with [Better Auth](https://better-auth.com) is being added to the same server. A friends list and one app for iPhone and Android come after it. See [what comes next](docs/technical.md#what-comes-next).
+The server can sign people in, but there are no screens for it yet. Those come next, then a friends list and one app for iPhone and Android. See [what comes next](docs/technical.md#what-comes-next).
 
 ## Credits
 
