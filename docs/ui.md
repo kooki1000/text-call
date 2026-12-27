@@ -109,6 +109,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 **Behavior**
 
 - Both sides update on every keystroke, including deletions. There is no send button.
+- A current line of one emoji and nothing else is shown big, centered in its half, on both phones. It is up to 240px, under the previous line. Where that would make it smaller than 64px, the previous line is hidden. Anything more, a second emoji included, brings back text size, and Return leaves the emoji as an ordinary previous line.
 - A line holds up to 120 characters. Wide characters, such as Japanese, Chinese, Korean and emoji, count as two, so a line holds 60 of them. "N left" appears for the last 20.
 - Return starts a new line. The current one becomes the previous line.
 - The clear button (✕) shows only when your line has text.
@@ -145,6 +146,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 | Waiting ring | Grows to 1.35× and fades, every 2s |
 | New line in a call | Slides up 20px from 30% opacity, 220ms, `cubic-bezier(0.2, 0.8, 0.2, 1)` |
 | Buzzed | The call screen shakes side to side, from 16px and less each time, for 600ms |
+| Big emoji | Grows from half size and 30% opacity, 220ms, `cubic-bezier(0.2, 0.8, 0.2, 1)` |
 | Button press | Scales to 0.97 and dims to 0.88, 120ms ease-out |
 
 With reduced motion on, all of these stop.
