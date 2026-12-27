@@ -165,7 +165,7 @@ export async function createAuth({ database, secret, hosts }: Settings) {
       }
     },
 
-    /** Runs `listener` when a session is signed out or expires. */
+    /** Runs `listener` when a session is deleted, as signing out does. */
     onSessionEnd(listener: (sessionId: string) => void) {
       sessionEnded.add(listener);
     },

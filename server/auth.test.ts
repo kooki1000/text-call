@@ -93,6 +93,7 @@ describe("accounts", () => {
     expect(await codeOf(signUp("sam.lee"))).toBe("INVALID_USERNAME");
     expect(await codeOf(signUp("a".repeat(21)))).toBe("USERNAME_TOO_LONG");
     expect(await codeOf(signUp("KOKI", {}, { email: "other@example.com" }))).toBe("USERNAME_IS_ALREADY_TAKEN");
+    expect(await codeOf(signUp("other", {}, { email: "koki@example.com" }))).toStartWith("USER_ALREADY_EXISTS");
     expect((await signUp("nobody", {}, { username: undefined })).status).toBe(400);
   });
 

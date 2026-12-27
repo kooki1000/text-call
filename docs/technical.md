@@ -13,11 +13,12 @@ It is a web app (PWA) for calls made of typing, between two to four people. Ever
 | Styling | [StyleX](https://stylexjs.com) |
 | Install to home screen | A web manifest, and a service worker made with [Workbox](https://developer.chrome.com/docs/workbox) |
 | Server | Bun, TypeScript, Socket.IO through its [Bun engine](https://socket.io/blog/bun-engine/) |
-| Storage | None. Calls live in the server's memory |
+| Accounts | [Better Auth](https://better-auth.com), inside the same server |
+| Storage | Accounts and sessions in SQLite. Calls live in the server's memory |
 | Local certificate | [mkcert](https://github.com/FiloSottile/mkcert) |
 | Linting and formatting | [Oxlint and Oxfmt](https://oxc.rs) |
 
-There is no hosting. Accounts, a database and native apps aren't in the app yet ([what comes next](#what-comes-next)).
+There is no hosting. Screens for signing in, a friends list and native apps aren't built yet ([what comes next](#what-comes-next)).
 
 Phones need iOS 17.5 or Chrome 123 and later, because Astryx colors use `light-dark()`.
 
@@ -72,11 +73,30 @@ flowchart LR
 | `server/app.ts` | Serves the built files and runs Socket.IO |
 | `server/index.ts` | Starts it over HTTP, and over HTTPS if there is a certificate |
 | `server/calls.ts` | Call states, seats and limits (tested) |
+| `server/auth.ts` | Sign-up, sign-in, and who a connection belongs to (tested) |
+| `server/data.ts` | Opens the database and the sign-in secret |
+| `shared/account.ts` | The limits on usernames and passwords |
 | `shared/protocol.ts` | Messages, with their size and rate limits |
 | `shared/receipt.ts` | How each receipt number is counted (tested) |
 | `scripts/` | The local certificate and the service worker |
 
 The project also has commands to develop, build, start and test.
+
+## Sign-in
+
+Calls need no account. Signing in is for the friends list that comes later.
+
+- [Better Auth](https://better-auth.com) answers under `/api/auth/`. Sign-up (`sign-up/email`) takes an email, a username, a password and a name, which can be empty. Signing in (`sign-in/username`) takes the username and password. `get-session` and `sign-out` do what they say.
+- A username is 3 to 20 letters, digits or `_`, kept in lower case, and can't be changed. A password is at least 15 characters. A name follows the same rules as in a call, and an empty one becomes the username.
+- Passwords are kept as Argon2id hashes, made by [Bun](https://bun.com/docs/guides/util/hash-a-password).
+- Accounts are in `data/ringtype.sqlite`, next to the secret that signs sessions. Both are made on the first start and are left out of git. `DATA_DIR` moves them and `BETTER_AUTH_SECRET` replaces the secret. Changing the secret signs everyone out.
+- A session lasts 7 days and is renewed with use. The cookie is `HttpOnly` and `SameSite=Lax`, and `Secure` over HTTPS.
+- Over plain HTTP only the computer running the server can sign in, so a password never crosses the Wi-Fi unencrypted. This goes for the dev server too.
+- Each address gets 3 sign-ins or sign-ups in 10 seconds. Requests from another site's pages are refused.
+- A call connection takes its account from the cookie when it connects. The people in a call are sent each other's usernames. Someone who only has the link isn't. Signing out drops the connection, and it comes back as a guest. After signing in, a page has to reconnect its socket.
+- Call links are plain HTTP, so someone who opens one joins as a guest, even with an account.
+- There is no email check or password reset. Signing up with an email that's taken says so.
+- A React Native app has to send an `Origin` header with the server's address on requests that change something, such as signing out. Better Auth's [Expo plugin](https://better-auth.com/docs/integrations/expo) is the other way.
 
 ## Calls
 
@@ -145,17 +165,16 @@ It has been tested in desktop browsers at phone sizes, not yet on real phones. S
 | Step | Status |
 | --- | --- |
 | Mockups for sign-in, friends and the mobile app | Approved |
-| Sign-in on the server, with [Better Auth](https://better-auth.com) | In progress |
+| Sign-in on the server, with [Better Auth](https://better-auth.com) | Done |
 | Friends list on the server | Planned |
 | Sign-in and friends on the website | Planned |
 | One [React Native](https://reactnative.dev) app for iPhone and Android | Planned |
 
-- Better Auth runs inside the same Bun server and keeps accounts in a file on the computer. There is no outside auth service.
-- Signing up takes an email, a username and a password, because Better Auth needs an email. Signing in takes the username and password. With no mail service, there is no email check or password reset.
+- Signing up takes an email, a username and a password, because Better Auth needs an email.
 - Friends are added by username only, not by email.
 - Answering a call link will still need no account.
 - The mobile app shares the server, the messages and the receipt rules. Its screens are rebuilt, since Astryx and StyleX are for the web. Simulators are enough for it.
-- The main page and the README say nothing is written to disk, and the main page says there is no account. Both need new wording once sign-in is in.
+- The main page says there is no account and nothing is written to disk. It needs new wording once the screens are in.
 
 ## Still open
 
