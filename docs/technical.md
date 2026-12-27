@@ -25,7 +25,7 @@ Phones need iOS 17.5 or Chrome 123 and later, because Astryx colors use `light-d
 
 ## Styling
 
-StyleX is required for all styling on the website. The [phone app](#phone-app) is React Native, where it doesn't run.
+StyleX is required for all styling on the website. The [phone app](#phone-app) uses React Native's own `StyleSheet` instead. StyleX can run there through [React Strict DOM](https://facebook.github.io/react-strict-dom), which we chose not to add.
 
 - Components come from Astryx. Write our own only where Astryx has none, such as the live halves of a call.
 - Styles are written with `stylex.create` and applied with `stylex.props`, or `xstyle` on Astryx components.
@@ -204,7 +204,7 @@ It has been tested in desktop browsers at phone sizes, not yet on real phones. T
 - Signing up takes an email, a username and a password, because Better Auth needs an email.
 - Friends are added by username only, not by email.
 - Answering a call link will still need no account.
-- The mobile app shares the server, the messages and the receipt rules. Its screens are rebuilt, since Astryx and StyleX are for the web. Simulators are enough for it.
+- The mobile app shares the server, the messages and the receipt rules. Its screens are rebuilt, since Astryx is for the web. Simulators are enough for it.
 - The main page says there is no account and nothing is written to disk. It needs new wording once the screens are in.
 
 ## Still open
