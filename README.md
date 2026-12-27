@@ -81,6 +81,14 @@ To work on the code, run `bun run dev` and open http://localhost:5173. Before co
 - A browser stays silent until the page is tapped, so the first ring can start late.
 - It needs iOS 17.5 or Chrome 123, or later.
 
+## What's next
+
+Sign-in with [Better Auth](https://better-auth.com) is being added to the same server. A friends list and one app for iPhone and Android come after it. See [what comes next](docs/technical.md#what-comes-next).
+
 ## Credits
 
 Inspired by [Jiffcy](https://jiffcy.com/).
+
+## License
+
+[MIT](LICENSE)
