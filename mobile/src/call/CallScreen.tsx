@@ -188,6 +188,7 @@ export function CallScreen({ friends, mine, myName, onRename, status, action, my
             autoFocus
             caretHidden
             value={mine.line.current}
+            onKeyPress={(event) => mine.press(event.nativeEvent.key)}
             onChangeText={(text) => mine.type(text.replace(/\s*\n\s*/g, " "))}
             // Return starts a new line, and the keyboard stays.
             onSubmitEditing={mine.enter}
