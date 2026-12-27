@@ -246,7 +246,11 @@ A white handset beside a typing caret, on the brand blue (`app/public/icon.svg`)
 The iPhone and Android app has the screens above, without the main page. It is drawn on the [iPhone and Android](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-app) page of the mockups. Where it differs:
 
 - Signed out, it opens on Welcome: the headline, **Create account**, **Sign in** and **Call without an account**, which goes to Home.
-- Signed in, it opens on Home, with your avatar at the top right. It opens your account. Calls start out with your account's name.
+- Signed in, it opens on Friends, with **Add a friend** and your avatar in the blue top. The avatar opens your account. Calls start out with your account's name.
+- Friends lists requests with ✕ and **Accept**, then who is online, who is offline, and the requests you sent with **Cancel**. Tapping a friend calls them, and pressing and holding asks whether to remove them. **Call with a link** and **Join with a link** are at the bottom. With nobody there yet it reads "No friends yet", with an **Add a friend** button.
+- **Add a friend** is a sheet with a **Username** field, **Send request**, and your own username with **Copy**.
+- While a friend's phone rings you see their avatar, "Calling…" and **Cancel**. If they don't pick up it reads "No answer", with **Call again**, **Send a link** and **Done**. Tapping someone offline says they are and offers **Send a link**.
+- A friend's call takes over the screen as an incoming call, without the name field. It waits while a call or a receipt is up.
 - **Create account** and **Sign in** say what went wrong above their button, such as "That username is taken." or "Wrong username or password."
 - On Account, the name is saved when you leave the field. The username has **Copy**. **Sign out** is at the bottom.
 - Home has **Join with a link** under **New call**, since a phone without the website's address bar needs a way in. It opens a screen with a **Link** field and **Paste**. Pasting a call link joins straight away, and anything else reads "That isn't a call link."
@@ -259,4 +263,4 @@ The iPhone and Android app has the screens above, without the main page. It is d
 
 ## Not built yet
 
-Sign-in on the website, the friends list and calling a friend are drawn on the [Sign-in and friends](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-friends) page of the mockups, and the app's friends screens on the [iPhone and Android](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-app) page. Both designs are approved. This spec will describe them as they're built.
+Sign-in and friends on the website are drawn on the [Sign-in and friends](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-friends) page of the mockups. The design is approved, and this spec will describe them as they're built.

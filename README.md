@@ -75,7 +75,7 @@ To work on the code, run `bun run dev` and open http://localhost:5173. Before co
 
 ### The app for iPhone and Android
 
-The app in `mobile/` makes and joins calls by link, with the same server and the people on the website. You can create an account in it too. It runs in the iOS Simulator, which needs Xcode, or in an Android emulator, which needs Android Studio.
+The app in `mobile/` makes and joins calls by link, with the same server and the people on the website. You can also create an account in it, add friends by username and call them. It runs in the iOS Simulator, which needs Xcode, or in an Android emulator, which needs Android Studio.
 
 With the server running:
 
@@ -101,7 +101,7 @@ The app looks for the server at `http://localhost:3000`. To try it on a real pho
 
 ## What's next
 
-The server can keep a friends list and ring a friend, but there are no screens for that yet. Those come next, on the website and in the app, along with signing in on the website. See [what comes next](docs/technical.md#what-comes-next).
+Signing in and the friends list are in the app. The website has no screens for them yet. See [what comes next](docs/technical.md#what-comes-next).
 
 ## Credits
 

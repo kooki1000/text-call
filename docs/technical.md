@@ -19,7 +19,7 @@ It is a web app (PWA) for calls made of typing, between two to four people. Ever
 | Local certificate | [mkcert](https://github.com/FiloSottile/mkcert) |
 | Linting and formatting | [Oxlint and Oxfmt](https://oxc.rs) |
 
-There is no hosting. Screens for friends aren't built yet, and nor is signing in on the website ([what comes next](#what-comes-next)).
+There is no hosting. Signing in and the friends list have screens in the phone app, not yet on the website ([what comes next](#what-comes-next)).
 
 Phones need iOS 17.5 or Chrome 123 and later, because Astryx colors use `light-dark()`.
 
@@ -89,7 +89,7 @@ The project also has commands to develop, build, start and test.
 
 ## Phone app
 
-`mobile/` is an [Expo](https://docs.expo.dev) app (SDK 58) with [Expo Router](https://docs.expo.dev/router/introduction/). It makes and joins calls by link and signs people up and in. Friends aren't in yet. Its screens follow the website's, and [the UI spec](ui.md#phone-app) says where they differ.
+`mobile/` is an [Expo](https://docs.expo.dev) app (SDK 58) with [Expo Router](https://docs.expo.dev/router/introduction/). It makes and joins calls by link, signs people up and in, and has the friends list. Its screens follow the website's, and [the UI spec](ui.md#phone-app) says where they differ.
 
 - It has its own `package.json` and lockfile instead of being a Bun workspace, so the website and the app each keep their own copy of React. Metro also watches `shared/`, which both import.
 - It talks to the same server over a WebSocket and sends an `Origin` header with the server's address.
@@ -129,6 +129,7 @@ The server has this and no screen uses it yet. The events and their types are in
 - Each account gets 10 requests at once and then one every 6 seconds, which keeps trying usernames slow. Signing up also says if one is taken, limited like signing in. Better Auth's `is-username-available` is turned off.
 - An account can have 200 requests out, counting those accepted.
 - Friendships are kept next to the accounts and are deleted with them.
+- The [phone app](#phone-app) goes to `/c/<id>` when it is rung, unless a call or a receipt is up. A finished call's screen is replaced, never covered: the server's news about a call doesn't say which one, so only one call screen can be listening.
 
 ## Calls
 
@@ -200,7 +201,7 @@ It has been tested in desktop browsers at phone sizes, not yet on real phones. T
 | Sign-in on the server, with [Better Auth](https://better-auth.com) | Done |
 | Friends list on the server, and calling a friend | Done |
 | Sign-in and friends on the website | Planned |
-| One [React Native](https://reactnative.dev) app for iPhone and Android | Calls by link and sign-in are built. Friends are next |
+| One [React Native](https://reactnative.dev) app for iPhone and Android | Built |
 
 - Signing up takes an email, a username and a password, because Better Auth needs an email.
 - Friends are added by username only, not by email.
