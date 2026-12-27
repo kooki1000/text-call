@@ -6,7 +6,7 @@
     "dev": "bun run --parallel dev:server dev:app",
     "dev:server": "DEV_APP_PORT=5173 bun --watch server/index.ts",
     "dev:app": "vite",
-    "build": "vite build",
+    "build": "vite build && bun scripts/sw.ts",
     "start": "bun server/index.ts",
     "cert": "bun scripts/cert.ts",
     "test": "bun test",
@@ -22,6 +22,8 @@
     "@fontsource-variable/inter": "^6.0.0",
     "@socket.io/bun-engine": "^0.1.2",
     "@stylexjs/stylex": "^0.19.2",
+    "@tanstack/react-router": "^1.172.1",
+    "@tanstack/react-start": "^1.170.3",
     "lean-qr": "^2.7.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -39,7 +41,7 @@
     "oxlint": "1.99.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
-    "vite-plugin-pwa": "2.0.0"
+    "workbox-build": "^7.4.1"
   },
   "browserslist": [
     "chrome >= 123",

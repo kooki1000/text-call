@@ -3,6 +3,7 @@ import { Heading } from "@astryxdesign/core/Heading";
 import { Icon } from "@astryxdesign/core/Icon";
 import { colorVars } from "@astryxdesign/core/theme/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { APP_NAME } from "../../../shared/app";
 import { cleanName } from "../../../shared/protocol";
@@ -13,7 +14,8 @@ import { PhoneIcon } from "../ui/icons";
 import { NameField } from "../ui/NameField";
 import { Screen } from "../ui/Screen";
 
-export function Home({ navigate }: { navigate: (path: string) => void }) {
+export function Home() {
+  const navigate = useNavigate();
   const [name, setName] = useState(loadName);
   const [calling, setCalling] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -28,7 +30,7 @@ export function Home({ navigate }: { navigate: (path: string) => void }) {
       setCalling(false);
       if (!call) return;
       saveSeat(call.id, call.key);
-      navigate(`/c/${call.id}`);
+      void navigate({ to: "/c/$id", params: { id: call.id } });
     });
   };
 

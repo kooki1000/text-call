@@ -7,7 +7,7 @@ import { staticFiles } from "./static";
 const parent = mkdtempSync(join(tmpdir(), "ringtype-static-"));
 const root = join(parent, "dist");
 mkdirSync(join(root, "assets"), { recursive: true });
-writeFileSync(join(root, "index.html"), "app");
+writeFileSync(join(root, "_shell.html"), "app");
 writeFileSync(join(root, "assets", "main.js"), "code");
 writeFileSync(join(parent, "secret.txt"), "secret");
 afterAll(() => rmSync(parent, { recursive: true }));
