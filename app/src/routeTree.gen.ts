@@ -12,7 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as AppAccountRouteImport } from './routes/_app.account'
 import { Route as AppCallRouteImport } from './routes/_app.call'
+import { Route as AppSigninRouteImport } from './routes/_app.signin'
+import { Route as AppSignupRouteImport } from './routes/_app.signup'
 import { Route as AppCIdRouteImport } from './routes/_app.c.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,9 +32,24 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppAccountRoute = AppAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppCallRoute = AppCallRouteImport.update({
   id: '/call',
   path: '/call',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSigninRoute = AppSigninRouteImport.update({
+  id: '/signin',
+  path: '/signin',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSignupRoute = AppSignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
   getParentRoute: () => AppRoute,
 } as any)
 const AppCIdRoute = AppCIdRouteImport.update({
@@ -43,13 +61,19 @@ const AppCIdRoute = AppCIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/account': typeof AppAccountRoute
   '/call': typeof AppCallRoute
+  '/signin': typeof AppSigninRoute
+  '/signup': typeof AppSignupRoute
   '/c/$id': typeof AppCIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/account': typeof AppAccountRoute
   '/call': typeof AppCallRoute
+  '/signin': typeof AppSigninRoute
+  '/signup': typeof AppSignupRoute
   '/c/$id': typeof AppCIdRoute
 }
 export interface FileRoutesById {
@@ -57,15 +81,28 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/_app': typeof AppRouteWithChildren
+  '/_app/account': typeof AppAccountRoute
   '/_app/call': typeof AppCallRoute
+  '/_app/signin': typeof AppSigninRoute
+  '/_app/signup': typeof AppSignupRoute
   '/_app/c/$id': typeof AppCIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/$' | '/call' | '/c/$id'
+  fullPaths:
+    '/' | '/$' | '/account' | '/call' | '/signin' | '/signup' | '/c/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/$' | '/call' | '/c/$id'
-  id: '__root__' | '/' | '/$' | '/_app' | '/_app/call' | '/_app/c/$id'
+  to: '/' | '/$' | '/account' | '/call' | '/signin' | '/signup' | '/c/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/$'
+    | '/_app'
+    | '/_app/account'
+    | '/_app/call'
+    | '/_app/signin'
+    | '/_app/signup'
+    | '/_app/c/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -97,11 +134,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/account': {
+      id: '/_app/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AppAccountRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/call': {
       id: '/_app/call'
       path: '/call'
       fullPath: '/call'
       preLoaderRoute: typeof AppCallRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/signin': {
+      id: '/_app/signin'
+      path: '/signin'
+      fullPath: '/signin'
+      preLoaderRoute: typeof AppSigninRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/signup': {
+      id: '/_app/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof AppSignupRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/c/$id': {
@@ -115,12 +173,18 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppAccountRoute: typeof AppAccountRoute
   AppCallRoute: typeof AppCallRoute
+  AppSigninRoute: typeof AppSigninRoute
+  AppSignupRoute: typeof AppSignupRoute
   AppCIdRoute: typeof AppCIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAccountRoute: AppAccountRoute,
   AppCallRoute: AppCallRoute,
+  AppSigninRoute: AppSigninRoute,
+  AppSignupRoute: AppSignupRoute,
   AppCIdRoute: AppCIdRoute,
 }
 
