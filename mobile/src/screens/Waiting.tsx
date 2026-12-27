@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, StyleSheet, View, useWindowDimensions, type ViewInstance } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
+import { useRef, useState } from "react";
+import { StyleSheet, View, useWindowDimensions, type ViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MAX_PEOPLE } from "../../../shared/protocol";
 import { useColors } from "../theme";
-import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
+import { Pulse } from "../ui/Pulse";
 import { QrCode } from "../ui/QrCode";
 import { Screen } from "../ui/Screen";
 import { LinkRow, ShareCode, ShareLink } from "../ui/Sharing";
@@ -34,7 +33,7 @@ export function Waiting({ link, declinedBy, onCancel }: Props) {
     <Screen>
       <View style={[styles.middle, { paddingTop: insets.top + (height <= 800 ? (smallest ? 12 : 20) : 64) }]}>
         {/* Too low for the avatar as well as a code that a camera can read. */}
-        {height > 720 && <Pulse />}
+        {height > 720 && <Pulse style={styles.pulse} />}
         <Txt size={28} weight="semibold" accessibilityRole="header" style={styles.center}>
           Waiting for an answer
         </Txt>
@@ -71,47 +70,11 @@ export function Waiting({ link, declinedBy, onCancel }: Props) {
   );
 }
 
-/** A placeholder for whoever answers, with a ring spreading from it. */
-function Pulse() {
-  const colors = useColors();
-  const still = useReducedMotion();
-  const [progress] = useState(() => new Animated.Value(0));
-
-  useEffect(() => {
-    if (still) return;
-    const loop = Animated.loop(
-      Animated.timing(progress, { toValue: 1, duration: 2000, easing: Easing.out(Easing.ease), useNativeDriver: true }),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [progress, still]);
-
-  return (
-    <View style={styles.pulse}>
-      {!still && (
-        <Animated.View
-          style={[
-            StyleSheet.absoluteFill,
-            styles.ring,
-            {
-              backgroundColor: colors.border,
-              opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0] }),
-              transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 1.35] }) }],
-            },
-          ]}
-        />
-      )}
-      <Avatar size={120} />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   middle: { flex: 1, alignItems: "center", gap: 8, paddingHorizontal: 20, paddingBottom: 8 },
   center: { textAlign: "center" },
   hint: { maxWidth: 300 },
-  pulse: { width: 120, height: 120, marginBottom: 20 },
-  ring: { borderRadius: 60 },
+  pulse: { marginBottom: 20 },
   // Takes the room left over, and the code shrinks to fit it.
   codeSpace: {
     flexGrow: 1,
