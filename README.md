@@ -85,7 +85,7 @@ To work on the code, run `bun run dev` and open http://localhost:5173. Before co
 
 ## What's next
 
-The server can sign people in, but there are no screens for it yet. Those come next, then a friends list and one app for iPhone and Android. See [what comes next](docs/technical.md#what-comes-next).
+The server can sign people in, keep a friends list and ring a friend, but there are no screens for that yet. Those come next, then one app for iPhone and Android. See [what comes next](docs/technical.md#what-comes-next).
 
 ## Credits
 

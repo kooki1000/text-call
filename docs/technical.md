@@ -14,11 +14,11 @@ It is a web app (PWA) for calls made of typing, between two to four people. Ever
 | Install to home screen | A web manifest, and a service worker made with [Workbox](https://developer.chrome.com/docs/workbox) |
 | Server | Bun, TypeScript, Socket.IO through its [Bun engine](https://socket.io/blog/bun-engine/) |
 | Accounts | [Better Auth](https://better-auth.com), inside the same server |
-| Storage | Accounts and sessions in SQLite. Calls live in the server's memory |
+| Storage | Accounts, sessions and friendships in SQLite. Calls live in the server's memory |
 | Local certificate | [mkcert](https://github.com/FiloSottile/mkcert) |
 | Linting and formatting | [Oxlint and Oxfmt](https://oxc.rs) |
 
-There is no hosting. Screens for signing in, a friends list and native apps aren't built yet ([what comes next](#what-comes-next)).
+There is no hosting. Screens for signing in and friends, and native apps, aren't built yet ([what comes next](#what-comes-next)).
 
 Phones need iOS 17.5 or Chrome 123 and later, because Astryx colors use `light-dark()`.
 
@@ -75,6 +75,7 @@ flowchart LR
 | `server/calls.ts` | Call states, seats and limits (tested) |
 | `server/auth.ts` | Sign-up, sign-in, and who a connection belongs to (tested) |
 | `server/data.ts` | Opens the database and the sign-in secret |
+| `server/friends.ts` | Friend requests and friendships (tested) |
 | `shared/account.ts` | The limits on usernames and passwords |
 | `shared/protocol.ts` | Messages, with their size and rate limits |
 | `shared/receipt.ts` | How each receipt number is counted (tested) |
@@ -84,7 +85,7 @@ The project also has commands to develop, build, start and test.
 
 ## Sign-in
 
-Calls need no account. Signing in is for the friends list that comes later.
+Calls need no account. Signing in is for the [friends list](#friends).
 
 - [Better Auth](https://better-auth.com) answers under `/api/auth/`. Sign-up (`sign-up/email`) takes an email, a username, a password and a name, which can be empty. Signing in (`sign-in/username`) takes the username and password. `get-session` and `sign-out` do what they say.
 - A username is 3 to 20 letters, digits or `_`, kept in lower case, and can't be changed. A password is at least 15 characters. A name follows the same rules as in a call, and an empty one becomes the username.
@@ -97,6 +98,19 @@ Calls need no account. Signing in is for the friends list that comes later.
 - Call links are plain HTTP, so someone who opens one joins as a guest, even with an account.
 - There is no email check or password reset. Signing up with an email that's taken says so.
 - A React Native app has to send an `Origin` header with the server's address on requests that change something, such as signing out. Better Auth's [Expo plugin](https://better-auth.com/docs/integrations/expo) is the other way.
+
+## Friends
+
+The server has this and no screen uses it yet. The events and their types are in `shared/protocol.ts`, and only a signed-in connection can use them.
+
+- `addFriend` asks by username. The other person accepts with `acceptFriend`, or by asking back. Friends can't be added by email.
+- `removeFriend` ends a friendship, declines a request or takes one back. Nobody is told, though their list changes.
+- The server sends the whole list as `friends`, on connecting and after every change: friends with who is online, requests to answer, and usernames you've asked. You don't learn someone's name until they accept.
+- Online means they have Ringtype open and are signed in, on any tab or device.
+- `callFriend` starts an ordinary call and rings every connection the friend has, which get it in `ringing`. They answer with `answer` or turn it down with `decline`, like any call.
+- It rings for 45 seconds. Declining, cancelling or unfriending ends it sooner, and to the caller a decline looks like no answer. An account rings one friend at a time.
+- Each account gets 10 requests at once and then one every 6 seconds, so usernames can't be tried one after another. It can have 200 requests out, counting those accepted.
+- Friendships are kept next to the accounts and are deleted with them.
 
 ## Calls
 
@@ -166,7 +180,7 @@ It has been tested in desktop browsers at phone sizes, not yet on real phones. S
 | --- | --- |
 | Mockups for sign-in, friends and the mobile app | Approved |
 | Sign-in on the server, with [Better Auth](https://better-auth.com) | Done |
-| Friends list on the server | Planned |
+| Friends list on the server, and calling a friend | Done |
 | Sign-in and friends on the website | Planned |
 | One [React Native](https://reactnative.dev) app for iPhone and Android | Planned |
 
