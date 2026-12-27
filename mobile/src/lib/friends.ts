@@ -1,0 +1,36 @@
+/** The friends list, as the server last sent it. */
+import { useSyncExternalStore } from "react";
+import type { Friends } from "../../../shared/protocol";
+import { socket } from "./socket";
+
+let friends: Friends | null = null;
+const listeners = new Set<() => void>();
+
+function tell() {
+  for (const listener of listeners) listener();
+}
+
+// Listening from the start: the server sends it as soon as a connection opens.
+socket.on("friends", (list) => {
+  friends = list;
+  tell();
+});
+
+/** For signing out, so the next account doesn't see this one's friends. */
+export function forgetFriends() {
+  friends = null;
+  tell();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
+/** Null until the server has sent the list. */
+export const useFriends = () => useSyncExternalStore(subscribe, () => friends);
+
+export const acceptFriend = (username: string) => socket.emit("acceptFriend", username);
+
+/** Ends a friendship, declines their request or takes back yours. */
+export const removeFriend = (username: string) => socket.emit("removeFriend", username);

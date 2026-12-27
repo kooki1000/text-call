@@ -1,16 +1,13 @@
 import { router } from "expo-router";
 import { useRef, useState } from "react";
-import { Pressable, StyleSheet, View, type TextInputInstance } from "react-native";
+import { StyleSheet, View, type TextInputInstance } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { APP_NAME } from "../../../shared/app";
 import { cleanName } from "../../../shared/protocol";
 import { useStartCall } from "../call/useStartCall";
-import type { Account } from "../lib/account";
 import { useConnected } from "../lib/socket";
 import { saveName, useSavedName } from "../lib/storage";
 import { useColors } from "../theme";
-import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { NameField } from "../ui/Field";
 import { Hero } from "../ui/Hero";
@@ -19,8 +16,8 @@ import { Pitch } from "../ui/Pitch";
 import { Screen } from "../ui/Screen";
 import { Txt } from "../ui/Txt";
 
-/** Starts or joins a call by link. `account` is who is signed in, if anyone. */
-export function Home({ account }: { account?: Account }) {
+/** Starts or joins a call by link, without an account. */
+export function Home() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const typing = useKeyboardState((state) => state.isVisible);
@@ -41,30 +38,8 @@ export function Home({ account }: { account?: Account }) {
 
   return (
     <Screen blueTop>
-      <Hero
-        // A guest came here from Welcome.
-        back={!account}
-        top={
-          account && (
-            <Txt weight="semibold" color={colors.onAccent}>
-              {APP_NAME}
-            </Txt>
-          )
-        }
-        action={
-          account && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Your account"
-              hitSlop={8}
-              onPress={() => router.push("/account")}
-            >
-              <Avatar name={account.name} size={44} onBlue />
-            </Pressable>
-          )
-        }
-        style={[styles.hero, typing && styles.tight]}
-      >
+      {/* Back goes to Welcome, where you can sign in. */}
+      <Hero back style={[styles.hero, typing && styles.tight]}>
         <Pitch lede="Send a friend the link and watch each other type. Nothing is saved." small={typing} />
       </Hero>
       <View style={[styles.form, { paddingBottom: typing ? 12 : Math.max(insets.bottom, 20) }]}>

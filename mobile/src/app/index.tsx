@@ -1,8 +1,8 @@
 import { useAccount } from "../lib/account";
-import { Home } from "../screens/Home";
+import { Friends } from "../screens/Friends";
 import { Welcome } from "../screens/Welcome";
 
 export default function Index() {
   const account = useAccount();
-  return account ? <Home account={account} /> : <Welcome />;
+  return account ? <Friends account={account} /> : <Welcome />;
 }

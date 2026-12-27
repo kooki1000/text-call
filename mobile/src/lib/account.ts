@@ -4,6 +4,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { authMessage } from "./authMessage";
+import { forgetFriends } from "./friends";
 import { SERVER_ORIGIN, SERVER_URL } from "./server";
 import { socket } from "./socket";
 import { loadAccount, saveAccount, saveName } from "./storage";
@@ -23,6 +24,7 @@ const listeners = new Set<() => void>();
 function set(next: Account | null) {
   // Calls use the account's name, until it is changed for one of them.
   if (next && next.name !== account?.name) saveName(next.name);
+  if (next?.username !== account?.username) forgetFriends();
   account = next;
   version++;
   saveAccount(next);
