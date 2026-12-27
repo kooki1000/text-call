@@ -236,6 +236,11 @@ A white handset beside a typing caret, on the brand blue (`app/public/icon.svg`)
 - Keep the caret on the same line as the last word. In the mockup it can wrap onto its own line.
 - The friend's words in the mockup are scripted.
 
-## Not designed yet
+## Screens without a mockup
 
-- Missed call and reconnecting
+- A link with no call to join shows a title, one line and a **Home** button, centered. The titles are "Missed call", "Call ended", "Call in progress" (the call is full) and "No call here".
+- While a friend reconnects, "Reconnecting…" takes the timer's place, or shows in their row in a group. When your own phone is offline, it reads "You're offline. Reconnecting…".
+
+## Not built yet
+
+Sign-in, the friends list and calling a friend are drawn on the [Sign-in and friends](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-friends) page of the mockups, and the mobile app on the [iPhone and Android](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-app) page. Both designs are approved. This spec will describe them as they're built.
