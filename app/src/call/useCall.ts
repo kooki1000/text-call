@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Lines, LinkState, Outcome, SeatView, Seated, Someone } from "../../../shared/protocol";
+import type { Lines, LinkState, Outcome, Person, SeatView, Seated, Someone } from "../../../shared/protocol";
 import type { Receipt } from "../../../shared/receipt";
 import { holdBack } from "../route";
 import { socket } from "../socket";
@@ -15,6 +15,8 @@ export type CallState =
   | { screen: "seat"; view: SeatView; link: string; startedAt: number; lines?: Lines }
   /** "leaving" is after your own hang-up, while the server hasn't answered. */
   | { screen: "over"; reason: Outcome | "full" | "unknown" | "leaving" }
+  /** A friend you rang didn't pick up. */
+  | { screen: "unanswered"; friend: Person }
   | { screen: "receipt"; receipt: Receipt };
 
 /** This phone's side of one call, kept up to date by the server. */
@@ -25,9 +27,13 @@ export function useCall(id: string) {
     return loadLeaving(id) ? { screen: "over", reason: "leaving" } : { screen: "loading" };
   });
 
+  // Who this call rang, if it was a call to a friend.
+  const rang = useRef<Person>(undefined);
+
   const finish = useCallback(
     (reason: Outcome | "full" | "unknown") => {
       clearSeat(id);
+      if (reason === "missed" && rang.current) return setState({ screen: "unanswered", friend: rang.current });
       setState({ screen: "over", reason });
     },
     [id],
@@ -46,6 +52,7 @@ export function useCall(id: string) {
     (view: SeatView, link?: string, lines?: Lines) => {
       // Once you've hung up, only the answer to that counts.
       if (loadLeaving(id)) return;
+      if (view.calling) rang.current = view.calling;
       if (view.phase !== "ringing" && view.phase !== "live") {
         return view.receipt ? showReceipt(view.receipt) : finish(view.phase);
       }

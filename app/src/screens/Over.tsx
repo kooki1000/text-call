@@ -7,7 +7,7 @@ import { Screen } from "../ui/Screen";
 type Reason = Extract<CallState, { screen: "over" }>["reason"];
 
 const messages: Record<Reason, [title: string, text: string]> = {
-  ended: ["Call ended", "Nothing was saved."],
+  ended: ["Call ended", "What you typed wasn’t saved."],
   leaving: ["Call ended", "Getting your receipt…"],
   missed: ["Missed call", "The call stopped ringing before anyone answered."],
   full: ["Call in progress", "There is no room for anyone else."],
