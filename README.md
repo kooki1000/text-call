@@ -68,7 +68,7 @@ To work on the code, run `bun run dev` and open http://localhost:5173. Before co
 - It isn't hosted. Both phones have to be on the same Wi-Fi as the computer, and some networks don't let devices reach each other.
 - The friend's link is plain HTTP, so what you type isn't encrypted on the way. Don't use it for anything private.
 - It rings only while the page is open. A closed phone won't ring.
-- A call is between two people, and a line holds 120 characters.
+- A call is between two people, and a line holds 120 characters, or 60 in Japanese, Chinese or Korean.
 - Restarting the server ends every call.
 - A browser stays silent until the page is tapped, so the first ring can start late.
 - It needs iOS 17.5 or Chrome 123, or later.

@@ -1,7 +1,7 @@
 import { colorVars } from "@astryxdesign/core/theme/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useRef } from "react";
-import { lineLength, type LineState } from "../../../shared/protocol";
+import { lineWidth, type LineState } from "../../../shared/protocol";
 import { Caret } from "../ui/Caret";
 import { useFit } from "./useFit";
 
@@ -20,7 +20,7 @@ export function LineView({ line, typing, mine, caret = true, placeholder }: Prop
   const lines = useRef<HTMLDivElement>(null);
   // On a short screen the current line shrinks, and at the last step the previous one goes.
   const step = useFit(lines, `${line.previous}\n${line.current}\n${placeholder}`, 3);
-  const long = lineLength(line.current) > 72;
+  const long = lineWidth(line.current) > 72;
   const size = sizes[Math.min(step, 2) + (long ? 1 : 0)];
 
   return (
@@ -85,5 +85,5 @@ const styles = stylex.create({
   },
 });
 
-// A line past 72 characters takes the next size down.
+// A line wider than 72 letters takes the next size down.
 const sizes = [styles.size28, styles.size22, styles.size17, styles.size15];

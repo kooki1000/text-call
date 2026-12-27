@@ -1,7 +1,7 @@
 import { colorVars } from "@astryxdesign/core/theme/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { Ref } from "react";
-import { MAX_NAME, clampLine } from "../../../shared/protocol";
+import { clampName } from "../../../shared/protocol";
 
 interface Props {
   value: string;
@@ -27,7 +27,7 @@ export function NameField({ value, onChange, onEnter, onBlur, placeholder, inCal
         {...stylex.props(styles.input, inCall && styles.inputInCall)}
         value={value}
         placeholder={placeholder}
-        onChange={(event) => onChange(clampLine(event.target.value, MAX_NAME))}
+        onChange={(event) => onChange(clampName(event.target.value))}
         onKeyDown={(event) => {
           // While composing, Return picks a word.
           if (event.key !== "Enter" || event.nativeEvent.isComposing) return;

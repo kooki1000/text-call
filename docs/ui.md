@@ -35,7 +35,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 | --- | --- | --- |
 | 40px, line height 1.1 | 600 | Home and Receipt headlines |
 | 28px | 600 | Screen title, caller's name |
-| 28px, line height 1.25 | 400 | Current line in a call (22px past 72 characters) |
+| 28px, line height 1.25 | 400 | Current line in a call (22px past 72 characters, or 36 in Japanese) |
 | 17px, line height 1.35 | 400, 500, 600 | Body text, buttons, names |
 | 13px | 400 | Call timer, characters left, column names, labels under call buttons |
 
@@ -103,12 +103,12 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 - The top row has their avatar (40px), name, call timer and the End call button. There is no other header.
 - Text is left-aligned and anchored to the bottom of each half, so typed words don't shift sideways.
 - Each half shows the previous line (17px, one line) above the current one.
-- When both lines don't fit, as on a small phone with the keyboard open, the current line steps down through 22px, 17px and 15px. If it still doesn't fit, the previous line is hidden. A very long line in full-width characters, such as Japanese, can still be cut off at the top.
+- When both lines don't fit, as on a small phone with the keyboard open, the current line steps down through 22px, 17px and 15px. If it still doesn't fit, the previous line is hidden. With very little room, about 300px above the keyboard or less, a full line can still be cut off at the top.
 
 **Behavior**
 
 - Both sides update on every keystroke, including deletions. There is no send button.
-- A line holds up to 120 characters. "N left" appears for the last 20.
+- A line holds up to 120 characters. Wide characters, such as Japanese, Chinese, Korean and emoji, count as two, so a line holds 60 of them. "N left" appears for the last 20.
 - Return starts a new line. The current one becomes the previous line.
 - The clear button (✕) shows only when your line has text.
 - Tapping anywhere in your half opens the keyboard.
