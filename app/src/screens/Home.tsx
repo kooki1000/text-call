@@ -87,9 +87,6 @@ export function Home() {
 const wide = "@media (min-width: 901px)";
 const tiny = "@media (max-width: 379px)";
 
-// Room for the headline's second line at full size.
-const roomy = "@media (min-width: 1160px)";
-
 const styles = stylex.create({
   screen: {
     display: { default: "flex", [wide]: "grid" },
@@ -129,7 +126,8 @@ const styles = stylex.create({
     gap: { default: 16, [wide]: 20 },
   },
   title: {
-    fontSize: { default: 40, [tiny]: 36, [wide]: 48, [roomy]: 64 },
+    // Grows with its half of a computer's screen, which keeps it to two lines.
+    fontSize: { default: 40, [tiny]: 36, [wide]: "min(64px, calc(7vw - 19px))" },
     lineHeight: { default: 1.1, [wide]: 1.04 },
     letterSpacing: { default: "-0.03em", [wide]: "-0.04em" },
   },

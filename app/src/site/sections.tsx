@@ -505,7 +505,7 @@ const styles = stylex.create({
   },
   huge: {
     margin: 0,
-    fontSize: { default: 104, [narrow]: 54, [tiny]: 46 },
+    fontSize: { default: 104, [narrow]: 54, [tiny]: 44 },
     lineHeight: 1,
     letterSpacing: "-0.045em",
   },

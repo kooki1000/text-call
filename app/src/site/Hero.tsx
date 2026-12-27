@@ -6,7 +6,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { colorVars } from "@astryxdesign/core/theme/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { BuzzButton } from "../call/BuzzButton";
 import { CallScreen } from "../call/CallScreen";
 import { Caret } from "../ui/Caret";
@@ -16,6 +16,10 @@ import { common } from "./common";
 import { useDemo } from "./useDemo";
 
 const noop = () => {};
+
+/** A key that writes or deletes, unlike the ones that move around the page. */
+const writes = ({ key, ctrlKey, metaKey }: KeyboardEvent) =>
+  !ctrlKey && !metaKey && (key.length === 1 || ["Backspace", "Enter", "Process", "Dead", "Unidentified"].includes(key));
 
 /** The headline, and a call between two phones that the visitor can type into. */
 export function Hero() {
@@ -55,8 +59,8 @@ export function Hero() {
           <div {...stylex.props(styles.mine)}>
             <div {...stylex.props(styles.caption)}>Try it: type on Mia’s phone</div>
             <Phone xstyle={[styles.phone, styles.typable]}>
-              {/* Typing into it, or tapping Buzz, makes it yours. */}
-              <Small onFocus={takeOver}>
+              {/* Tapping or typing into it makes it yours. */}
+              <Small onUse={takeOver}>
                 <CallScreen
                   embedded
                   friends={[{ seat: 1, name: "Sam", line: sam.line, typing: sam.typing, here: true }]}
@@ -71,7 +75,12 @@ export function Hero() {
             </Phone>
           </div>
 
-          <div {...stylex.props(styles.try)} onFocus={takeOver}>
+          <div
+            role="presentation"
+            {...stylex.props(styles.try)}
+            onClick={takeOver}
+            onKeyDown={(event) => writes(event) && takeOver()}
+          >
             <TextInput
               label="Try it: type as Mia"
               placeholder="Say something to Sam…"
@@ -116,9 +125,16 @@ export function Hero() {
 }
 
 /** A 390 × 640 screen, scaled down to the phone drawn around it. */
-function Small({ children, inert, onFocus }: { children: ReactNode; inert?: boolean; onFocus?: () => void }) {
+function Small({ children, inert, onUse }: { children: ReactNode; inert?: boolean; onUse?: () => void }) {
   return (
-    <div {...stylex.props(styles.view)} inert={inert} onFocus={onFocus}>
+    // Not on focus, so tabbing through leaves the demo playing.
+    <div
+      role="presentation"
+      {...stylex.props(styles.view)}
+      inert={inert}
+      onClick={onUse}
+      onKeyDown={(event) => writes(event) && onUse?.()}
+    >
       <div {...stylex.props(styles.app)}>{children}</div>
     </div>
   );
@@ -154,16 +170,17 @@ const shake = stylex.keyframes({
 const narrow = "@media (max-width: 900px)";
 const tiny = "@media (max-width: 379px)";
 
-// Two columns need room for both phones beside the headline.
+// Two columns need room for both phones beside the headline. Below 1280px the
+// phones shrink, and the headline grows with the width so that it clears them.
 const stacked = "@media (max-width: 1079px)";
-const squeezed = "@media (min-width: 1080px) and (max-width: 1159px)";
+const squeezed = "@media (min-width: 1080px) and (max-width: 1279px)";
 
 const styles = stylex.create({
   hero: {
     display: "grid",
     gridTemplateColumns: { default: "minmax(0, 1fr) auto", [stacked]: "minmax(0, 1fr)" },
     alignItems: "end",
-    gap: { default: 48, [stacked]: 32 },
+    gap: 32,
     paddingTop: { default: 24, [stacked]: 28 },
   },
   say: {
@@ -172,7 +189,7 @@ const styles = stylex.create({
   },
   title: {
     margin: 0,
-    fontSize: { default: 64, [squeezed]: 52, [narrow]: 44, [tiny]: 38 },
+    fontSize: { default: 64, [squeezed]: "min(64px, calc((100vw - 736px) / 7))", [narrow]: 44, [tiny]: 38 },
     lineHeight: 1.04,
     letterSpacing: "-0.04em",
   },

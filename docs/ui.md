@@ -55,7 +55,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 
 The front page says what a text call is, for someone who has never seen one. It uses the app's colors and type, at a larger size, and scrolls like any web page. Its headings are in sentence case, like the app's. The design is the "Main page" tab of the [mockups](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA).
 
-- The top is blue: the headline, what the app does, **Start a call**, and two phones in a call. The call types to itself until you type on Mia's phone, or tap its Buzz button. From then on it is yours.
+- The top is blue: the headline, what the app does, **Start a call**, and two phones in a call. The call types to itself until you tap or type on Mia's phone. From then on it is yours. Tabbing through leaves it playing.
 - The phones are the app's own call screen, so they stay true to it. The pictures further down are screenshots, taken at 390px wide, in light and dark.
 - The headline types "texting", takes it back and types "typing".
 - **Pause** stops both. With reduced motion on, nothing moves until you press **Play**.
