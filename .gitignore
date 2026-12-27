@@ -7,7 +7,8 @@
 .LSOverride
 
 # Finder's custom folder icon. The name ends in a carriage return.
-Icon
+Icon
+
 
 # Thumbnails
 ._*
@@ -173,6 +174,10 @@ dist
 bun-debug.log*
 
 # bun.lock is left out of this file on purpose. Commit it.
+
+### Ringtype's data ###
+# Password hashes, sessions and the secret that signs them. Never commit these.
+/data/
 
 ### Local certificates ###
 # Used to test over HTTPS on the local network. Never commit private keys.

@@ -1,0 +1,124 @@
+/** Accounts and who is signed in. Better Auth runs inside this server and keeps them in SQLite. */
+
+import type { Database } from "bun:sqlite";
+import { betterAuth, type BetterAuthOptions } from "better-auth";
+import { APIError } from "better-auth/api";
+import { getMigrations } from "better-auth/db/migration";
+import { username } from "better-auth/plugins/username";
+import { APP_NAME } from "../shared/app";
+import { MAX_USERNAME, MIN_PASSWORD } from "../shared/account";
+import { cleanName } from "../shared/protocol";
+
+/** Where Better Auth's requests live. */
+export const AUTH_PATH = "/api/auth/";
+
+/** Set from the connection, so a phone can't claim another address to get more password guesses. */
+const IP_HEADER = "x-ringtype-ip";
+
+const LOOPBACK = ["localhost", "127.0.0.1", "[::1]"];
+
+interface Settings {
+  database: Database;
+  /** Signs the session cookies. Changing it signs everyone out. */
+  secret: string;
+  /** The names and addresses this computer is reached by over HTTPS, besides localhost. */
+  hosts: string[];
+}
+
+const inUrl = (host: string) => (host.includes(":") && !host.startsWith("[") ? `[${host}]` : host);
+/** A host with or without a port. */
+const anyPort = (hosts: string[]) => hosts.map(inUrl).flatMap((host) => [host, `${host}:*`]);
+
+const refuse = (message: string) => new APIError("BAD_REQUEST", { message });
+const answer = (status: number, code: string, message: string) => Response.json({ code, message }, { status });
+
+export async function createAuth({ database, secret, hosts }: Settings) {
+  const httpsNames = [...LOOPBACK, ...hosts.map((host) => inUrl(host.toLowerCase()))];
+
+  const options = (protocol: "http" | "https", allowed: string[]) =>
+    ({
+      appName: APP_NAME,
+      database,
+      secret,
+      baseURL: { allowedHosts: anyPort(allowed), protocol },
+      emailAndPassword: {
+        enabled: true,
+        minPasswordLength: MIN_PASSWORD,
+        // Argon2id is built into Bun, and OWASP puts it ahead of Better Auth's own scrypt.
+        password: {
+          hash: (password) => Bun.password.hash(password.normalize("NFKC"), "argon2id"),
+          verify: ({ password, hash }) => Bun.password.verify(password.normalize("NFKC"), hash),
+        },
+      },
+      plugins: [
+        username({
+          maxUsernameLength: MAX_USERNAME,
+          usernameValidator: (name) => /^[a-z0-9_]+$/i.test(name),
+          // Friends add each other by it.
+          immutableUsername: true,
+          // No second, free-form spelling: anyone could set it to someone else's name.
+          displayUsername: false,
+        }),
+      ],
+      databaseHooks: {
+        user: {
+          create: {
+            // The name shown in calls follows the same rules as one typed for a single call.
+            before: async (user) => {
+              const { username: handle } = user as { username?: string };
+              if (!handle) throw refuse("A username is required");
+              return { data: { ...user, name: cleanName(user.name) || handle } };
+            },
+          },
+          update: {
+            before: async (changes) => {
+              if ("username" in changes && !changes.username) throw refuse("A username is required");
+              if (changes.name === undefined) return;
+              const name = cleanName(changes.name);
+              if (!name) throw refuse("A name is required");
+              return { data: { ...changes, name } };
+            },
+          },
+        },
+      },
+      // Off by default outside production. Password guesses get 3 tries in 10 seconds.
+      rateLimit: { enabled: true },
+      advanced: {
+        cookiePrefix: "ringtype",
+        // Said outright, or Better Auth skips both checks when NODE_ENV is "test".
+        disableCSRFCheck: false,
+        disableOriginCheck: false,
+        ipAddress: { ipAddressHeaders: [IP_HEADER] },
+      },
+    }) satisfies BetterAuthOptions;
+
+  // One each, since only a cookie sent over HTTPS can be marked Secure.
+  const overHttps = betterAuth(options("https", httpsNames));
+  const overHttp = betterAuth(options("http", LOOPBACK));
+
+  await (await getMigrations(overHttps.options)).runMigrations();
+
+  return {
+    async handle(request: Request, ip: string | undefined): Promise<Response> {
+      const url = new URL(request.url);
+      const secure = url.protocol === "https:";
+      // Others on the Wi-Fi can read plain HTTP, so only this computer may send a password that way.
+      if (!secure && !LOOPBACK.includes(url.hostname)) return answer(403, "HTTPS_REQUIRED", "Sign-in needs HTTPS");
+      if (secure && !httpsNames.includes(url.hostname)) return answer(421, "UNKNOWN_HOST", "Not this server's name");
+      // A browser names the page that sends a POST. Better Auth only checks it on some routes when
+      // there's no cookie, so it's checked here for all of them.
+      const origin = request.headers.get("Origin");
+      if (request.method !== "GET" && origin && origin !== url.origin) {
+        return answer(403, "INVALID_ORIGIN", "Invalid origin");
+      }
+      const headers = new Headers(request.headers);
+      headers.delete(IP_HEADER);
+      if (ip) headers.set(IP_HEADER, ip);
+      const response = await (secure ? overHttps : overHttp).handler(new Request(request, { headers }));
+      response.headers.set("Cache-Control", "no-store");
+      return response;
+    },
+  };
+}
+
+export type Auth = Awaited<ReturnType<typeof createAuth>>;

@@ -1,8 +1,7 @@
 import { mkdirSync } from "node:fs";
-import { hostname } from "node:os";
 import { dirname } from "node:path";
 import { config } from "../server/config";
-import { lanAddresses } from "../server/network";
+import { ownHosts } from "../server/network";
 
 const mkcert = Bun.which("mkcert");
 if (!mkcert) {
@@ -15,13 +14,9 @@ const run = (...args: string[]) => {
   if (exitCode !== 0) process.exit(exitCode);
 };
 
-const localName = hostname().endsWith(".local") ? hostname() : `${hostname()}.local`;
-const hosts = ["localhost", "127.0.0.1", "::1", localName.toLowerCase(), ...lanAddresses()];
-if (config.linkHost) hosts.push(config.linkHost);
-
 mkdirSync(dirname(config.certFile), { recursive: true });
 run("-install");
-run("-cert-file", config.certFile, "-key-file", config.keyFile, ...hosts);
+run("-cert-file", config.certFile, "-key-file", config.keyFile, ...ownHosts(config.linkHost));
 
 const { stdout } = Bun.spawnSync([mkcert, "-CAROOT"]);
 console.log(`

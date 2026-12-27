@@ -3,6 +3,7 @@ import { Server, type Socket } from "socket.io";
 import { BUZZ_INTERVAL_MS, LINES_PER_SECOND, LINE_BURST, MAX_MESSAGE_BYTES, isLineState } from "../shared/protocol";
 import type { ClientToServer, SeatNumber, Seated, ServerToClient } from "../shared/protocol";
 import { isTally } from "../shared/receipt";
+import { AUTH_PATH, type Auth } from "./auth";
 import { createCalls } from "./calls";
 import { createLimiter } from "./limiter";
 import { staticFiles } from "./static";
@@ -24,8 +25,8 @@ function leaveSeat(phone: Phone) {
   return seat;
 }
 
-/** The app's files and its calls, ready to be served on one or more ports. */
-export function createApp({ distDir, linkBase }: { distDir: string; linkBase: () => string }) {
+/** The app's files, its accounts and its calls, ready to be served on one or more ports. */
+export function createApp({ distDir, linkBase, auth }: { distDir: string; linkBase: () => string; auth: Auth }) {
   const io = new Server<ClientToServer, ServerToClient, Record<string, never>, SocketData>({ serveClient: false });
   // A short heartbeat notices a locked phone within about ten seconds.
   const engine = new Engine({
@@ -158,8 +159,12 @@ export function createApp({ distDir, linkBase }: { distDir: string; linkBase: ()
         websocket,
         idleTimeout,
         maxRequestBodySize,
-        fetch: (request, server) =>
-          new URL(request.url).pathname === "/socket.io/" ? engine.handleRequest(request, server) : serveFiles(request),
+        fetch: (request, server) => {
+          const { pathname } = new URL(request.url);
+          if (pathname === "/socket.io/") return engine.handleRequest(request, server);
+          if (pathname.startsWith(AUTH_PATH)) return auth.handle(request, server.requestIP(request)?.address);
+          return serveFiles(request);
+        },
       });
     },
   };

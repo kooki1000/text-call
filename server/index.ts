@@ -1,15 +1,18 @@
 import { existsSync } from "node:fs";
 import { APP_NAME } from "../shared/app";
 import { createApp } from "./app";
+import { createAuth } from "./auth";
 import { config } from "./config";
-import { lanAddresses } from "./network";
+import { openData } from "./data";
+import { lanAddresses, ownHosts } from "./network";
 
 // Looked up each time, so a new call still works after the computer changes network.
 const host = () => config.linkHost ?? lanAddresses()[0] ?? "localhost";
 
 // Friends open the call link over plain HTTP, so they need no certificate.
 const linkBase = () => `http://${host()}:${config.devAppPort ?? config.httpPort}`;
-const app = createApp({ distDir: config.distDir, linkBase });
+const auth = await createAuth({ ...openData(config.dataDir), hosts: ownHosts(config.linkHost) });
+const app = createApp({ distDir: config.distDir, linkBase, auth });
 app.serve(config.httpPort);
 
 // The share sheet and home screen install only work over HTTPS.

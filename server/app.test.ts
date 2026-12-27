@@ -1,9 +1,12 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { io, type Socket } from "socket.io-client";
 import type { ClientToServer, LineState, SeatNumber, ServerToClient } from "../shared/protocol";
+import { Database } from "bun:sqlite";
 import { createApp } from "./app";
+import { createAuth } from "./auth";
 
-const app = createApp({ distDir: import.meta.dir, linkBase: () => "http://phone.test" });
+const auth = await createAuth({ database: new Database(":memory:"), secret: "test".repeat(8), hosts: [] });
+const app = createApp({ distDir: import.meta.dir, linkBase: () => "http://phone.test", auth });
 let server: ReturnType<typeof app.serve>;
 type Phone = Socket<ServerToClient, ClientToServer>;
 const phones: Phone[] = [];
