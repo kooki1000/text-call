@@ -4,9 +4,12 @@ import type { ClientToServer, LineState, SeatNumber, ServerToClient } from "../s
 import { Database } from "bun:sqlite";
 import { createApp } from "./app";
 import { createAuth } from "./auth";
+import { createFriends } from "./friends";
 
-const auth = await createAuth({ database: new Database(":memory:"), secret: "test".repeat(8), hosts: [] });
-const app = createApp({ distDir: import.meta.dir, linkBase: () => "http://phone.test", auth });
+const database = new Database(":memory:");
+const auth = await createAuth({ database, secret: "test".repeat(8), hosts: [] });
+const friends = createFriends(database);
+const app = createApp({ distDir: import.meta.dir, linkBase: () => "http://phone.test", auth, friends });
 let server: ReturnType<typeof app.serve>;
 type Phone = Socket<ServerToClient, ClientToServer>;
 const phones: Phone[] = [];

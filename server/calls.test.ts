@@ -1,21 +1,27 @@
 import { expect, test } from "bun:test";
 import { MAX_PEOPLE, type SeatNumber } from "../shared/protocol";
 import { emptyTally } from "../shared/receipt";
-import { CALLER_RETURN_MS, HOLD_MS, MAX_SEATS, RECEIPT_MS, RING_MS, createCalls } from "./calls";
+import { CALLER_RETURN_MS, FRIEND_RING_MS, HOLD_MS, MAX_SEATS, RECEIPT_MS, RING_MS, createCalls } from "./calls";
 
 function setup() {
   let time = 0;
   const timers = new Set<{ run: () => void; at: number }>();
   const changes: string[] = [];
-  const calls = createCalls((id) => changes.push(id), {
+  const rung: string[] = [];
+  const clock = {
     now: () => time,
-    set(run, wait) {
+    set(run: () => void, wait: number) {
       const timer = { run, at: time + wait };
       timers.add(timer);
       return timer;
     },
-    clear: (timer) => timers.delete(timer as { run: () => void; at: number }),
-  });
+    clear: (timer: unknown) => timers.delete(timer as { run: () => void; at: number }),
+  };
+  const calls = createCalls(
+    (id) => changes.push(id),
+    clock,
+    (username) => rung.push(username),
+  );
   const pass = (ms: number) => {
     time += ms;
     for (const timer of timers) {
@@ -25,7 +31,7 @@ function setup() {
       }
     }
   };
-  return { calls, pass, changes };
+  return { calls, pass, changes, rung };
 }
 
 const friendKey = "f".repeat(32);
@@ -325,4 +331,56 @@ test("a call stops taking people who come and go", () => {
   expect(calls.linkState(id)).toEqual({ kind: "full" });
   expect(calls.answer(id, "Jun", keys[3])).toBeNull();
   expect(calls.view(id, caller).room).toBe(0);
+});
+
+const sam = { username: "sam", name: "Sam" };
+const mia = { username: "mia", name: "Mia" };
+
+test("a call to a friend rings them until it gives up, sooner than a link does", () => {
+  const { calls, pass, rung } = setup();
+  const { id } = calls.create("Koki", "koki", sam)!;
+  expect(calls.ringsFor("sam")).toEqual([{ id, from: { username: "koki", name: "Koki" } }]);
+  expect(calls.ringsFor("koki")).toEqual([]);
+  expect(calls.view(id, caller)).toMatchObject({ phase: "ringing", calling: sam });
+
+  pass(FRIEND_RING_MS);
+  expect(calls.linkState(id)).toEqual({ kind: "missed" });
+  expect(calls.ringsFor("sam")).toEqual([]);
+  expect(rung).toEqual(["sam", "sam"]);
+});
+
+test("the friend being rung ends the call by declining, and stops being rung by answering", () => {
+  const { calls, pass, rung } = setup();
+  const first = calls.create("Koki", "koki", sam)!;
+  // Someone else with the link turning it down is like any call.
+  calls.decline(first.id, "Mia", "mia");
+  expect(calls.view(first.id, caller)).toMatchObject({ phase: "ringing", declinedBy: "Mia" });
+  calls.decline(first.id, "Sam", "sam");
+  expect(calls.linkState(first.id)).toEqual({ kind: "missed" });
+
+  const second = calls.create("Koki", "koki", sam)!;
+  rung.length = 0;
+  calls.answer(second.id, "Sam", friendKey, "sam");
+  expect(rung).toEqual(["sam"]);
+  expect(calls.ringsFor("sam")).toEqual([]);
+  expect(calls.view(second.id, caller)).not.toHaveProperty("calling");
+  // The ring's time limit is gone with it.
+  pass(FRIEND_RING_MS);
+  expect(calls.view(second.id, caller).phase).toBe("live");
+});
+
+test("one account rings one friend at a time, and not one it has stopped being friends with", () => {
+  const { calls } = setup();
+  const link = calls.create("Koki", "koki")!;
+  const first = calls.create("Koki", "koki", sam)!;
+  const second = calls.create("Koki", "koki", mia)!;
+  expect(calls.linkState(first.id)).toEqual({ kind: "missed" });
+  expect(calls.ringsFor("sam")).toEqual([]);
+  // A call by link isn't one of them.
+  expect(calls.linkState(link.id).kind).toBe("ringing");
+
+  calls.stopRingingBetween("sam", "koki");
+  expect(calls.linkState(second.id).kind).toBe("ringing");
+  calls.stopRingingBetween("mia", "koki");
+  expect(calls.linkState(second.id)).toEqual({ kind: "missed" });
 });

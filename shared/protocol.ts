@@ -85,6 +85,34 @@ export interface Someone {
   username?: string;
 }
 
+/** Someone with an account. */
+export interface Person {
+  username: string;
+  /** What they're called in calls. */
+  name: string;
+}
+
+/** Your friends list, as the server sends it to a signed-in connection. */
+export interface Friends {
+  friends: (Person & { online: boolean })[];
+  /** Requests waiting for your answer. */
+  requests: Person[];
+  /** The usernames you've asked who haven't accepted yet. */
+  sent: string[];
+}
+
+/**
+ * What came of asking someone to be friends. "friends" means you are now, or
+ * already were. Null if the connection isn't signed in.
+ */
+export type AddResult = "sent" | "friends" | "unknown" | "self" | "tooMany" | null;
+
+/** A friend's call that is ringing for you. */
+export interface Ring {
+  id: string;
+  from: Person;
+}
+
 /** A call as one of its phones sees it. */
 export interface SeatView {
   phase: "ringing" | "live" | Outcome;
@@ -95,6 +123,8 @@ export interface SeatView {
   room: number;
   /** While the call rings, the last friend to turn it down. */
   declinedBy?: string;
+  /** While a call to a friend rings, who it rings. */
+  calling?: Person;
   /** How long the call has been live, in milliseconds. */
   elapsed: number;
   /** Sent with the end of a call that was hung up. */
@@ -150,6 +180,21 @@ export interface ClientToServer {
   line: (line: LineState, tally: Tally) => void;
   /** Shakes everyone else's screen. */
   buzz: () => void;
+  // The rest need a signed-in connection. What they change comes back as `friends`.
+  /** Asks someone to be friends by username, or accepts them if they asked first. */
+  addFriend: (username: string, reply: (result: AddResult) => void) => void;
+  acceptFriend: (username: string) => void;
+  /** Ends a friendship, declines their request or takes back yours. They aren't told. */
+  removeFriend: (username: string) => void;
+  /**
+   * Starts a call that rings a friend, to be taken up with `rejoin` like any
+   * other. "offline" if they don't have Ringtype open, and null if they aren't a friend.
+   */
+  callFriend: (
+    username: string,
+    name: string,
+    reply: (call: { id: string; key: string } | "offline" | null) => void,
+  ) => void;
 }
 
 export interface ServerToClient {
@@ -157,4 +202,11 @@ export interface ServerToClient {
   link: (state: LinkState) => void;
   line: (seat: SeatNumber, line: LineState) => void;
   buzz: (seat: SeatNumber) => void;
+  /** Your whole list, on connecting and after every change. */
+  friends: (list: Friends) => void;
+  /**
+   * Every friend's call ringing for you, on connecting and after every change.
+   * Answer or decline one with its id.
+   */
+  ringing: (calls: Ring[]) => void;
 }

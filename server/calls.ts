@@ -1,11 +1,23 @@
 /** Who is in each call and what state it is in. Nothing here is written to disk. */
 
 import { MAX_PEOPLE, cleanName, emptyLine, isSeatKey } from "../shared/protocol";
-import type { LineState, Lines, LinkState, Outcome, SeatNumber, SeatView, Someone } from "../shared/protocol";
+import type {
+  LineState,
+  Lines,
+  LinkState,
+  Outcome,
+  Person,
+  Ring,
+  SeatNumber,
+  SeatView,
+  Someone,
+} from "../shared/protocol";
 import { TYPING_MS, emptyTally, type Receipt, type Tally } from "../shared/receipt";
 
 /** How long an unanswered call rings. */
 export const RING_MS = 5 * 60_000;
+/** A call to a friend rings their open app, so it gives up sooner. */
+export const FRIEND_RING_MS = 45_000;
 /** How long a live call waits for a dropped phone. */
 export const HOLD_MS = 30_000;
 /** A caller who was away sending the link when the friend answered gets longer. */
@@ -43,6 +55,8 @@ interface Call {
   seats: Seat[];
   live: boolean;
   declinedBy?: string;
+  /** Set on a call to a friend. Their account is rung until the call is answered. */
+  ring?: { from: string; to: Person };
   answeredAt: number;
   answeredOn: number;
   ringing?: unknown;
@@ -104,8 +118,15 @@ const someone = ({ number, name, here }: Seat): Someone => ({ seat: number, name
 /** Only the people in a call are told who is signed in, not everyone who has its link. */
 const inCall = (seat: Seat): Someone => ({ ...someone(seat), ...(seat.username && { username: seat.username }) });
 
-/** `onChange` runs whenever what a phone should see may have changed. */
-export function createCalls(onChange: (id: string) => void, clock = realClock) {
+/**
+ * `onChange` runs whenever what a phone should see may have changed, and
+ * `onRing` whenever the calls ringing an account have.
+ */
+export function createCalls(
+  onChange: (id: string) => void,
+  clock = realClock,
+  onRing: (username: string) => void = () => {},
+) {
   const open = new Map<string, Call>();
   const finished = new Map<string, Finished>();
 
@@ -162,6 +183,7 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
     finished.set(call.id, record);
     if (finished.size > MAX_FINISHED) finished.delete(finished.keys().next().value!);
     onChange(call.id);
+    if (call.ring && !call.live) onRing(call.ring.to.username);
   }
 
   /** Someone goes for good. The call goes on while there are two people left. */
@@ -188,12 +210,21 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
     return seat ? seat.number : null;
   }
 
+  /** Gives up on calls still ringing a friend that `which` picks. */
+  function stopRinging(which: (ring: NonNullable<Call["ring"]>) => boolean) {
+    for (const call of open.values()) if (!call.live && call.ring && which(call.ring)) finish(call, "missed");
+  }
+
   return {
     seatOf,
 
-    create(name: unknown, username?: string) {
+    /** `to` makes it a call to that friend, from the account `username`. */
+    create(name: unknown, username?: string, to?: Person) {
       const clean = cleanName(name);
-      if (!clean || open.size >= MAX_OPEN) return null;
+      if (!clean) return null;
+      // One friend at a time, like a phone, so nobody can be rung by a pile of calls.
+      if (to) stopRinging((ring) => ring.from === username);
+      if (open.size >= MAX_OPEN) return null;
       const key = randomKey();
       const call: Call = {
         id: randomId(),
@@ -207,10 +238,25 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
         longestPause: 0,
         together: 0,
         togetherUntil: 0,
+        ring: to && username ? { from: username, to } : undefined,
       };
-      call.ringing = clock.set(() => finish(call, "missed"), RING_MS);
+      call.ringing = clock.set(() => finish(call, "missed"), call.ring ? FRIEND_RING_MS : RING_MS);
       open.set(call.id, call);
+      if (call.ring) onRing(call.ring.to.username);
       return { id: call.id, key };
+    },
+
+    /** The friends' calls ringing this account. */
+    ringsFor: (username: string): Ring[] =>
+      [...open.values()].flatMap((call) =>
+        !call.live && call.ring?.to.username === username
+          ? [{ id: call.id, from: { username: call.ring.from, name: call.seats[0]!.name } }]
+          : [],
+      ),
+
+    /** For two people who stop being friends while one is ringing the other. */
+    stopRingingBetween(a: string, b: string) {
+      stopRinging(({ from, to }) => (from === a && to.username === b) || (from === b && to.username === a));
     },
 
     linkState(id: string): LinkState {
@@ -238,16 +284,21 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
         call.answeredOn = Date.now();
         const caller = call.seats[0]!;
         if (!caller.here) holdSeat(call, caller, CALLER_RETURN_MS);
+        if (call.ring) onRing(call.ring.to.username);
       }
       checkCompany(call, now);
       onChange(id);
       return seat.number;
     },
 
-    /** Someone turned the call down. It keeps ringing, since others may have the link. */
-    decline(id: string, name: unknown) {
+    /**
+     * Someone turned the call down. It keeps ringing, since others may have the
+     * link, unless it was the friend being called: then it's over, unanswered.
+     */
+    decline(id: string, name: unknown, username?: string) {
       const call = open.get(id);
       if (!call || call.live) return;
+      if (username && call.ring?.to.username === username) return finish(call, "missed");
       call.declinedBy = cleanName(name) || "Your friend";
       onChange(id);
     },
@@ -366,6 +417,7 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
           .map(inCall),
         room: roomIn(call),
         declinedBy: call.declinedBy,
+        ...(!call.live && call.ring && { calling: call.ring.to }),
         elapsed: call.live ? Math.round(clock.now() - call.answeredAt) : 0,
       };
     },
