@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { LiveCall } from "../call/LiveCall";
@@ -20,7 +20,10 @@ export function CallPage({ id }: { id: string }) {
   const navigate = useNavigate();
   const { state, answer, decline, hangUp, rename, dismiss } = useCall(id);
   const textarea = useRef<HTMLTextAreaElement>(null);
-  const home = () => void navigate({ to: "/call" });
+  const { history } = useRouter();
+  // A friend's call that covered a receipt goes back to it instead of home.
+  const [overReceipt] = useState(() => history.location.state.overReceipt === true);
+  const home = () => (overReceipt ? history.back() : void navigate({ to: "/call" }));
   const { startLink, startFriend } = useStartCall();
   const [offline, setOffline] = useState(false);
 
@@ -31,15 +34,17 @@ export function CallPage({ id }: { id: string }) {
   // It stopped while still on the screen to answer it: answered on another of your devices, or given up.
   const stopped = friendRang && !ringing && state.screen === "incoming";
   useEffect(() => {
-    if (stopped) void navigate({ to: "/call", replace: true });
-  }, [stopped, navigate]);
+    if (!stopped) return;
+    if (overReceipt) history.back();
+    else void navigate({ to: "/call", replace: true });
+  }, [stopped, overReceipt, history, navigate]);
 
   // Once this call is over, a friend's can take the screen. Before then it's busy.
   const done =
     state.screen === "unanswered" ||
     state.screen === "receipt" ||
     (state.screen === "over" && state.reason !== "leaving");
-  useRingingScreen(!done, id);
+  useRingingScreen(!done, id, state.screen === "receipt");
 
   if (state.screen === "loading") return <Screen />;
   if (state.screen === "unanswered") {

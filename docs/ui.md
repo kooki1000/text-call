@@ -257,6 +257,7 @@ The front page says what a text call is, for someone who has never seen one. It 
 - Answering on one device stops the others. If the caller gives up first, it reads "Missed call".
 - It rings for 45 seconds. A decline and no answer look the same to the caller: "No answer", with **Call again**, **Send a link** and **Done**.
 - Calling someone offline reads "Sam is offline" and offers **Send a link**, which starts a call with a link.
+- A friend who calls while you're on a receipt, or is still ringing when you hang up, takes over the screen. **Decline**, or **Done** after their call, goes back to the receipt.
 - Once answered it is an ordinary call, with Add people and a receipt.
 
 ### Account
@@ -320,7 +321,6 @@ The iPhone and Android app has the screens above, without the main page. It is d
 - Signed in, it opens on Friends, and Home is only for calls without an account. Calls start out with your account's name.
 - Friends also has **Join with a link**, under **Call with a link**. With no connection it reads "Can’t reach the server. Trying again…" under the blue top.
 - **Add a friend** and removing one are sheets that come up from the bottom.
-- A friend's call that comes in over a receipt leaves it there to come back to.
 - **Create account** and **Sign in** say what went wrong above their button, such as "That username is taken." or "Wrong username or password."
 - On Account, the name is saved when you leave the field. The username has **Copy**. **Sign out** is at the bottom.
 - Home has **Join with a link** under **New call**, since a phone without the website's address bar needs a way in. It opens a screen with a **Link** field and **Paste**. Pasting a call link joins straight away, and anything else reads "That isn't a call link."
