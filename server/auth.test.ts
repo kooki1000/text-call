@@ -102,6 +102,8 @@ describe("accounts", () => {
   test("has no other way in, and no pictures", async () => {
     const byEmail = { email: "koki@example.com", password: PASSWORD };
     expect((await request("sign-in/email", byEmail)).status).toBe(404);
+    // It would let anyone try usernames far faster than a friend request can.
+    expect((await request("is-username-available", { username: "koki" })).status).toBe(404);
     const image = "javascript:alert(1)";
     expect((await signUp("eve", {}, { image })).status).toBe(400);
     const cookie = cookieFrom(await signIn("koki"));

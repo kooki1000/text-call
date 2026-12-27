@@ -109,7 +109,8 @@ The server has this and no screen uses it yet. The events and their types are in
 - Online means they have Ringtype open and are signed in, on any tab or device.
 - `callFriend` starts an ordinary call and rings every connection the friend has, which get it in `ringing`. They answer with `answer` or turn it down with `decline`, like any call.
 - It rings for 45 seconds. Declining, cancelling or unfriending ends it sooner, and to the caller a decline looks like no answer. An account rings one friend at a time.
-- Each account gets 10 requests at once and then one every 6 seconds, so usernames can't be tried one after another. It can have 200 requests out, counting those accepted.
+- Each account gets 10 requests at once and then one every 6 seconds, which keeps trying usernames slow. Signing up also says if one is taken, limited like signing in. Better Auth's `is-username-available` is turned off.
+- An account can have 200 requests out, counting those accepted.
 - Friendships are kept next to the accounts and are deleted with them.
 
 ## Calls

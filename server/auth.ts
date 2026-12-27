@@ -60,7 +60,8 @@ export async function createAuth({ database, secret, hosts }: Settings) {
       database,
       secret,
       // Signing in is by username. A second way would double the password guesses.
-      disabledPaths: ["/sign-in/email"],
+      // The other answers "is this username taken" to anyone, 100 times in 10 seconds.
+      disabledPaths: ["/sign-in/email", "/is-username-available"],
       baseURL: { allowedHosts: anyPort(allowed), protocol },
       emailAndPassword: {
         enabled: true,
