@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { BackHandler } from "react-native";
 import { LiveCall } from "../call/LiveCall";
 import { useCall } from "../call/useCall";
+import { useCallOver } from "../call/useRingingScreen";
 import { useStartCall } from "../call/useStartCall";
 import { useRings } from "../lib/friends";
 import { loadName } from "../lib/storage";
@@ -28,11 +29,14 @@ export function CallPage({ id }: { id: string }) {
   const rings = useRings().some((each) => each.id === id);
   const [friendRang, setFriendRang] = useState(rings);
   if (rings && !friendRang) setFriendRang(true);
-  // It stopped while still on the screen to answer it: answered on another of your devices, or given up.
+  // It stopped while still on the screen to answer it, as when you answer on another of your devices.
   const stopped = friendRang && !rings && state.screen === "incoming";
   useEffect(() => {
     if (stopped) home();
   }, [stopped]);
+
+  // A friend can ring through a finished call. A receipt is left until Done.
+  useCallOver(state.screen === "over" || state.screen === "unanswered");
 
   const done = () => {
     dismiss();
