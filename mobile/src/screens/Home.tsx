@@ -40,7 +40,7 @@ export function Home() {
     <Screen blueTop>
       {/* Back goes to Welcome, where you can sign in. */}
       <Hero back style={[styles.hero, typing && styles.tight]}>
-        <Pitch lede="Send a friend the link and watch each other type. Nothing is saved." small={typing} />
+        <Pitch lede="Send a friend the link and watch each other type. What you type is never saved." small={typing} />
       </Hero>
       <View style={[styles.form, { paddingBottom: typing ? 12 : Math.max(insets.bottom, 20) }]}>
         <NameField
