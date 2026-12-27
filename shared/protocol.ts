@@ -2,6 +2,7 @@
 
 import type { Receipt, Tally } from "./receipt";
 
+/** A line's limit in Latin letters. A wide character, such as a Japanese one, takes two. */
 export const MAX_LINE = 120;
 /** A phone sends at most one line update in this long. */
 export const SEND_INTERVAL_MS = 100;
@@ -21,23 +22,32 @@ export interface LineState {
 
 export const emptyLine: LineState = { n: 0, previous: "", current: "" };
 
-/** Characters as people count them, so an emoji isn't cut in half. */
+/** Characters as people count them, so an emoji isn't counted twice. */
 export const lineLength = (text: string) => [...text].length;
+
+// Japanese, Chinese and Korean characters, full-width forms and emoji.
+const WIDE =
+  /[\u1100-\u115f\u2e80-\u303e\u3041-\u33ff\u3400-\u4dbf\u4e00-\u9fff\ua000-\ua4cf\ua960-\ua97f\uac00-\ud7a3\uf900-\ufaff\ufe10-\ufe19\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\u{1b000}-\u{1b16f}\u{20000}-\u{3fffd}\p{Emoji_Presentation}]/u;
+
+/** How much room text takes, in Latin letters. Wide characters take about two. */
+export const lineWidth = (text: string) => [...text].reduce((width, char) => width + (WIDE.test(char) ? 2 : 1), 0);
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
-/** Cuts text to the line limit without splitting a character. */
-export function clampLine(text: string, max = MAX_LINE): string {
-  if (lineLength(text) <= max) return text;
+/** Cuts text to a limit without splitting a character. */
+function clamp(text: string, max: number, measure: (text: string) => number): string {
+  if (measure(text) <= max) return text;
   let result = "";
   for (const { segment } of graphemes.segment(text)) {
-    if (lineLength(result) + lineLength(segment) > max) break;
+    if (measure(result) + measure(segment) > max) break;
     result += segment;
   }
   return result;
 }
 
-const isLine = (value: unknown): value is string => typeof value === "string" && lineLength(value) <= MAX_LINE;
+export const clampLine = (text: string) => clamp(text, MAX_LINE, lineWidth);
+
+const isLine = (value: unknown): value is string => typeof value === "string" && lineWidth(value) <= MAX_LINE;
 
 export function isLineState(value: unknown): value is LineState {
   if (typeof value !== "object" || value === null) return false;
@@ -47,10 +57,13 @@ export function isLineState(value: unknown): value is LineState {
 
 export const MAX_NAME = 24;
 
+/** Names are cut off with "…" where they don't fit, so every character counts as one. */
+export const clampName = (text: string) => clamp(text, MAX_NAME, lineLength);
+
 /** A name as it's kept: one line, trimmed and no longer than the limit. Empty if there is none. */
 export function cleanName(value: unknown): string {
   if (typeof value !== "string") return "";
-  return clampLine(value.slice(0, 200).replace(/\s+/g, " ").trim(), MAX_NAME).trim();
+  return clampName(value.slice(0, 200).replace(/\s+/g, " ").trim()).trim();
 }
 
 export type Role = "caller" | "friend";

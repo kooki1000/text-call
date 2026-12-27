@@ -6,7 +6,7 @@ import { colorVars } from "@astryxdesign/core/theme/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import { MAX_LINE, cleanName, lineLength, type LineState } from "../../../shared/protocol";
+import { MAX_LINE, cleanName, lineWidth, type LineState } from "../../../shared/protocol";
 import { ClearIcon, PencilIcon } from "../ui/icons";
 import { NameField } from "../ui/NameField";
 import { Screen } from "../ui/Screen";
@@ -50,7 +50,7 @@ export function CallScreen({ friend, mine, myName, onRename, status, action, inp
   /** The name being typed, or null when it isn't being changed. */
   const [draft, setDraft] = useState<string | null>(null);
   const editing = draft !== null;
-  const left = Math.max(0, MAX_LINE - lineLength(mine.line.current));
+  const left = Math.max(0, MAX_LINE - lineWidth(mine.line.current));
 
   // A computer can start typing at once. An iPhone waits for a tap.
   useEffect(() => textarea.current?.focus(), [textarea]);

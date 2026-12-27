@@ -77,7 +77,7 @@ The project also has commands to develop, build, start and test.
 
 - A phone sends the whole current line on each change, not single keys, which copes with autocorrect.
 - It sends at most about ten updates a second and always includes the last change.
-- The server forwards each update to the other phone. It ignores lines over 120 characters and updates that come too fast.
+- The server forwards each update to the other phone. It ignores lines over 120 characters, with wide characters such as Japanese counting as two, and updates that come too fast.
 
 ## Receipt
 
