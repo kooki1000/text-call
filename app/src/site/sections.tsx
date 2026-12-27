@@ -233,7 +233,7 @@ export function HowItsBuilt() {
           </p>
           <p {...stylex.props(common.text, common.dim, styles.next)}>
             The app is React and TypeScript, with Astryx components and StyleX.{" "}
-            <Link href={REPO_URL} xstyle={styles.codeLink}>
+            <Link href={REPO_URL} type="inherit" xstyle={styles.codeLink}>
               Read the code on GitHub
             </Link>
           </p>

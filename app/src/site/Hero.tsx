@@ -46,7 +46,7 @@ export function Hero() {
               icon={<Icon icon={PhoneIcon} xstyle={styles.glyph} />}
               xstyle={common.invert}
             />
-            <Link href="/#features" xstyle={common.navLink}>
+            <Link href="/#features" type="inherit" xstyle={common.navLink}>
               See how it works
             </Link>
           </div>

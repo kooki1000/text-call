@@ -43,10 +43,10 @@ export function Home() {
     <Screen xstyle={styles.screen}>
       <header {...stylex.props(styles.hero)}>
         <div {...stylex.props(styles.top)}>
-          <Link href="/" xstyle={common.brand}>
+          <Link href="/" type="inherit" xstyle={common.brand}>
             <span translate="no">{APP_NAME}</span>
           </Link>
-          <Link href="/" xstyle={[common.navLink, styles.what]}>
+          <Link href="/" type="inherit" xstyle={[common.navLink, styles.what]}>
             What is this?
           </Link>
         </div>

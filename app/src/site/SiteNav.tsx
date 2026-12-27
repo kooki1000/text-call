@@ -16,13 +16,13 @@ export function SiteNav({
 }) {
   return (
     <nav aria-label={label} {...stylex.props(xstyle)}>
-      <Link href="/#features" xstyle={common.navLink}>
+      <Link href="/#features" type="inherit" xstyle={common.navLink}>
         Features
       </Link>
-      <Link href="/#questions" xstyle={common.navLink}>
+      <Link href="/#questions" type="inherit" xstyle={common.navLink}>
         Questions
       </Link>
-      <Link href={REPO_URL} xstyle={common.navLink}>
+      <Link href={REPO_URL} type="inherit" xstyle={common.navLink}>
         Code
       </Link>
       {children}

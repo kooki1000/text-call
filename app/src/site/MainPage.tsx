@@ -20,7 +20,7 @@ export function MainPage() {
       </a>
       <header {...stylex.props(common.blue, styles.top)}>
         <div {...stylex.props(common.wrap, styles.bar)}>
-          <Link href="/" xstyle={common.brand}>
+          <Link href="/" type="inherit" xstyle={common.brand}>
             <span translate="no">{APP_NAME}</span>
           </Link>
           <div {...stylex.props(styles.end)}>
