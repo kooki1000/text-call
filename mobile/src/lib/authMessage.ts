@@ -1,8 +1,14 @@
 /** Words for what the server's accounts refuse. */
 import { MAX_USERNAME, MIN_PASSWORD } from "../../../shared/account";
 
+const wrong = "Wrong username or password.";
+
 const messages: Record<string, string> = {
-  INVALID_USERNAME_OR_PASSWORD: "Wrong username or password.",
+  INVALID_USERNAME_OR_PASSWORD: wrong,
+  // Signing in with something no account could be called, such as an email.
+  INVALID_USERNAME: wrong,
+  USERNAME_TOO_SHORT: wrong,
+  USERNAME_TOO_LONG: wrong,
   USERNAME_IS_ALREADY_TAKEN: "That username is taken.",
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "That email already has an account.",
   INVALID_EMAIL: "That isn’t an email address.",
