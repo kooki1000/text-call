@@ -23,10 +23,10 @@ export interface Receipt {
   /** Both in milliseconds. */
   length: number;
   longestPause: number;
-  /** How many times both were typing at once. */
+  /** How many times two or more people were typing at once. */
   together: number;
-  /** The caller first, so both phones show the same receipt. */
-  people: [Person, Person];
+  /** The caller first, then the others as they joined, so every phone shows the same receipt. */
+  people: Person[];
 }
 
 /**
@@ -70,20 +70,23 @@ const share = (person: Person) => (person.typed >= 20 ? person.takenBack / perso
 
 /** The headline: the most remarkable thing about the call. */
 export function closingLine({ length, longestPause, together, people }: Receipt): string {
-  const typed = people[0].typed + people[1].typed;
+  const typed = people.reduce((sum, person) => sum + person.typed, 0);
   if (typed === 0) return "A whole call without a single letter";
 
-  const unsure = share(people[0]) >= share(people[1]) ? people[0] : people[1];
+  const unsure = people.reduce((most, person) => (share(person) > share(most) ? person : most));
   if (share(unsure) >= 0.2) {
     const oneIn = Math.max(2, Math.round(unsure.typed / unsure.takenBack));
     return `${unsure.name} took back one letter in ${inWords[oneIn - 2] ?? oneIn}`;
   }
 
-  const [louder, quieter] = people[0].typed >= people[1].typed ? people : [people[1], people[0]];
-  if (typed >= 40 && louder.typed >= quieter.typed * 3) return `${louder.name} did most of the talking`;
+  const [loudest, next] = people.toSorted((a, b) => b.typed - a.typed) as [Person, Person];
+  // In a group, three times as much as anyone else can still be less than half.
+  if (typed >= 40 && loudest.typed >= next.typed * 3 && loudest.typed * 2 > typed) {
+    return `${loudest.name} did most of the talking`;
+  }
   if (together >= 5) return `You talked over each other ${together} times`;
   if (longestPause >= 30_000) return `One silence went on for ${formatDuration(longestPause)}`;
-  if (typed >= 40 && people[0].takenBack + people[1].takenBack === 0) return "Not one letter taken back. Suspicious.";
+  if (typed >= 40 && people.every((person) => person.takenBack === 0)) return "Not one letter taken back. Suspicious.";
   if (length < 30_000) return "Short and to the point";
   return `${typed.toLocaleString("en")} letters, and not one of them kept`;
 }

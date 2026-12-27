@@ -2,8 +2,11 @@ import { Avatar } from "@astryxdesign/core/Avatar";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Icon } from "@astryxdesign/core/Icon";
 import { Text } from "@astryxdesign/core/Text";
+import { colorVars } from "@astryxdesign/core/theme/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState } from "react";
+import type { Someone } from "../../../shared/protocol";
+import { joinNames } from "../lib/names";
 import { startRinging } from "../sound";
 import { loadName } from "../storage";
 import { HangUpIcon, PhoneIcon } from "../ui/icons";
@@ -12,24 +15,43 @@ import { RoundButton } from "../ui/RoundButton";
 import { Screen } from "../ui/Screen";
 
 interface Props {
-  callerName: string;
+  /** Live once someone else has answered, so this phone would join them. */
+  kind: "ringing" | "live";
+  /** Who is in the call. The caller is first, unless they have left. */
+  people: Someone[];
   onAnswer: (name: string) => void;
-  onDecline: () => void;
+  onDecline: (name: string) => void;
 }
 
-/** What a friend sees on opening the link of a ringing call. */
-export function Incoming({ callerName, onAnswer, onDecline }: Props) {
+/** What a friend sees on opening the link of a call. */
+export function Incoming({ kind, people, onAnswer, onDecline }: Props) {
   const [name, setName] = useState(loadName);
-  useEffect(() => startRinging(), []);
+  const ringing = kind === "ringing";
+  const answerLabel = ringing ? "Answer" : "Join";
+  useEffect(() => (ringing ? startRinging() : undefined), [ringing]);
 
   return (
     <Screen>
       <div {...stylex.props(styles.caller)}>
-        <Avatar name={callerName} size={128} tooltip={false} xstyle={styles.avatar} />
+        {people.length === 1 ? (
+          <Avatar name={people[0]!.name} size={128} tooltip={false} xstyle={styles.avatar} />
+        ) : (
+          <div {...stylex.props(styles.faces)}>
+            {people.map(({ seat, name: friend }) => (
+              <Avatar
+                key={seat}
+                name={friend}
+                size={96}
+                tooltip={false}
+                xstyle={[styles.face, seat === 0 && styles.callerFace]}
+              />
+            ))}
+          </div>
+        )}
         <Heading level={2} accessibilityLevel={1} justify="center">
-          {callerName}
+          {joinNames(people)}
         </Heading>
-        <Text color="secondary">Incoming text call</Text>
+        <Text color="secondary">{ringing ? "Incoming text call" : "Text call in progress"}</Text>
       </div>
       <div {...stylex.props(styles.name)}>
         <NameField value={name} onChange={setName} onEnter={() => onAnswer(name)} placeholder="Friend" />
@@ -41,7 +63,7 @@ export function Incoming({ callerName, onAnswer, onDecline }: Props) {
             size={72}
             tone="red"
             icon={<Icon icon={HangUpIcon} size="lg" xstyle={styles.glyph} />}
-            onClick={onDecline}
+            onClick={() => onDecline(name)}
           />
           <Text type="supporting" color="secondary">
             Decline
@@ -49,14 +71,14 @@ export function Incoming({ callerName, onAnswer, onDecline }: Props) {
         </div>
         <div {...stylex.props(styles.choice)}>
           <RoundButton
-            label="Answer"
+            label={answerLabel}
             size={72}
             tone="green"
             icon={<Icon icon={PhoneIcon} size="lg" xstyle={styles.glyph} />}
             onClick={() => onAnswer(name)}
           />
           <Text type="supporting" color="secondary">
-            Answer
+            {answerLabel}
           </Text>
         </div>
       </div>
@@ -83,6 +105,27 @@ const styles = stylex.create({
     width: 120,
     height: 120,
     marginBottom: 20,
+  },
+  // As tall as the single avatar, so the names sit at the same height.
+  faces: {
+    display: "flex",
+    alignItems: "center",
+    height: 120,
+    marginBottom: 20,
+  },
+  // Overlapping, each cut out of the one before by a ring in the page's color.
+  face: {
+    width: 104,
+    height: 104,
+    borderWidth: 4,
+    borderStyle: "solid",
+    borderColor: colorVars["--color-background-body"],
+    marginInlineStart: { default: -24, ":first-child": 0 },
+  },
+  callerFace: {
+    "--avatar-fill": "var(--color-accent)",
+    "--avatar-letter": "var(--color-on-accent)",
+    marginInlineStart: 0,
   },
   glyph: { width: 30, height: 30 },
   name: {

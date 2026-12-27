@@ -64,3 +64,20 @@ test("picks the headline from the numbers", () => {
   expect(closingLine(call({ length: 9000 }, [10, 1], [8, 0]))).toBe("Short and to the point");
   expect(closingLine(call())).toBe("190 letters, and not one of them kept");
 });
+
+const group = (...totals: [number, number][]) =>
+  closingLine({
+    ...call(),
+    people: totals.map(([typed, takenBack], index) => ({
+      name: ["Koki", "Sam", "Mia", "Jun"][index]!,
+      typed,
+      takenBack,
+    })),
+  });
+
+test("picks a headline for a group", () => {
+  expect(group([1204, 160], [873, 96], [641, 214], [188, 12])).toBe("Mia took back one letter in three");
+  expect(group([20, 1], [10, 0], [400, 3])).toBe("Mia did most of the talking");
+  // Three times as much as anyone, but not most of it.
+  expect(group([300, 3], [100, 1], [100, 1], [100, 1])).toBe("600 letters, and not one of them kept");
+});

@@ -9,16 +9,17 @@ import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState } from "react";
 import { closingLine, type Receipt } from "../../../shared/receipt";
 import { drawReceipt } from "../receipt/drawReceipt";
-import { personRows, sharedRows, whoAndWhen } from "../receipt/rows";
+import { letters, sharedRows, whoAndWhen } from "../receipt/rows";
 import { ShareIcon } from "../ui/icons";
 import { Screen } from "../ui/Screen";
 
-/** What both people get after hanging up. */
+/** What everyone gets after hanging up. */
 export function ReceiptScreen({ receipt, onDone }: { receipt: Receipt; onDone: () => void }) {
   const [image, setImage] = useState<Awaited<ReturnType<typeof drawReceipt>>>();
   const [showing, setShowing] = useState(false);
   const [openedOn] = useState(() => new Date());
-  const [first, second] = receipt.people;
+  const { corner, columns, rows } = letters(receipt);
+  const group = receipt.people.length > 2;
 
   // Drawn ahead of time: a phone only opens its share sheet straight from a tap.
   useEffect(() => {
@@ -56,19 +57,23 @@ export function ReceiptScreen({ receipt, onDone }: { receipt: Receipt; onDone: (
         <table {...stylex.props(styles.table)}>
           <thead>
             <tr>
-              <th>
-                <VisuallyHidden>Count</VisuallyHidden>
-              </th>
-              <th {...stylex.props(styles.name)}>{first.name}</th>
-              <th {...stylex.props(styles.name)}>{second.name}</th>
+              <th {...stylex.props(styles.column, styles.start)}>{corner || <VisuallyHidden>Count</VisuallyHidden>}</th>
+              {columns.map((column, index) => (
+                <th key={index} {...stylex.props(styles.column, styles.number, group && index === 1 && styles.wide)}>
+                  {column}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {personRows(receipt).map(([label, mine, theirs]) => (
-              <tr key={label}>
-                <th {...stylex.props(styles.cell, styles.label, styles.start)}>{label}</th>
-                <td {...stylex.props(styles.cell, styles.value)}>{mine}</td>
-                <td {...stylex.props(styles.cell, styles.value)}>{theirs}</td>
+            {rows.map(({ label, values }, row) => (
+              <tr key={row}>
+                <th {...stylex.props(styles.cell, group && styles.low, styles.label, styles.start)}>{label}</th>
+                {values.map((value, index) => (
+                  <td key={index} {...stylex.props(styles.cell, group && styles.low, styles.value)}>
+                    {value}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
@@ -159,10 +164,9 @@ const styles = stylex.create({
     tableLayout: "fixed",
     borderCollapse: "collapse",
   },
-  name: {
-    width: 72,
+  column: {
+    padding: 0,
     paddingBottom: 8,
-    paddingInlineStart: 8,
     fontSize: 13,
     fontWeight: 400,
     textAlign: "right",
@@ -171,6 +175,14 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
     color: colorVars["--color-text-secondary"],
   },
+  number: {
+    width: 72,
+    paddingInlineStart: 8,
+  },
+  // "Taken back" is a longer word than a name gets room for.
+  wide: {
+    width: 96,
+  },
   cell: {
     height: 52,
     padding: 0,
@@ -178,8 +190,15 @@ const styles = stylex.create({
     borderTopStyle: "solid",
     borderTopColor: colorVars["--color-border"],
   },
+  // A group has a row for each person, so they're lower.
+  low: {
+    height: 44,
+  },
   start: {
+    overflow: "hidden",
     textAlign: "start",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
   },
   actions: {
     display: "flex",

@@ -1,6 +1,7 @@
 /** The words and numbers of a receipt, shared by the screen and the saved image. */
 
-import { formatDuration, type Receipt } from "../../../shared/receipt";
+import { formatDuration, type Person, type Receipt } from "../../../shared/receipt";
+import { joinNames } from "../lib/names";
 
 export const sharedRows = ({ length, longestPause, together }: Receipt) =>
   [
@@ -9,11 +10,34 @@ export const sharedRows = ({ length, longestPause, together }: Receipt) =>
     ["Typed together", `${together} ${together === 1 ? "time" : "times"}`],
   ] as const;
 
-export const personRows = ({ people }: Receipt) =>
-  [
-    ["Letters typed", people[0].typed.toLocaleString("en"), people[1].typed.toLocaleString("en")],
-    ["Letters taken back", people[0].takenBack.toLocaleString("en"), people[1].takenBack.toLocaleString("en")],
-  ] as const;
+interface Letters {
+  /** Above the labels. */
+  corner: string;
+  columns: string[];
+  rows: { label: string; values: string[] }[];
+}
+
+const typed = (person: Person) => person.typed.toLocaleString("en");
+const takenBack = (person: Person) => person.takenBack.toLocaleString("en");
+
+/** The table of everyone's letters. Two people get a column each, and more get a row each. */
+export function letters({ people }: Receipt): Letters {
+  if (people.length > 2) {
+    return {
+      corner: "Letters",
+      columns: ["Typed", "Taken back"],
+      rows: people.map((person) => ({ label: person.name, values: [typed(person), takenBack(person)] })),
+    };
+  }
+  return {
+    corner: "",
+    columns: people.map((person) => person.name),
+    rows: [
+      { label: "Letters typed", values: people.map(typed) },
+      { label: "Letters taken back", values: people.map(takenBack) },
+    ],
+  };
+}
 
 const time = (date: Date) => date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 const day = (date: Date) => date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
@@ -22,5 +46,5 @@ const day = (date: Date) => date.toLocaleDateString(undefined, { day: "numeric",
 export function whoAndWhen({ people, answeredOn }: Receipt, now?: Date) {
   const then = new Date(answeredOn);
   const date = now && then.toDateString() === now.toDateString() ? "today" : day(then);
-  return `${people[0].name} and ${people[1].name}, ${date} at ${time(then)}`;
+  return `${joinNames(people)}, ${date} at ${time(then)}`;
 }

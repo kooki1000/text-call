@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { SEND_INTERVAL_MS, clampLine, emptyLine, type LineState } from "../../../shared/protocol";
+import { SEND_INTERVAL_MS, clampLine, emptyLine } from "../../../shared/protocol";
+import type { LineState, Lines, SeatNumber } from "../../../shared/protocol";
 import { addChange, emptyTally, type Tally } from "../../../shared/receipt";
 import { createThrottle } from "../lib/throttle";
-import { useBriefly } from "../lib/useBriefly";
+import { useBriefly, useBrieflyEach } from "../lib/useBriefly";
 import { enterLine, typeLine } from "./line";
 
 /** How long after a change someone still counts as typing: the caret holds still, then blinks. */
 const TYPING_CARET_MS = 900;
 
 /**
- * Your line, sent to the other phone as it changes, along with your letter totals
+ * Your line, sent to the others as it changes, along with your letter totals
  * for the receipt. `send` must not change between renders.
  */
 export function useMyLine(send: (line: LineState, tally: Tally) => void) {
@@ -73,15 +74,23 @@ export function useMyLine(send: (line: LineState, tally: Tally) => void) {
 
 export type MyLine = ReturnType<typeof useMyLine>;
 
-export function useTheirLine() {
-  const [line, setLine] = useState(emptyLine);
-  const [typing, touch] = useBriefly(TYPING_CARET_MS);
-  const receive = useCallback(
-    (next: LineState) => {
-      setLine(next);
-      touch();
-    },
-    [touch],
-  );
-  return { line, typing, receive, restore: setLine };
+/** Everyone else's lines, by their seats. */
+export function useTheirLines() {
+  const [lines, setLines] = useState<ReadonlyMap<SeatNumber, LineState>>(new Map());
+  const [typing, touch] = useBrieflyEach(TYPING_CARET_MS);
+  return {
+    lineOf: (seat: SeatNumber) => lines.get(seat) ?? emptyLine,
+    typing,
+    receive: useCallback(
+      (seat: SeatNumber, line: LineState) => {
+        setLines((before) => new Map(before).set(seat, line));
+        touch(seat);
+      },
+      [touch],
+    ),
+    restore: useCallback(
+      (saved: Lines["others"]) => setLines(new Map(saved.map(({ seat, line }) => [seat, line]))),
+      [],
+    ),
+  };
 }

@@ -2,13 +2,16 @@
 
 import { APP_NAME } from "../../../shared/app";
 import { closingLine, type Receipt } from "../../../shared/receipt";
-import { personRows, sharedRows, whoAndWhen } from "./rows";
+import { letters, sharedRows, whoAndWhen } from "./rows";
 
 const WIDTH = 390;
 const MARGIN = 20;
 const ROW = 52;
-/** Room for each person's column of numbers. */
+/** In a group, where each person has a row of the table. */
+const LOW_ROW = 44;
+/** Room for the last column of numbers: a person's, or "Taken back" in a group. */
 const COLUMN = 80;
+const WIDE_COLUMN = 96;
 const SCALE = 3;
 
 const INK = "#101319";
@@ -20,9 +23,9 @@ const font = (size: number, weight = 400) => `${weight} ${size}px "Inter Variabl
 /** Cuts a single line of text to a width. */
 function fit(context: CanvasRenderingContext2D, text: string, width: number) {
   if (context.measureText(text).width <= width) return text;
-  const letters = [...text];
-  while (letters.length && context.measureText(`${letters.join("")}…`).width > width) letters.pop();
-  return `${letters.join("")}…`;
+  const kept = [...text];
+  while (kept.length && context.measureText(`${kept.join("")}…`).width > width) kept.pop();
+  return `${kept.join("")}…`;
 }
 
 /** Breaks text into lines no wider than the page, splitting a word only if it must. */
@@ -51,7 +54,12 @@ export async function drawReceipt(receipt: Receipt) {
   context.font = font(17);
   const subtitle = wrap(context, whoAndWhen(receipt), inner);
 
-  const height = 112 + headline.length * 44 + subtitle.length * 23 + 5 * ROW + 140;
+  const { corner, columns, rows } = letters(receipt);
+  const group = receipt.people.length > 2;
+  const rowHeight = group ? LOW_ROW : ROW;
+  const column = group ? WIDE_COLUMN : COLUMN;
+
+  const height = 112 + headline.length * 44 + subtitle.length * 23 + 3 * ROW + rows.length * rowHeight + 140;
   canvas.width = WIDTH * SCALE;
   canvas.height = height * SCALE;
   context.scale(SCALE, SCALE);
@@ -94,20 +102,29 @@ export async function drawReceipt(receipt: Receipt) {
   }
 
   y += 28;
-  context.textAlign = "right";
-  context.font = font(13);
-  const names = receipt.people.map((person) => fit(context, person.name, COLUMN - 8));
-  write(names[0]!, right - COLUMN, y, 13, 400, QUIET);
-  write(names[1]!, right, y, 13, 400, QUIET);
-  y += 16;
-  for (const [label, first, second] of personRows(receipt)) {
-    rule(y);
+  // One table row, across the middle of `y`.
+  const writeRow = (label: string, values: string[], size: number, weight: number, color: string) => {
+    context.font = font(size);
+    const start = fit(context, label, inner - column - COLUMN);
     context.textAlign = "left";
-    write(label, MARGIN, y + ROW / 2, 17, 400, QUIET);
+    write(start, MARGIN, y, size, 400, QUIET);
     context.textAlign = "right";
-    write(first, right - COLUMN, y + ROW / 2, 17, 500);
-    write(second, right, y + ROW / 2, 17, 500);
-    y += ROW;
+    values.forEach((value, index) => write(value, index ? right : right - column, y, size, weight, color));
+  };
+  context.font = font(13);
+  writeRow(
+    corner,
+    columns.map((name, index) => fit(context, name, (index ? column : COLUMN) - 8)),
+    13,
+    400,
+    QUIET,
+  );
+  y += 16;
+  for (const { label, values } of rows) {
+    rule(y);
+    y += rowHeight / 2;
+    writeRow(label, values, 17, 500, INK);
+    y += rowHeight / 2;
   }
 
   context.textAlign = "left";

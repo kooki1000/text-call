@@ -2,6 +2,8 @@
 
 import type { Receipt, Tally } from "./receipt";
 
+/** The most people in a call. More than this and a phone has no room for everyone's words above the keyboard. */
+export const MAX_PEOPLE = 4;
 /** A line's limit in Latin letters. A wide character, such as a Japanese one, takes two. */
 export const MAX_LINE = 120;
 /** A phone sends at most one line update in this long. */
@@ -9,7 +11,7 @@ export const SEND_INTERVAL_MS = 100;
 /** The server allows bursts after a slow patch of Wi-Fi, then this many updates a second. */
 export const LINE_BURST = 120;
 export const LINES_PER_SECOND = 20;
-/** A phone can buzz the other one this often. */
+/** A phone can buzz the others this often. */
 export const BUZZ_INTERVAL_MS = 3000;
 /** The largest message the server accepts, in bytes. */
 export const MAX_MESSAGE_BYTES = 16_384;
@@ -68,18 +70,27 @@ export function cleanName(value: unknown): string {
   return clampName(value.slice(0, 200).replace(/\s+/g, " ").trim()).trim();
 }
 
-export type Role = "caller" | "friend";
+/** Which seat someone has, in the order people joined. The caller's is 0. */
+export type SeatNumber = number;
 
 /** How a finished call ended. */
-export type Outcome = "ended" | "declined" | "missed";
+export type Outcome = "ended" | "missed";
 
-/** A call as one of its two phones sees it. */
+/** Someone in a call, as the others see them. */
+export interface Someone {
+  seat: SeatNumber;
+  name: string;
+  here: boolean;
+}
+
+/** A call as one of its phones sees it. */
 export interface SeatView {
   phase: "ringing" | "live" | Outcome;
   myName: string;
-  /** The other person's name, once known. */
-  theirName: string;
-  theyAreHere: boolean;
+  /** Everyone else, in the order they joined. */
+  others: Someone[];
+  /** While the call rings, the last friend to turn it down. */
+  declinedBy?: string;
   /** How long the call has been live, in milliseconds. */
   elapsed: number;
   /** Sent with the end of a call that was hung up. */
@@ -87,7 +98,7 @@ export interface SeatView {
 }
 
 /** What someone without a seat finds at a call's link. */
-export type LinkState = { kind: "ringing"; callerName: string } | { kind: Outcome | "full" | "unknown" };
+export type LinkState = { kind: "ringing" | "live"; people: Someone[] } | { kind: Outcome | "full" | "unknown" };
 
 /**
  * What opens one seat in a call: 32 hex digits. The friend's phone makes its own
@@ -95,15 +106,20 @@ export type LinkState = { kind: "ringing"; callerName: string } | { kind: Outcom
  */
 export const isSeatKey = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{32}$/.test(value);
 
-/** Both people's lines as the server last had them. */
+/** Everyone's lines as the server last had them. */
 export interface Lines {
   mine: LineState;
-  theirs: LineState;
+  others: { seat: SeatNumber; line: LineState }[];
   /** Your own letter totals. */
   tally: Tally;
 }
 
-export type Rejoined = { role: Role; view: SeatView; link: string; lines: Lines } | { receipt: Receipt };
+/** What a phone needs to show a call it has a seat in. */
+export interface Seated {
+  view: SeatView;
+  link: string;
+  lines: Lines;
+}
 
 /**
  * A phone that was offline sends what it queued before it has its seat back, so
@@ -114,25 +130,27 @@ export interface ClientToServer {
   create: (name: string, reply: (call: { id: string; key: string } | null) => void) => void;
   /** Looks at a link, and keeps hearing about changes to it. */
   open: (id: string, reply: (state: LinkState) => void) => void;
-  /** The reply is null if the call can't be answered. */
-  answer: (id: string, name: string, key: string, reply: (view: SeatView | null) => void) => void;
-  decline: (id: string) => void;
+  /** Answers a ringing call or joins a live one. The reply is null if there's no room or no call. */
+  answer: (id: string, name: string, key: string, reply: (seated: Seated | null) => void) => void;
+  /** Tells the caller. The call keeps ringing for anyone else with the link. */
+  decline: (id: string, name: string) => void;
   /**
    * Takes back your own seat after a reload or a dropped connection. A phone
-   * that comes back just after the call ended gets the receipt instead.
+   * that comes back too late, once its seat or the call is gone, gets the receipt instead.
    */
-  rejoin: (id: string, key: string, reply: (seat: Rejoined | null) => void) => void;
+  rejoin: (id: string, key: string, reply: (seat: Seated | { receipt: Receipt } | null) => void) => void;
+  /** Leaves the call. It goes on for the others while there are two of them. */
   hangUp: (id: string, key: string, reply: (receipt: Receipt | null) => void) => void;
   name: (id: string, key: string, name: string) => void;
   /** The whole current line, with your running letter totals. */
   line: (line: LineState, tally: Tally) => void;
-  /** Shakes the other phone's screen. */
+  /** Shakes everyone else's screen. */
   buzz: () => void;
 }
 
 export interface ServerToClient {
   call: (view: SeatView) => void;
   link: (state: LinkState) => void;
-  line: (line: LineState) => void;
-  buzz: () => void;
+  line: (seat: SeatNumber, line: LineState) => void;
+  buzz: (seat: SeatNumber) => void;
 }
