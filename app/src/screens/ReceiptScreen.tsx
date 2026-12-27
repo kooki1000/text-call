@@ -40,7 +40,7 @@ export function ReceiptScreen({ receipt, onDone }: { receipt: Receipt; onDone: (
 
   return (
     <Screen>
-      <div {...stylex.props(styles.paper)}>
+      <div {...stylex.props(styles.paper, group && styles.longPaper)}>
         <div {...stylex.props(styles.title)}>Call receipt</div>
         <div {...stylex.props(styles.headline)}>
           <Heading level={1}>{closingLine(receipt)}</Heading>
@@ -68,7 +68,17 @@ export function ReceiptScreen({ receipt, onDone }: { receipt: Receipt; onDone: (
           <tbody>
             {rows.map(({ label, values }, row) => (
               <tr key={row}>
-                <th {...stylex.props(styles.cell, group && styles.low, styles.label, styles.start)}>{label}</th>
+                <th
+                  {...stylex.props(
+                    styles.cell,
+                    group && styles.low,
+                    group && styles.person,
+                    styles.label,
+                    styles.start,
+                  )}
+                >
+                  {label}
+                </th>
                 {values.map((value, index) => (
                   <td key={index} {...stylex.props(styles.cell, group && styles.low, styles.value)}>
                     {value}
@@ -108,6 +118,8 @@ export function ReceiptScreen({ receipt, onDone }: { receipt: Receipt; onDone: (
 const short = "@media (max-height: 750px)";
 // Too low even then, so the rows scroll and fade out to show there are more.
 const tiny = "@media (max-height: 660px)";
+// A group's receipt has more rows, so it runs out of room sooner.
+const tinyForGroup = "@media (max-height: 800px)";
 
 const styles = stylex.create({
   // Scrolls on a short screen, so the buttons under it stay in reach.
@@ -123,6 +135,10 @@ const styles = stylex.create({
     paddingTop: "calc(env(safe-area-inset-top, 0px) + 20px)",
     paddingBottom: { default: 0, [tiny]: 32 },
     maskImage: { default: "none", [tiny]: "linear-gradient(black calc(100% - 32px), transparent)" },
+  },
+  longPaper: {
+    paddingBottom: { default: 0, [tinyForGroup]: 32 },
+    maskImage: { default: "none", [tinyForGroup]: "linear-gradient(black calc(100% - 32px), transparent)" },
   },
   // The margins add to the gap between blocks, to space them as in the mockup.
   title: {
@@ -195,8 +211,11 @@ const styles = stylex.create({
     height: 44,
   },
   start: {
-    overflow: "hidden",
     textAlign: "start",
+  },
+  // A long name is cut off. The labels a two-person receipt has here wrap instead.
+  person: {
+    overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   },

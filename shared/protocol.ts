@@ -89,6 +89,8 @@ export interface SeatView {
   myName: string;
   /** Everyone else, in the order they joined. */
   others: Someone[];
+  /** How many more people can join. */
+  room: number;
   /** While the call rings, the last friend to turn it down. */
   declinedBy?: string;
   /** How long the call has been live, in milliseconds. */

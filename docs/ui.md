@@ -92,7 +92,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 | <img src="screenshots/join-light.png" width="260" alt="Joining a call in progress, light"> | <img src="screenshots/join-dark.png" width="260" alt="Joining a call in progress, dark"> |
 
 - Once the call has started, the same screen shows everyone in it, with 96px circles that overlap by 16px, the caller's in blue. It reads "Text call in progress", the green button is **Join**, and nothing rings.
-- With four people in the call it reads "This call already has four people." If someone leaves while that is showing, it turns into the screen above.
+- A full call reads "There is no room for anyone else." If someone leaves while that is showing, it turns into the screen above.
 
 ### Live call
 
@@ -143,7 +143,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 - **Add people** opens a dialog with the QR code and the link, and both can be shared. It says how many more people can join.
 - It works as on Waiting: without a share sheet, the code is saved by pressing and holding, and the link is copied.
 - The ✕, a tap outside and the browser's Back button all close it, and so does sharing. Your typing carries on where it was.
-- Anyone in the call can add people. With four, the button is gone.
+- Anyone in the call can add people. Once the call is full, the button is gone.
 
 ### Group call
 
@@ -175,7 +175,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 - Call length, longest pause and typed together are shared. Letters typed and taken back have a column for each person.
 - With three or more people there is a 44px row for each person instead, with columns for typed and taken back.
 - Rows are 52px with 1px dividers, and numbers use tabular figures.
-- On screens shorter than 750px the gaps tighten so the whole receipt shows. The buttons stay at the bottom, and on very short screens the rows scroll above them, fading out at the edge.
+- On screens shorter than 750px the gaps tighten so the whole receipt shows. The buttons stay at the bottom, and on very short screens the rows scroll above them, fading out at the edge. A group's receipt does that from 800px down.
 - Deleted text is never shown.
 - **Share receipt** is the main button. **Done** goes to Home.
 - The shared image is the receipt on white, with the app's name at the bottom. Where the share sheet isn't available, it opens in a dialog to press and hold.

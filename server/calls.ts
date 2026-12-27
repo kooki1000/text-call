@@ -95,6 +95,8 @@ const newSeat = (number: SeatNumber, name: string, key: string): Seat => ({
 });
 
 const present = (call: Call) => call.seats.filter((seat) => !seat.left);
+/** How many more people a call can take. */
+const roomIn = (call: Call) => Math.min(MAX_PEOPLE - present(call).length, MAX_SEATS - call.seats.length);
 const someone = ({ number, name, here }: Seat): Someone => ({ seat: number, name, here });
 
 /** `onChange` runs whenever what a phone should see may have changed. */
@@ -209,9 +211,8 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
     linkState(id: string): LinkState {
       const call = open.get(id);
       if (!call) return { kind: finished.get(id)?.outcome ?? "unknown" };
-      const people = present(call);
-      if (people.length >= MAX_PEOPLE || call.seats.length >= MAX_SEATS) return { kind: "full" };
-      return { kind: call.live ? "live" : "ringing", people: people.map(someone) };
+      if (roomIn(call) <= 0) return { kind: "full" };
+      return { kind: call.live ? "live" : "ringing", people: present(call).map(someone) };
     },
 
     /** Seats a friend who holds `key`, in a call that is ringing or live. Null if there's no room. */
@@ -220,7 +221,7 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
       if (!call || !isSeatKey(key)) return null;
       // The same phone asking twice keeps the seat it has.
       if (call.seats.some((seat) => seat.key === key)) return seatOf(id, key);
-      if (present(call).length >= MAX_PEOPLE || call.seats.length >= MAX_SEATS) return null;
+      if (roomIn(call) <= 0) return null;
       const seat = newSeat(call.seats.length, cleanName(name) || "Friend", key);
       call.seats.push(seat);
       const now = clock.now();
@@ -340,7 +341,14 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
       const call = open.get(id);
       if (!call) {
         const record = finished.get(id);
-        return { phase: record?.outcome ?? "ended", myName: "", others: [], elapsed: 0, receipt: record?.receipt };
+        return {
+          phase: record?.outcome ?? "ended",
+          myName: "",
+          others: [],
+          room: 0,
+          elapsed: 0,
+          receipt: record?.receipt,
+        };
       }
       const mine = seatIn(call, number);
       return {
@@ -349,6 +357,7 @@ export function createCalls(onChange: (id: string) => void, clock = realClock) {
         others: present(call)
           .filter((seat) => seat !== mine)
           .map(someone),
+        room: roomIn(call),
         declinedBy: call.declinedBy,
         elapsed: call.live ? Math.round(clock.now() - call.answeredAt) : 0,
       };

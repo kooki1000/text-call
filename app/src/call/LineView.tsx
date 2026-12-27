@@ -76,7 +76,7 @@ const styles = stylex.create({
   // At the smallest size, words that still don't fit lose whole lines from the top, never half of one.
   // The spare pixels are for a box that only cuts into the space above a line.
   wholeLines: {
-    maskImage: "linear-gradient(to top, black round(down, 100% + 3px, 18.75px), transparent 0)",
+    maskImage: "linear-gradient(to top, black round(down, 100% + 4px, 18.75px), transparent 0)",
   },
   previous: {
     color: colorVars["--color-text-secondary"],

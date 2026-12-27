@@ -239,6 +239,7 @@ test("a live call can be joined until it's full, and again once someone leaves",
   const { calls, id } = live();
   const link = calls.linkState(id);
   expect(link).toMatchObject({ kind: "live", people: [{ name: "Koki" }, { name: "Sam" }] });
+  expect(calls.view(id, caller).room).toBe(2);
   expect(calls.answer(id, "Mia", keys[0])).toBe(2);
   expect(calls.answer(id, "Jun", keys[1])).toBe(3);
   expect(names(calls.view(id, 2).others)).toEqual(["Koki", "Sam", "Jun"]);
@@ -323,4 +324,5 @@ test("a call stops taking people who come and go", () => {
   }
   expect(calls.linkState(id)).toEqual({ kind: "full" });
   expect(calls.answer(id, "Jun", keys[3])).toBeNull();
+  expect(calls.view(id, caller).room).toBe(0);
 });

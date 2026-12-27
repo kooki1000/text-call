@@ -2,7 +2,7 @@ import { Icon } from "@astryxdesign/core/Icon";
 import { Text } from "@astryxdesign/core/Text";
 import { Timer } from "@astryxdesign/core/Timer";
 import { useCallback, useEffect, useState, type RefObject } from "react";
-import { MAX_PEOPLE, type Lines, type SeatView } from "../../../shared/protocol";
+import type { Lines, SeatView } from "../../../shared/protocol";
 import { sendLine, socket, useConnected } from "../socket";
 import { AddPersonIcon, HangUpIcon } from "../ui/icons";
 import { RoundButton } from "../ui/RoundButton";
@@ -25,9 +25,8 @@ interface Props {
 
 /** A call that has been answered. */
 export function LiveCall({ view, link, startedAt, lines, inputRef, onHangUp, onRename }: Props) {
-  const { others } = view;
+  const { others, room } = view;
   const group = others.length > 1;
-  const room = MAX_PEOPLE - 1 - others.length;
   const connected = useConnected();
   const { lineOf, typing, receive, restore: restoreTheirs } = useTheirLines();
   const mine = useMyLine(sendLine);

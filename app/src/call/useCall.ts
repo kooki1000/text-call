@@ -140,6 +140,8 @@ export function useCall(id: string) {
         phase: "live",
         myName: name.trim() || "Friend",
         others: state.people,
+        // The server's answer has the real number.
+        room: 0,
         elapsed: 0,
       };
       // Saved before sending, so this phone can take its seat back if the reply is lost.
