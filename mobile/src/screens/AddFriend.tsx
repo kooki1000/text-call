@@ -53,6 +53,8 @@ export function AddFriend({ you, isOpen, onClose }: Props) {
       <Txt color={colors.secondary}>You can call each other once they accept.</Txt>
       <Field
         label="Username"
+        // Or an iPhone may open it on the keyboard last used, such as Japanese.
+        keyboardType="ascii-capable"
         autoFocus
         value={username}
         onChangeText={(text) => {
