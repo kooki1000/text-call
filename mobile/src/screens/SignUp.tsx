@@ -77,6 +77,7 @@ export function SignUp() {
         </Txt>
       ) : null}
       <Button label="Create account" busy={busy} onPress={submit} />
+      <Button label="I have an account" variant="ghost" onPress={() => router.replace("/sign-in")} />
     </FormScreen>
   );
 }
