@@ -1,5 +1,6 @@
 import { Button } from "@astryxdesign/core/Button";
 import { Icon } from "@astryxdesign/core/Icon";
+import { useMediaQuery } from "@astryxdesign/core/hooks";
 import { colorVars } from "@astryxdesign/core/theme/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { BuzzIcon } from "../ui/icons";
@@ -14,14 +15,16 @@ interface Props {
 
 /** Shakes your friend's screen. It sits on your blue half. */
 export function BuzzButton({ sent, unreachable, onClick }: Props) {
+  // Under 360px the row has no room for the icon, once "N left" shows too.
+  const narrow = useMediaQuery("(max-width: 359px)");
   return (
     <Button
       label={sent ? "Buzzed" : "Buzz"}
       variant="ghost"
-      icon={<Icon icon={BuzzIcon} size="sm" />}
+      icon={narrow ? undefined : <Icon icon={BuzzIcon} size="sm" />}
       isDisabled={sent || unreachable}
       onClick={onClick}
-      xstyle={styles.button}
+      xstyle={[styles.button, narrow && styles.narrow]}
     />
   );
 }
@@ -40,5 +43,8 @@ const styles = stylex.create({
     marginInlineEnd: -12,
     color: colorVars["--color-on-accent"],
     pointerEvents: "auto",
+  },
+  narrow: {
+    minWidth: 88,
   },
 });
