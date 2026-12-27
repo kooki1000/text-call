@@ -8,6 +8,7 @@ import type { ClientToServer, ServerToClient } from "../shared/protocol";
 import { createApp } from "./app";
 import { createAuth } from "./auth";
 import { openData } from "./data";
+import { createFriends } from "./friends";
 
 const database = new Database(":memory:");
 const auth = await createAuth({ database, secret: "test".repeat(8), hosts: ["192.168.1.5"] });
@@ -190,7 +191,8 @@ describe("who a call connection is", () => {
 });
 
 describe("calls", () => {
-  const app = createApp({ distDir: import.meta.dir, linkBase: () => "http://phone.test", auth });
+  const friends = createFriends(database);
+  const app = createApp({ distDir: import.meta.dir, linkBase: () => "http://phone.test", auth, friends });
   let server: ReturnType<typeof app.serve>;
   type Phone = Socket<ServerToClient, ClientToServer>;
   const phones: Phone[] = [];
