@@ -9,6 +9,7 @@ It is a web app (PWA) for calls made of typing, between two to four people. Ever
 | Part | Choice |
 | --- | --- |
 | App | React, TypeScript, [TanStack Start](https://tanstack.com/start) on Vite |
+| iPhone and Android app | [Expo](https://expo.dev) and React Native |
 | UI components | [Astryx](https://astryx.atmeta.com) |
 | Styling | [StyleX](https://stylexjs.com) |
 | Install to home screen | A web manifest, and a service worker made with [Workbox](https://developer.chrome.com/docs/workbox) |
@@ -18,13 +19,13 @@ It is a web app (PWA) for calls made of typing, between two to four people. Ever
 | Local certificate | [mkcert](https://github.com/FiloSottile/mkcert) |
 | Linting and formatting | [Oxlint and Oxfmt](https://oxc.rs) |
 
-There is no hosting. Screens for signing in and friends, and native apps, aren't built yet ([what comes next](#what-comes-next)).
+There is no hosting. Screens for signing in and friends aren't built yet ([what comes next](#what-comes-next)).
 
 Phones need iOS 17.5 or Chrome 123 and later, because Astryx colors use `light-dark()`.
 
 ## Styling
 
-StyleX is required for all styling in this codebase.
+StyleX is required for all styling on the website. The [phone app](#phone-app) is React Native, where it doesn't run.
 
 - Components come from Astryx. Write our own only where Astryx has none, such as the live halves of a call.
 - Styles are written with `stylex.create` and applied with `stylex.props`, or `xstyle` on Astryx components.
@@ -70,6 +71,7 @@ flowchart LR
 | `app/src/screens/`, `app/src/call/` | The screens around a call, and the live call |
 | `app/src/site/` | The main page |
 | `app/src/ui/`, `app/src/lib/`, `app/src/receipt/` | Shared pieces, helpers and the receipt picture |
+| `mobile/` | The iPhone and Android app |
 | `server/app.ts` | Serves the built files and runs Socket.IO |
 | `server/index.ts` | Starts it over HTTP, and over HTTPS if there is a certificate |
 | `server/calls.ts` | Call states, seats and limits (tested) |
@@ -79,9 +81,23 @@ flowchart LR
 | `shared/account.ts` | The limits on usernames and passwords |
 | `shared/protocol.ts` | Messages, with their size and rate limits |
 | `shared/receipt.ts` | How each receipt number is counted (tested) |
+| `shared/line.ts`, `shared/throttle.ts` | What happens to a line as it is typed, and how often it is sent (tested) |
+| `shared/names.ts`, `shared/receiptRows.ts`, `shared/sounds.ts` | The list of names, the receipt's rows and the notes of the sounds |
 | `scripts/` | The local certificate and the service worker |
 
 The project also has commands to develop, build, start and test.
+
+## Phone app
+
+`mobile/` is an [Expo](https://docs.expo.dev) app (SDK 58) with [Expo Router](https://docs.expo.dev/router/introduction/). It makes and joins calls by link, and has no sign-in or friends yet. Its screens follow the website's, and [the UI spec](ui.md#phone-app) says where they differ.
+
+- It has its own `package.json` and lockfile instead of being a Bun workspace, so the website and the app each keep their own copy of React. Metro also watches `shared/`, which both import.
+- It talks to the same server over a WebSocket and sends an `Origin` header with the server's address.
+- The server is `http://localhost:3000` unless `EXPO_PUBLIC_SERVER_URL` says otherwise. The iOS Simulator reaches the computer there. An Android emulator does after `bun run reverse`, which keeps the request coming from the computer itself, as signing in over plain HTTP will need.
+- React Native's JavaScript engine, Hermes, has no `Intl.Segmenter`, `Intl.ListFormat`, `toSorted` or the regex `v` flag. `mobile/src/polyfills.ts` adds the first and third, and `shared/` does without the others.
+- Styles are written with `StyleSheet`, and `mobile/src/theme.ts` holds the UI spec's colors.
+- The sounds are WAV files made from `shared/sounds.ts` with `bun run sounds`.
+- `bun run check` at the root formats, lints and tests the app too. Its type check is `bun run typecheck` in `mobile/`.
 
 ## Sign-in
 
@@ -173,7 +189,7 @@ Shown to everyone after hang-up: call length, longest pause, time typed together
 
 The web app is built and merged: live typing, calling by link, dropped connections, the receipt, the look and sounds, and then Copy and QR sharing, Buzz, big emoji, group calls and the main page.
 
-It has been tested in desktop browsers at phone sizes, not yet on real phones. Sound, sharing, installing, Japanese typing and a group call on a small screen are the things to try there.
+It has been tested in desktop browsers at phone sizes, not yet on real phones. The phone app has not run in a simulator or on a phone yet: it type checks and bundles for both, and its screens were tried as a web page. Sound, sharing, installing, Japanese typing and a group call on a small screen are the things to try there.
 
 ## What comes next
 
@@ -183,7 +199,7 @@ It has been tested in desktop browsers at phone sizes, not yet on real phones. S
 | Sign-in on the server, with [Better Auth](https://better-auth.com) | Done |
 | Friends list on the server, and calling a friend | Done |
 | Sign-in and friends on the website | Planned |
-| One [React Native](https://reactnative.dev) app for iPhone and Android | Planned |
+| One [React Native](https://reactnative.dev) app for iPhone and Android | Calls by link are built. Sign-in and friends are next |
 
 - Signing up takes an email, a username and a password, because Better Auth needs an email.
 - Friends are added by username only, not by email.
