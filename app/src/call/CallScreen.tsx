@@ -22,6 +22,10 @@ interface Props {
   status?: ReactNode;
   /** At the end of the friend's header row. */
   action?: ReactNode;
+  /** At the end of your header row. */
+  myAction?: ReactNode;
+  /** Set when your friend buzzes you. The screen shakes once each time it turns on. */
+  shaking?: boolean;
   inputRef?: RefObject<HTMLTextAreaElement | null>;
 }
 
@@ -42,7 +46,7 @@ function keepKeyboard(node: HTMLElement | null) {
   return () => node?.removeEventListener("mousedown", holdFocus);
 }
 
-export function CallScreen({ friend, mine, myName, onRename, status, action, inputRef }: Props) {
+export function CallScreen({ friend, mine, myName, onRename, status, action, myAction, shaking, inputRef }: Props) {
   const ownRef = useRef<HTMLTextAreaElement>(null);
   const textarea = inputRef ?? ownRef;
   const nameRef = useRef<HTMLInputElement>(null);
@@ -84,7 +88,7 @@ export function CallScreen({ friend, mine, myName, onRename, status, action, inp
   };
 
   return (
-    <Screen ref={keepKeyboard} xstyle={styles.call}>
+    <Screen ref={keepKeyboard} xstyle={[styles.call, shaking && styles.shaking]}>
       <section {...stylex.props(styles.half, styles.theirs)} aria-label={friend.name}>
         <header {...stylex.props(styles.header)}>
           <Avatar name={friend.name} size={40} tooltip={false} />
@@ -137,6 +141,7 @@ export function CallScreen({ friend, mine, myName, onRename, status, action, inp
                 xstyle={styles.headerButton}
               />
             )}
+            {myAction}
           </div>
         )}
         {/* No caret until the typing area has focus. */}
@@ -174,7 +179,25 @@ export function CallScreen({ friend, mine, myName, onRename, status, action, inp
   );
 }
 
+// Side to side, less each time.
+const shake = stylex.keyframes({
+  "0%": { transform: "translateX(0)" },
+  "10%": { transform: "translateX(-16px)" },
+  "22%": { transform: "translateX(14px)" },
+  "34%": { transform: "translateX(-12px)" },
+  "46%": { transform: "translateX(10px)" },
+  "58%": { transform: "translateX(-8px)" },
+  "70%": { transform: "translateX(6px)" },
+  "82%": { transform: "translateX(-3px)" },
+  "100%": { transform: "translateX(0)" },
+});
+
 const styles = stylex.create({
+  shaking: {
+    animationName: { default: shake, "@media (prefers-reduced-motion: reduce)": "none" },
+    animationDuration: "600ms",
+    animationTimingFunction: "linear",
+  },
   call: {
     "--top-inset": "max(env(safe-area-inset-top, 0px), 12px)",
     overflowY: "hidden",

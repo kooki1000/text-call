@@ -101,6 +101,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 
 - Your friend is on top, you are below in blue. The two text areas are about the same height.
 - The top row has their avatar (40px), name, call timer and the End call button. There is no other header.
+- **Buzz** ends your own row, a text button with a vibrating-phone icon. It is on your half so that nobody hangs up by reaching for it. The mockup's screenshots don't have it.
 - Text is left-aligned and anchored to the bottom of each half, so typed words don't shift sideways.
 - Each half shows the previous line (17px, one line) above the current one.
 - When both lines don't fit, as on a small phone with the keyboard open, the current line steps down through 22px, 17px and 15px. If it still doesn't fit, the previous line is hidden. With very little room, about 300px above the keyboard or less, a full line can still be cut off at the top.
@@ -118,6 +119,8 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 - The caret is solid while that person types and blinks when they stop.
 - An empty line reads "Start typing".
 - **End call** opens the Receipt, and so does the browser's Back button.
+- **Buzz** shakes your friend's screen. It reads "Buzzed" and waits 3s before it works again, and it waits too while either phone is reconnecting.
+- When you are buzzed, "Buzzed you!" takes the timer's place for 2s, the phone vibrates and a sound plays. The keyboard stays as it was.
 
 ### Receipt
 
@@ -141,6 +144,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 | Caret | Blinks on a 1.1s cycle |
 | Waiting ring | Grows to 1.35× and fades, every 2s |
 | New line in a call | Slides up 20px from 30% opacity, 220ms, `cubic-bezier(0.2, 0.8, 0.2, 1)` |
+| Buzzed | The call screen shakes side to side, from 16px and less each time, for 600ms |
 | Button press | Scales to 0.97 and dims to 0.88, 120ms ease-out |
 
 With reduced motion on, all of these stop.
@@ -153,6 +157,7 @@ The sounds are made in the app, so there are no audio files.
 | --- | --- |
 | Incoming call | Four quick notes, played twice, every 3s |
 | A call ends | Two falling notes, on both phones |
+| Buzzed | Two low rattles |
 
 A browser stays silent until the page has been tapped, so the ringtone can start late on a friend's first visit.
 
