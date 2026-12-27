@@ -25,10 +25,18 @@ export function Home() {
   const [calling, setCalling] = useState(false);
   const nameRef = useRef<TextInputInstance>(null);
   const saved = useRef(name);
+  const inView = useRef(true);
   // Smaller with the keyboard open, to leave room for the form.
   const titleSize = typing ? 32 : width < 380 ? 36 : 40;
 
   // Home stays open under a call, where the name can change.
+  useFocusEffect(
+    useCallback(() => {
+      inView.current = true;
+      return () => void (inView.current = false);
+    }, []),
+  );
+
   useFocusEffect(
     useCallback(() => {
       const latest = loadName();
@@ -47,6 +55,8 @@ export function Home() {
     socket.emit("create", clean, (call) => {
       setCalling(false);
       if (!call) return;
+      // The answer can be late. Once this screen has been left, the call isn't wanted.
+      if (!inView.current) return void socket.emit("hangUp", call.id, call.key, () => {});
       saveSeat(call.id, call.key);
       router.push(`/c/${call.id}`);
     });
