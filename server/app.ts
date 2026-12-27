@@ -1,6 +1,13 @@
 import { Server as Engine } from "@socket.io/bun-engine";
 import { Server, type Socket } from "socket.io";
-import { BUZZ_INTERVAL_MS, LINES_PER_SECOND, LINE_BURST, MAX_MESSAGE_BYTES, isLineState } from "../shared/protocol";
+import {
+  BUZZ_INTERVAL_MS,
+  LINES_PER_SECOND,
+  LINE_BURST,
+  MAX_MESSAGE_BYTES,
+  cleanName,
+  isLineState,
+} from "../shared/protocol";
 import type { ClientToServer, SeatNumber, Seated, ServerToClient } from "../shared/protocol";
 import { isTally } from "../shared/receipt";
 import { AUTH_PATH, type Account, type Auth } from "./auth";
@@ -55,10 +62,14 @@ export function createApp({ distDir, linkBase, auth, friends }: Options) {
       (socketId) => io.sockets.sockets.get(socketId) ?? [],
     );
 
-  const calls = createCalls((id) => {
-    for (const phone of phonesIn(id)) if (phone.data.seat) phone.emit("call", calls.view(id, phone.data.seat.number));
-    io.to(linkRoom(id)).emit("link", calls.linkState(id));
-  });
+  const calls = createCalls(
+    (id) => {
+      for (const phone of phonesIn(id)) if (phone.data.seat) phone.emit("call", calls.view(id, phone.data.seat.number));
+      io.to(linkRoom(id)).emit("link", calls.linkState(id));
+    },
+    undefined,
+    (username) => io.to(userRoom(username)).emit("ringing", calls.ringsFor(username)),
+  );
 
   /** Whether someone has Ringtype open, signed in. */
   const isOnline = (username: string) => (io.sockets.adapter.rooms.get(userRoom(username))?.size ?? 0) > 0;
@@ -115,6 +126,7 @@ export function createApp({ distDir, linkBase, auth, friends }: Options) {
       const arrived = !isOnline(me);
       void phone.join(userRoom(me));
       phone.emit("friends", friends.list(me, isOnline));
+      phone.emit("ringing", calls.ringsFor(me));
       if (arrived) sendFriends(...friends.friendsOf(me));
     }
 
@@ -149,7 +161,7 @@ export function createApp({ distDir, linkBase, auth, friends }: Options) {
     phone.on("decline", (id, name) => {
       if (typeof id !== "string" || !allowRequest()) return;
       void phone.leave(linkRoom(id));
-      calls.decline(id, name);
+      calls.decline(id, name, me);
     });
 
     phone.on("rejoin", (id, key, reply) => {
@@ -213,7 +225,18 @@ export function createApp({ distDir, linkBase, auth, friends }: Options) {
     phone.on("removeFriend", (username) => {
       if (typeof username !== "string" || !me || !allowRequest()) return;
       const them = friends.remove(me, username);
-      if (them) sendFriends(me, them);
+      if (!them) return;
+      calls.stopRingingBetween(me, them);
+      sendFriends(me, them);
+    });
+
+    phone.on("callFriend", (username, name, reply) => {
+      if (typeof username !== "string" || typeof reply !== "function") return;
+      const friend = me && allowRequest() ? friends.friend(me, username) : undefined;
+      if (!me || !friend) return reply(null);
+      if (!isOnline(friend.username)) return reply("offline");
+      hangUp();
+      reply(calls.create(cleanName(name) || friends.nameOf(me), me, friend));
     });
 
     phone.on("disconnect", () => {

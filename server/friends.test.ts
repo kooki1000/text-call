@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { io, type Socket } from "socket.io-client";
-import type { ClientToServer, Friends, ServerToClient } from "../shared/protocol";
+import type { ClientToServer, Friends, Ring, SeatView, ServerToClient } from "../shared/protocol";
 import { createApp } from "./app";
 import { createAuth } from "./auth";
 import { MAX_SENT, createFriends } from "./friends";
@@ -151,6 +151,8 @@ describe("friends over a connection", () => {
     phone: Phone;
     /** The latest of each, as a page would keep them. */
     list?: Friends;
+    rings?: Ring[];
+    views: SeatView[];
   }
 
   async function connect(username?: string) {
@@ -160,11 +162,13 @@ describe("friends over a connection", () => {
       forceNew: true,
       extraHeaders: cookie ? { cookie } : undefined,
     });
-    const tab: Tab = { phone };
+    const tab: Tab = { phone, views: [] };
     phone.on("friends", (list) => (tab.list = list));
+    phone.on("ringing", (rings) => (tab.rings = rings));
+    phone.on("call", (view) => tab.views.push(view));
     tabs.push(tab);
     await new Promise<void>((resolve) => phone.once("connect", () => resolve()));
-    if (username) await until(() => tab.list);
+    if (username) await until(() => tab.list && tab.rings);
     return tab;
   }
 
@@ -195,18 +199,87 @@ describe("friends over a connection", () => {
     expect(online(back, "koki")).toBe(true);
   });
 
-  test("someone signed out has no list, and can't ask, accept or remove", async () => {
+  test("someone signed out has no list, and can't ask, accept, remove or ring", async () => {
     befriend("koki", "sam");
     const [koki, guest] = [await connect("koki"), await connect()];
     const before = koki.list;
     expect(await guest.phone.emitWithAck("addFriend", "koki")).toBeNull();
+    expect(await guest.phone.emitWithAck("callFriend", "koki", "Stranger")).toBeNull();
     guest.phone.emit("removeFriend", "sam");
     guest.phone.emit("acceptFriend", "sam");
     // Answered in order, so the two before it have been handled.
     await guest.phone.emitWithAck("addFriend", "koki");
     expect(guest.list).toBeUndefined();
+    expect(guest.rings).toBeUndefined();
     expect(friends.list("koki", nobody).friends).toHaveLength(1);
     expect(koki.list).toBe(before!);
+  });
+
+  test("calling a friend rings every one of their tabs, until one answers", async () => {
+    befriend("koki", "sam");
+    const [koki, phone, laptop, mia] = [
+      await connect("koki"),
+      await connect("sam"),
+      await connect("sam"),
+      await connect("mia"),
+    ];
+    const call = await koki.phone.emitWithAck("callFriend", "sam", "");
+    const { id, key } = call as { id: string; key: string };
+    expect([typeof id, typeof key]).toEqual(["string", "string"]);
+    const seated = (await koki.phone.emitWithAck("rejoin", id, key))!;
+    expect(seated).toMatchObject({ view: { phase: "ringing", calling: { username: "sam", name: "SAM" } } });
+    await until(() => phone.rings!.length && laptop.rings!.length);
+    expect(phone.rings).toEqual([{ id, from: { username: "koki", name: "KOKI" } }]);
+    expect(mia.rings).toEqual([]);
+    // A tab opened while it rings hears it too.
+    expect((await connect("sam")).rings).toEqual(phone.rings!);
+
+    const answered = (await phone.phone.emitWithAck("answer", id, "Sam", "a".repeat(32)))!;
+    expect(answered.view).toMatchObject({ phase: "live", others: [{ name: "KOKI", username: "koki" }] });
+    await until(() => laptop.rings!.length === 0 && koki.views.at(-1)?.phase === "live");
+    expect(koki.views.at(-1)).not.toHaveProperty("calling");
+  });
+
+  test("a friend's decline ends the call unanswered, and so do cancelling and unfriending", async () => {
+    befriend("koki", "sam");
+    const [koki, sam] = [await connect("koki"), await connect("sam")];
+    const ring = async () => {
+      const { id, key } = (await koki.phone.emitWithAck("callFriend", "sam", "Koki")) as { id: string; key: string };
+      await koki.phone.emitWithAck("rejoin", id, key);
+      await until(() => sam.rings?.[0]?.id === id);
+      return { id, key };
+    };
+    const over = () => until(() => sam.rings!.length === 0 && koki.views.at(-1)?.phase === "missed");
+
+    const declined = await ring();
+    sam.phone.emit("decline", declined.id, "Sam");
+    await over();
+    expect(koki.views.at(-1)!.declinedBy).toBeUndefined();
+
+    koki.views.length = 0;
+    const cancelled = await ring();
+    koki.phone.emit("hangUp", cancelled.id, cancelled.key, () => {});
+    await until(() => sam.rings!.length === 0);
+
+    await ring();
+    sam.phone.emit("removeFriend", "koki");
+    await over();
+    await until(() => koki.list!.friends.length === 0);
+    expect(await koki.phone.emitWithAck("callFriend", "sam", "Koki")).toBeNull();
+  });
+
+  test("only friends can be rung, and only while they have Ringtype open", async () => {
+    const [koki, mia] = [await connect("koki"), await connect("mia")];
+    expect(await koki.phone.emitWithAck("callFriend", "mia", "Koki")).toBeNull();
+    expect(mia.rings).toEqual([]);
+    await koki.phone.emitWithAck("addFriend", "mia");
+    await until(() => mia.list!.requests.length);
+    expect(await koki.phone.emitWithAck("callFriend", "mia", "Koki")).toBeNull();
+    mia.phone.emit("acceptFriend", "koki");
+    await until(() => koki.list!.friends.length);
+    mia.phone.disconnect();
+    await until(() => online(koki, "mia") === false);
+    expect(await koki.phone.emitWithAck("callFriend", "mia", "Koki")).toBe("offline");
   });
 
   test("a new name shows on friends' lists, and guesses at usernames run out", async () => {
