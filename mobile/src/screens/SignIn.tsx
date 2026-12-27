@@ -32,6 +32,8 @@ export function SignIn() {
     <FormScreen title="Sign in" lede="Welcome back.">
       <Field
         label="Username"
+        // Or an iPhone may open it on the keyboard last used, such as Japanese.
+        keyboardType="ascii-capable"
         value={username}
         onChangeText={setUsername}
         autoCapitalize="none"

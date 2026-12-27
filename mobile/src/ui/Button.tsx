@@ -31,7 +31,13 @@ export function Button({ label, onPress, variant = "primary", icon: Icon, disabl
       accessibilityState={{ disabled: !!disabled, busy: !!busy }}
       disabled={disabled || busy}
       onPress={onPress}
-      style={({ pressed: down }) => [styles.button, { backgroundColor: fill }, down && pressed, style]}
+      style={({ pressed: down }) => [
+        styles.button,
+        { backgroundColor: fill },
+        down && pressed,
+        disabled && styles.off,
+        style,
+      ]}
     >
       {busy ? <ActivityIndicator color={words} /> : Icon && <Icon color={words} size={18} />}
       <Txt weight={variant === "ghost" ? "medium" : "semibold"} color={words} numberOfLines={1}>
@@ -51,4 +57,5 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 16,
   },
+  off: { opacity: 0.4 },
 });
