@@ -11,6 +11,7 @@ The main page, at `/`, says what a text call is and has one you can try. The app
 ## Features
 
 - Call a friend with a link or a QR code. Their screen rings and they answer or decline, with no account and nothing to install.
+- Or make an account, add friends by username, see who's online and call them by name.
 - Add people while you talk, up to four in a call. Leave whenever you like, and the others go on.
 - Watch each other type, letter by letter. Your last line stays above the one you're writing.
 - Friend gone quiet? Buzz them and their screen shakes.
@@ -69,7 +70,7 @@ bun run build
 bun run start
 ```
 
-`bun run cert` also prints how to trust the certificate on a test phone. Your own phone needs that for the share sheet and Add to Home Screen. A friend who opens your link doesn't need it. `bun run start` prints the address to open. Tap **Start a call**, enter your name, tap **New call**, then scan the code with the second phone or send it the link. To try both sides on one computer, open the link in a private window.
+`bun run cert` also prints how to trust the certificate on a test phone. Your own phone needs that for signing in, the share sheet and Add to Home Screen. A friend who opens your link doesn't need it. `bun run start` prints the address to open. Tap **Start a call**, enter your name, tap **New call**, then scan the code with the second phone or send it the link. To try both sides on one computer, open the link in a private window.
 
 To work on the code, run `bun run dev` and open http://localhost:5173. Before committing, `bun run check` runs the format check, the linter, the type check and the tests. `bun run fmt` formats the code with [Oxfmt](https://oxc.rs), and `bun run lint:fix` fixes what [Oxlint](https://oxc.rs) can.
 
@@ -101,7 +102,7 @@ The app looks for the server at `http://localhost:3000`. To try it on a real pho
 
 ## What's next
 
-The server can keep a friends list and ring a friend, but there are no screens for that yet. Those come next, on the website and in the app, along with signing in on the website. See [what comes next](docs/technical.md#what-comes-next).
+Friends in the iPhone and Android app, with the same accounts and friends list as the website. See [what comes next](docs/technical.md#what-comes-next).
 
 ## Credits
 

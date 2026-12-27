@@ -1,8 +1,8 @@
 # UI spec
 
-The design for the client app (working name Ringtype), drawn for a 390 × 844 phone. The screenshots come from the mockup, except Waiting, which is from the app. There is a light theme (Cobalt) and a dark one (Midnight). Only the colors differ.
+The design for the client app (working name Ringtype), drawn for a 390 × 844 phone. Home, Waiting and the screens for accounts and friends are screenshots of the app. The others come from the mockup. There is a light theme (Cobalt) and a dark one (Midnight). Only the colors differ.
 
-The site starts with a main page at `/`, and the app itself is at `/call`. The caller goes through Home, Waiting, Live call and Receipt. The friend opens the link on Incoming call, then joins the Live call and gets the same Receipt. Up to four people can be in a call. Whoever opens the link once it has started can join it from the same screen.
+The site starts with a main page at `/`, and the app itself is at `/call`. The caller goes through Home, Waiting, Live call and Receipt. The friend opens the link on Incoming call, then joins the Live call and gets the same Receipt. Up to four people can be in a call. Whoever opens the link once it has started can join it from the same screen. None of that needs an account. Signed in, `/call` shows your [friends](#friends) in place of Home, and you can call one without sending a link.
 
 ## Colors
 
@@ -15,7 +15,7 @@ The site starts with a main page at `/`, and the app itself is at `/call`. The c
 | Placeholder avatar and pulse | `#E3E5E9` | `#29313C` |
 | Dividers | `#E3E5E9` | `#29313C` |
 | Text links (Copy, Done) | `#174FB5` | `#A9C6FF` |
-| Cancel call text | `#C22D31` | `#FF7A7D` |
+| Cancel call, Sign out, Remove friend and error text | `#C22D31` | `#FF7A7D` |
 | Add people dialog, background / fields | `#FFFFFF` / `#F1F2F5` | `#1A2029` / `#29313C` |
 | Friend's avatar, fill / letter | `#5C6370` / `#FFFFFF` | `#343D4A` / `#F2F4F7` |
 | Focus outline | `#1B5FD9` | `#A9C6FF` |
@@ -38,7 +38,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 | 28px | 600 | Screen title, caller's name |
 | 28px, line height 1.25 | 400 | Current line in a call (22px past 72 characters, or 36 in Japanese) |
 | 17px, line height 1.35 | 400, 500, 600 | Body text, buttons, names, title of the Add people dialog |
-| 13px | 400 | Call timer, what a friend in a group is doing, characters left, column names, labels under call buttons |
+| 13px | 400 | Call timer, what a friend in a group is doing, characters left, column names, labels under call buttons, headings in Friends, hints under fields |
 
 ## Layout
 
@@ -74,6 +74,7 @@ The front page says what a text call is, for someone who has never seen one. It 
 - From 901px wide there are two columns: the blue block on the left, and on the right "Who’s calling?", the form and "Next, you get a link to send to your friend." **Features**, **Questions** and **Code** sit in the top right.
 - "Your name" is one field, with the label on the left and the value on the right. It takes up to 24 characters and can also be changed during a call.
 - **New call** opens Waiting. It needs a name: with the field empty, it puts the cursor there instead.
+- **Sign in to call friends** is under it. Over plain HTTP, where signing in can't work, it isn't there.
 
 ### Waiting
 
@@ -199,12 +200,82 @@ The front page says what a text call is, for someone who has never seen one. It 
 | --- | --- |
 | <img src="screenshots/group-receipt-light.png" width="260" alt="Receipt of a group call, light"> | <img src="screenshots/group-receipt-dark.png" width="260" alt="Receipt of a group call, dark"> |
 
+### Sign in and Create account
+
+| Light | Dark |
+| --- | --- |
+| <img src="screenshots/signup-light.png" width="260" alt="Create account, light"> | <img src="screenshots/signup-dark.png" width="260" alt="Create account, dark"> |
+
+- The title is on blue with the form under it, and an arrow at the top goes back.
+- Create account takes an email, a username and a password. Friends add you by the username and don't see your email. The username field only takes letters, digits and _, in lower case.
+- Sign in takes the username and password.
+- **Show** reveals the password.
+- What's wrong is said under the field it's about, which gets a red outline, such as "That username is taken. Try another one." A wrong username or password doesn't say which.
+- There is no password reset, and Create account says so.
+- Both end on Friends.
+- From 901px wide, the blue column stays on the left, as on Home.
+
+### Friends
+
+| Light | Dark |
+| --- | --- |
+| <img src="screenshots/friends-light.png" width="260" alt="Friends, light"> | <img src="screenshots/friends-dark.png" width="260" alt="Friends, dark"> |
+
+- The blue bar has the title, **Add a friend** and your initial, which opens Account.
+- The list shows friend requests, friends who are online, friends who are offline, and requests you've sent. An empty group is left out. Online means they have Ringtype open and are signed in.
+- A request has **Accept** and a ✕ that declines it. A sent request has **Cancel**.
+- Tapping a friend calls them. Pressing and holding, or right-clicking on a computer, removes them after asking.
+- **Call with a link** is New call from Home, under your account's name.
+- With nobody listed, it reads "No friends yet", gives your username and shows **Add a friend**.
+- While the phone is offline, "You’re offline. Reconnecting…" shows above the buttons.
+- From 901px wide, **Friends** and **Account** are links in the top right, and there is no blue bar.
+
+### Adding and removing a friend
+
+| Light | Dark |
+| --- | --- |
+| <img src="screenshots/add-friend-light.png" width="260" alt="Adding a friend, light"> | <img src="screenshots/add-friend-dark.png" width="260" alt="Adding a friend, dark"> |
+
+- The dialog takes a username, and shows yours with **Copy** to give to someone.
+- **Send request** closes it, and the request appears under Sent requests. If they had already asked you, you're friends at once.
+- A username nobody has keeps the dialog open: "There’s no one called @nobody."
+- Removing asks "Remove Sam?", with **Remove friend** and **Keep**. Sam isn't told.
+- Both dialogs close with the ✕, a tap outside or the Back button.
+
+### Calling a friend
+
+| Light | Dark |
+| --- | --- |
+| <img src="screenshots/calling-light.png" width="260" alt="Calling a friend, light"> | <img src="screenshots/calling-dark.png" width="260" alt="Calling a friend, dark"> |
+
+| No answer, light | No answer, dark |
+| --- | --- |
+| <img src="screenshots/no-answer-light.png" width="260" alt="No answer, light"> | <img src="screenshots/no-answer-dark.png" width="260" alt="No answer, dark"> |
+
+- The caller sees their friend's initial in the pulsing ring, "Calling…" and **Cancel**.
+- The friend gets Incoming call without the name field, on every device where they have the app open. It takes over any screen except a call, so someone already on one isn't interrupted. The main page doesn't ring.
+- Answering on one device stops the others. If the caller gives up first, it reads "Missed call".
+- It rings for 45 seconds. A decline and no answer look the same to the caller: "No answer", with **Call again**, **Send a link** and **Done**.
+- Calling someone offline reads "Sam is offline" and offers **Send a link**, which starts a call with a link.
+- Once answered it is an ordinary call, with Add people and a receipt.
+
+### Account
+
+| Light | Dark |
+| --- | --- |
+| <img src="screenshots/account-light.png" width="260" alt="Account, light"> | <img src="screenshots/account-dark.png" width="260" alt="Account, dark"> |
+
+- **Your name** is what friends see. Return, or leaving the field, saves it. An empty field keeps the old one.
+- **Username** can be copied and can't be changed.
+- **Email** is shown only to you.
+- **Sign out** goes back to Home.
+
 ## Motion
 
 | What | How |
 | --- | --- |
 | Caret | Blinks on a 1.1s cycle |
-| Waiting ring | Grows to 1.35× and fades, every 2s |
+| Waiting and Calling ring | Grows to 1.35× and fades, every 2s |
 | New line in a call | Slides up 20px from 30% opacity, 220ms, `cubic-bezier(0.2, 0.8, 0.2, 1)` |
 | Buzzed | The call screen shakes side to side, from 16px and less each time, for 600ms |
 | Big emoji | Grows from half size and 30% opacity, 220ms, `cubic-bezier(0.2, 0.8, 0.2, 1)` |
@@ -243,7 +314,7 @@ A white handset beside a typing caret, on the brand blue (`app/public/icon.svg`)
 
 ## Phone app
 
-The iPhone and Android app has the screens above, without the main page. It is drawn on the [iPhone and Android](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-app) page of the mockups. Where it differs:
+The iPhone and Android app has the screens above, without the main page and, for now, without friends. It is drawn on the [iPhone and Android](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-app) page of the mockups. Where it differs:
 
 - Signed out, it opens on Welcome: the headline, **Create account**, **Sign in** and **Call without an account**, which goes to Home.
 - Signed in, it opens on Home, with your avatar at the top right. It opens your account. Calls start out with your account's name.
@@ -259,4 +330,4 @@ The iPhone and Android app has the screens above, without the main page. It is d
 
 ## Not built yet
 
-Sign-in on the website, the friends list and calling a friend are drawn on the [Sign-in and friends](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-friends) page of the mockups, and the app's friends screens on the [iPhone and Android](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-app) page. Both designs are approved. This spec will describe them as they're built.
+The friends list and calling a friend aren't in the phone app yet. Its friends screens are drawn on the [iPhone and Android](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-app) page of the mockups. The design is approved, and this spec will describe them as they're built.

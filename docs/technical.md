@@ -19,7 +19,7 @@ It is a web app (PWA) for calls made of typing, between two to four people. Ever
 | Local certificate | [mkcert](https://github.com/FiloSottile/mkcert) |
 | Linting and formatting | [Oxlint and Oxfmt](https://oxc.rs) |
 
-There is no hosting. Screens for friends aren't built yet, and nor is signing in on the website ([what comes next](#what-comes-next)).
+There is no hosting, and the phone app has no friends list yet ([what comes next](#what-comes-next)).
 
 Phones need iOS 17.5 or Chrome 123 and later, because Astryx colors use `light-dark()`.
 
@@ -39,7 +39,7 @@ StyleX is required for all styling on the website. The [phone app](#phone-app) u
 TanStack Start builds one app for the whole site.
 
 - The main page, `/`, is the same for everyone, so the build [writes it out as HTML](https://tanstack.com/start/latest/docs/framework/react/guide/static-prerendering). It can be read before any JavaScript runs, and it never opens a connection.
-- The app is at `/call`, and a call at `/c/<id>`. Call links can't be known ahead of time, so these get an empty shell, `_shell.html`, and the browser draws the page.
+- The app is at `/call`, and a call at `/c/<id>`. Signing in adds `/signin`, `/signup` and `/account`. Call links can't be known ahead of time, so these get an empty shell, `_shell.html`, and the browser draws the page.
 - An app on the home screen opens at `/call`.
 - The build writes plain files to `dist/client`. Nothing renders pages while the app runs.
 - After the build, `scripts/sw.ts` makes the service worker, so that it sees the finished files. vite-plugin-pwa doesn't work with TanStack Start [yet](https://github.com/TanStack/router/issues/4988).
@@ -69,6 +69,7 @@ flowchart LR
 | `app/` | The React app |
 | `app/src/routes/` | One file for each address. The call screens are under `_app` |
 | `app/src/screens/`, `app/src/call/` | The screens around a call, and the live call |
+| `app/src/account/`, `app/src/friends/` | Signing in, and the friends list |
 | `app/src/site/` | The main page |
 | `app/src/ui/`, `app/src/lib/`, `app/src/receipt/` | Shared pieces, helpers and the receipt picture |
 | `mobile/` | The iPhone and Android app |
@@ -102,23 +103,24 @@ The project also has commands to develop, build, start and test.
 
 ## Sign-in
 
-Calls need no account. Signing in is for the [friends list](#friends).
+Calls need no account. Signing in is for the [friends list](#friends). The website uses Better Auth's [React client](https://better-auth.com/docs/concepts/client), in `app/src/account/client.ts`.
 
 - [Better Auth](https://better-auth.com) answers under `/api/auth/`. Sign-up (`sign-up/email`) takes an email, a username, a password and a name, which can be empty. Signing in (`sign-in/username`) takes the username and password. `get-session` and `sign-out` do what they say.
 - A username is 3 to 20 letters, digits or `_`, kept in lower case, and can't be changed. A password is at least 15 characters. A name follows the same rules as in a call, and an empty one becomes the username.
 - Passwords are kept as Argon2id hashes, made by [Bun](https://bun.com/docs/guides/util/hash-a-password).
 - Accounts are in `data/ringtype.sqlite`, next to the secret that signs sessions. Both are made on the first start and are left out of git. `DATA_DIR` moves them and `BETTER_AUTH_SECRET` replaces the secret. Changing the secret signs everyone out.
-- A session lasts 7 days and is renewed with use. The cookie is `HttpOnly` and `SameSite=Lax`, and `Secure` over HTTPS.
+- A session lasts 7 days and is renewed with use. It records the IP address and browser. The cookie is `HttpOnly` and `SameSite=Lax`, and `Secure` over HTTPS.
 - Over plain HTTP only the computer running the server can sign in, so a password never crosses the Wi-Fi unencrypted. This goes for the dev server too.
 - Each address gets 3 sign-ins or sign-ups in 10 seconds. Requests from another site's pages are refused.
-- A call connection takes its account from the cookie when it connects. The people in a call are sent each other's usernames. Someone who only has the link isn't. Signing out drops the connection, and it comes back as a guest. After signing in, a page has to reconnect its socket.
+- A call connection takes its account from the cookie when it connects. The people in a call are sent each other's usernames. Someone who only has the link isn't. Signing out drops the connection, and it comes back as a guest. After signing in, a page has to reconnect its socket, and the website does, also after a sign-in from another tab.
 - Call links are plain HTTP, so someone who opens one joins as a guest, even with an account.
+- The website offers no sign-in over plain HTTP from another device, where it couldn't work.
 - There is no email check or password reset. Signing up with an email that's taken says so.
 - The [phone app](#phone-app) sends an `Origin` header with the server's address, which requests that change something need, such as signing out.
 
 ## Friends
 
-The server has this and no screen uses it yet. The events and their types are in `shared/protocol.ts`, and only a signed-in connection can use them.
+The events and their types are in `shared/protocol.ts`, and only a signed-in connection can use them.
 
 - `addFriend` asks by username. The other person accepts with `acceptFriend`, or by asking back. Friends can't be added by email.
 - `removeFriend` ends a friendship, declines a request or takes one back. Nobody is told, though their list changes.
@@ -129,6 +131,7 @@ The server has this and no screen uses it yet. The events and their types are in
 - Each account gets 10 requests at once and then one every 6 seconds, which keeps trying usernames slow. Signing up also says if one is taken, limited like signing in. Better Auth's `is-username-available` is turned off.
 - An account can have 200 requests out, counting those accepted.
 - Friendships are kept next to the accounts and are deleted with them.
+- On the website, any screen of the app can be rung and goes to `/c/<id>` for it, except a screen that's already on a call. The main page never connects, so it doesn't ring.
 
 ## Calls
 
@@ -188,9 +191,9 @@ Shown to everyone after hang-up: call length, longest pause, time typed together
 
 ## Status
 
-The web app is built and merged: live typing, calling by link, dropped connections, the receipt, the look and sounds, and then Copy and QR sharing, Buzz, big emoji, group calls and the main page.
+The web app is built: live typing, calling by link, dropped connections, the receipt, the look and sounds, and then Copy and QR sharing, Buzz, big emoji, group calls, the main page, and sign-in with a friends list.
 
-It has been tested in desktop browsers at phone sizes, not yet on real phones. The phone app has not run in a simulator or on a phone yet: it type checks and bundles for both, and its screens were tried as a web page. Sound, sharing, installing, Japanese typing and a group call on a small screen are the things to try there.
+It has been tested in desktop browsers at phone sizes, not yet on real phones. Sound, sharing, installing, Japanese typing, a group call on a small screen, signing in over HTTPS and holding a friend's name to remove them are the things to try there. The phone app has not run in a simulator or on a phone yet: it type checks and bundles for both, and its screens were tried as a web page.
 
 ## What comes next
 
@@ -199,14 +202,13 @@ It has been tested in desktop browsers at phone sizes, not yet on real phones. T
 | Mockups for sign-in, friends and the mobile app | Approved |
 | Sign-in on the server, with [Better Auth](https://better-auth.com) | Done |
 | Friends list on the server, and calling a friend | Done |
-| Sign-in and friends on the website | Planned |
+| Sign-in and friends on the website | Done |
 | One [React Native](https://reactnative.dev) app for iPhone and Android | Calls by link and sign-in are built. Friends are next |
 
 - Signing up takes an email, a username and a password, because Better Auth needs an email.
 - Friends are added by username only, not by email.
 - Answering a call link will still need no account.
 - The mobile app shares the server, the messages and the receipt rules. Its screens are rebuilt, since Astryx is for the web. Simulators are enough for it.
-- The main page says there is no account and nothing is written to disk. It needs new wording once the screens are in.
 
 ## Still open
 

@@ -21,10 +21,12 @@ interface Props {
   people: Someone[];
   onAnswer: (name: string) => void;
   onDecline: (name: string) => void;
+  /** A friend calling. You're signed in, so there is no name to ask for. */
+  known?: boolean;
 }
 
-/** What a friend sees on opening the link of a call. */
-export function Incoming({ kind, people, onAnswer, onDecline }: Props) {
+/** What a friend sees on opening the link of a call, or when you ring them. */
+export function Incoming({ kind, people, onAnswer, onDecline, known }: Props) {
   const [name, setName] = useState(loadName);
   const ringing = kind === "ringing";
   const answerLabel = ringing ? "Answer" : "Join";
@@ -53,9 +55,11 @@ export function Incoming({ kind, people, onAnswer, onDecline }: Props) {
         </Heading>
         <Text color="secondary">{ringing ? "Incoming text call" : "Text call in progress"}</Text>
       </div>
-      <div {...stylex.props(styles.name)}>
-        <NameField value={name} onChange={setName} onEnter={() => onAnswer(name)} placeholder="Friend" />
-      </div>
+      {!known && (
+        <div {...stylex.props(styles.name)}>
+          <NameField value={name} onChange={setName} onEnter={() => onAnswer(name)} placeholder="Friend" />
+        </div>
+      )}
       <div {...stylex.props(styles.buttons)}>
         <div {...stylex.props(styles.choice)}>
           <RoundButton
