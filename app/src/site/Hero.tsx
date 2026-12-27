@@ -13,7 +13,6 @@ import { Caret } from "../ui/Caret";
 import { HangUpIcon, PhoneIcon } from "../ui/icons";
 import { Phone } from "./Phone";
 import { common } from "./common";
-import { media } from "./media.stylex";
 import { useDemo } from "./useDemo";
 
 const noop = () => {};
@@ -150,6 +149,11 @@ const shake = stylex.keyframes({
   "75%": { transform: "translateX(-4px)" },
 });
 
+// Media queries are written out in each file. Imported ones can reach the dev
+// server's CSS before they are filled in, which breaks the whole stylesheet.
+const narrow = "@media (max-width: 900px)";
+const tiny = "@media (max-width: 379px)";
+
 // Two columns need room for both phones beside the headline.
 const stacked = "@media (max-width: 1079px)";
 const squeezed = "@media (min-width: 1080px) and (max-width: 1159px)";
@@ -168,7 +172,7 @@ const styles = stylex.create({
   },
   title: {
     margin: 0,
-    fontSize: { default: 64, [squeezed]: 52, [media.narrow]: 44, [media.tiny]: 38 },
+    fontSize: { default: 64, [squeezed]: 52, [narrow]: 44, [tiny]: 38 },
     lineHeight: 1.04,
     letterSpacing: "-0.04em",
   },
@@ -177,26 +181,26 @@ const styles = stylex.create({
   },
   lede: {
     maxWidth: 430,
-    marginTop: { default: 24, [media.narrow]: 16 },
+    marginTop: { default: 24, [narrow]: 16 },
   },
   actions: {
     display: "flex",
     flexWrap: "wrap",
     alignItems: "center",
-    columnGap: { default: 28, [media.narrow]: 20 },
+    columnGap: { default: 28, [narrow]: 20 },
     rowGap: 8,
-    marginTop: { default: 36, [media.narrow]: 24 },
+    marginTop: { default: 36, [narrow]: 24 },
   },
   glyph: { width: 18, height: 18 },
   duo: {
     display: "flex",
-    flexDirection: { default: "row", [media.narrow]: "column" },
+    flexDirection: { default: "row", [narrow]: "column" },
     justifyContent: "center",
-    alignItems: { default: "flex-start", [media.narrow]: "center" },
-    gap: { default: 20, [media.narrow]: 16 },
+    alignItems: { default: "flex-start", [narrow]: "center" },
+    gap: { default: 20, [narrow]: 16 },
   },
   mine: {
-    display: { default: "block", [media.narrow]: "none" },
+    display: { default: "block", [narrow]: "none" },
   },
   caption: {
     display: "flex",
@@ -215,8 +219,8 @@ const styles = stylex.create({
     fontSize: 15,
   },
   phone: {
-    "--w": { default: "300px", [squeezed]: "250px", [media.narrow]: "312px", [media.tiny]: "260px" },
-    "--zoom": { default: 0.7692, [squeezed]: 0.641, [media.narrow]: 0.8, [media.tiny]: 0.6667 },
+    "--w": { default: "300px", [squeezed]: "250px", [narrow]: "312px", [tiny]: "260px" },
+    "--zoom": { default: 0.7692, [squeezed]: 0.641, [narrow]: 0.8, [tiny]: 0.6667 },
   },
   // The typing area in it is invisible, so the phone shows where the keyboard is.
   typable: {
@@ -253,7 +257,7 @@ const styles = stylex.create({
     color: "#FFFFFF",
   },
   try: {
-    display: { default: "none", [media.narrow]: "block" },
+    display: { default: "none", [narrow]: "block" },
     alignSelf: "stretch",
     // The label, which sits on blue.
     "--color-text-primary": "#FFFFFF",

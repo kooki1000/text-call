@@ -9,7 +9,6 @@ import { Phone } from "./Phone";
 import { Screenshot } from "./Screenshot";
 import receipt from "./screenshots/receipt.webp";
 import { common } from "./common";
-import { colors, media } from "./media.stylex";
 
 function Title({ children, xstyle }: { children: ReactNode; xstyle?: stylex.StyleXStyles }) {
   return (
@@ -268,14 +267,21 @@ export function Closing({ action, links }: { action: ReactNode; links: ReactNode
   );
 }
 
+// Media queries are written out in each file. Imported ones can reach the dev
+// server's CSS before they are filled in, which breaks the whole stylesheet.
+const narrow = "@media (max-width: 900px)";
+const tiny = "@media (max-width: 379px)";
+/** A line between rows on blue. */
+const rule = "rgb(255 255 255 / 0.35)";
+
 const styles = stylex.create({
   section: {
-    paddingBlock: { default: 112, [media.narrow]: 72 },
+    paddingBlock: { default: 112, [narrow]: 72 },
   },
   split: {
     display: "grid",
-    gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", [media.narrow]: "minmax(0, 1fr)" },
-    columnGap: { default: 64, [media.narrow]: 20 },
+    gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", [narrow]: "minmax(0, 1fr)" },
+    columnGap: { default: 64, [narrow]: 20 },
     rowGap: 20,
   },
   atBottom: {
@@ -283,19 +289,19 @@ const styles = stylex.create({
   },
   fiveSeven: {
     display: "grid",
-    gridTemplateColumns: { default: "minmax(0, 5fr) minmax(0, 7fr)", [media.narrow]: "minmax(0, 1fr)" },
+    gridTemplateColumns: { default: "minmax(0, 5fr) minmax(0, 7fr)", [narrow]: "minmax(0, 1fr)" },
     alignItems: "start",
-    gap: { default: 64, [media.narrow]: 36 },
+    gap: { default: 64, [narrow]: 36 },
   },
   fourEight: {
     display: "grid",
-    gridTemplateColumns: { default: "minmax(0, 4fr) minmax(0, 8fr)", [media.narrow]: "minmax(0, 1fr)" },
+    gridTemplateColumns: { default: "minmax(0, 4fr) minmax(0, 8fr)", [narrow]: "minmax(0, 1fr)" },
     alignItems: "start",
-    gap: { default: 64, [media.narrow]: 28 },
+    gap: { default: 64, [narrow]: 28 },
   },
   lead: {
     maxWidth: 440,
-    marginTop: { default: 24, [media.narrow]: 16 },
+    marginTop: { default: 24, [narrow]: 16 },
   },
   under: {
     marginTop: 8,
@@ -312,13 +318,13 @@ const styles = stylex.create({
   },
 
   steps: {
-    paddingTop: { default: 112, [media.narrow]: 72 },
+    paddingTop: { default: 112, [narrow]: 72 },
   },
   columns: {
     display: "grid",
-    gridTemplateColumns: { default: "repeat(3, minmax(0, 1fr))", [media.narrow]: "minmax(0, 1fr)" },
+    gridTemplateColumns: { default: "repeat(3, minmax(0, 1fr))", [narrow]: "minmax(0, 1fr)" },
     margin: 0,
-    marginTop: { default: 64, [media.narrow]: 36 },
+    marginTop: { default: 64, [narrow]: 36 },
     padding: 0,
     listStyleType: "none",
     borderTopWidth: 1,
@@ -329,21 +335,21 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     justifyContent: "space-between",
-    gap: { default: 44, [media.narrow]: 28 },
+    gap: { default: 44, [narrow]: 28 },
     paddingTop: 32,
     backgroundColor: colorVars["--color-background-muted"],
     borderColor: colorVars["--color-border"],
     borderStyle: "solid",
     borderWidth: 0,
-    borderInlineStartWidth: { default: 1, ":first-child": 0, [media.narrow]: 0 },
-    borderTopWidth: { default: 0, [media.narrow]: { default: 1, ":first-child": 0 } },
+    borderInlineStartWidth: { default: 1, ":first-child": 0, [narrow]: 0 },
+    borderTopWidth: { default: 0, [narrow]: { default: 1, ":first-child": 0 } },
   },
   stepWords: {
     maxWidth: 440,
-    paddingInline: { default: 40, [media.narrow]: 20 },
+    paddingInline: { default: 40, [narrow]: 20 },
   },
   stepPhone: {
-    "--w": { default: "280px", [media.tiny]: "260px" },
+    "--w": { default: "280px", [tiny]: "260px" },
   },
   // The waiting screen is taller than the other two.
   cropped: {
@@ -356,24 +362,24 @@ const styles = stylex.create({
     listStyleType: "none",
     borderBottomWidth: 1,
     borderBottomStyle: "solid",
-    borderBottomColor: colors.ruleOnBlue,
+    borderBottomColor: rule,
   },
   moment: {
     display: "grid",
-    gridTemplateColumns: { default: "72px minmax(0, 1fr)", [media.narrow]: "52px minmax(0, 1fr)" },
+    gridTemplateColumns: { default: "72px minmax(0, 1fr)", [narrow]: "52px minmax(0, 1fr)" },
     alignItems: "baseline",
-    paddingTop: { default: 22, [media.narrow]: 16 },
-    paddingBottom: { default: 26, [media.narrow]: 18 },
+    paddingTop: { default: 22, [narrow]: 16 },
+    paddingBottom: { default: 26, [narrow]: 18 },
     borderTopWidth: 1,
     borderTopStyle: "solid",
-    borderTopColor: colors.ruleOnBlue,
+    borderTopColor: rule,
   },
   time: {
     fontSize: 15,
     fontVariantNumeric: "tabular-nums",
   },
   words: {
-    fontSize: { default: 42, [media.narrow]: 28 },
+    fontSize: { default: 42, [narrow]: 28 },
     lineHeight: 1.2,
     letterSpacing: "-0.02em",
     whiteSpace: "nowrap",
@@ -381,33 +387,33 @@ const styles = stylex.create({
 
   pair: {
     display: "grid",
-    gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", [media.narrow]: "minmax(0, 1fr)" },
+    gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", [narrow]: "minmax(0, 1fr)" },
   },
   half: {
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: { default: 52, [media.narrow]: 36 },
-    paddingTop: { default: 104, [media.narrow]: 72 },
-    paddingInline: { default: 48, [media.narrow]: 20 },
+    gap: { default: 52, [narrow]: 36 },
+    paddingTop: { default: 104, [narrow]: 72 },
+    paddingInline: { default: 48, [narrow]: 20 },
     overflow: "hidden",
-    textAlign: { default: "center", [media.narrow]: "start" },
+    textAlign: { default: "center", [narrow]: "start" },
     backgroundColor: colorVars["--color-background-muted"],
   },
   second: {
     backgroundColor: colorVars["--color-border"],
   },
   smallTitle: {
-    fontSize: { default: 44, [media.narrow]: 36 },
+    fontSize: { default: 44, [narrow]: 36 },
   },
   halfText: {
     maxWidth: 400,
     marginTop: 16,
-    marginInline: { default: "auto", [media.narrow]: 0 },
+    marginInline: { default: "auto", [narrow]: 0 },
   },
   pairPhone: {
-    "--w": { default: "340px", [media.narrow]: "290px", [media.tiny]: "260px" },
+    "--w": { default: "340px", [narrow]: "290px", [tiny]: "260px" },
   },
   // Two outlines beside the phone, as if it were moving.
   shaking: {
@@ -442,14 +448,14 @@ const styles = stylex.create({
   },
 
   group: {
-    paddingTop: { default: 112, [media.narrow]: 72 },
+    paddingTop: { default: 112, [narrow]: 72 },
   },
   groupWords: {
     alignSelf: "center",
-    paddingBottom: { default: 112, [media.narrow]: 16 },
+    paddingBottom: { default: 112, [narrow]: 16 },
   },
   groupPhone: {
-    "--w": { default: "390px", [media.narrow]: "326px", [media.tiny]: "260px" },
+    "--w": { default: "390px", [narrow]: "326px", [tiny]: "260px" },
   },
 
   receipt: {
@@ -458,7 +464,7 @@ const styles = stylex.create({
   },
   // Stacked, the words come before the picture.
   receiptWords: {
-    order: { default: 0, [media.narrow]: -1 },
+    order: { default: 0, [narrow]: -1 },
   },
   paper: {
     display: "block",
@@ -475,10 +481,10 @@ const styles = stylex.create({
   },
   question: {
     display: "grid",
-    gridTemplateColumns: { default: "minmax(0, 5fr) minmax(0, 7fr)", [media.narrow]: "minmax(0, 1fr)" },
+    gridTemplateColumns: { default: "minmax(0, 5fr) minmax(0, 7fr)", [narrow]: "minmax(0, 1fr)" },
     columnGap: 32,
     rowGap: 6,
-    paddingBlock: { default: 24, [media.narrow]: 20 },
+    paddingBlock: { default: 24, [narrow]: 20 },
     borderTopWidth: 1,
     borderTopStyle: "solid",
     borderTopColor: colorVars["--color-border"],
@@ -488,37 +494,37 @@ const styles = stylex.create({
   },
 
   built: {
-    paddingBottom: { default: 112, [media.narrow]: 72 },
+    paddingBottom: { default: 112, [narrow]: 72 },
   },
   codeLink: {
     fontWeight: 500,
   },
 
   closing: {
-    paddingTop: { default: 128, [media.narrow]: 80 },
+    paddingTop: { default: 128, [narrow]: 80 },
   },
   huge: {
     margin: 0,
-    fontSize: { default: 104, [media.narrow]: 54, [media.tiny]: 46 },
+    fontSize: { default: 104, [narrow]: 54, [tiny]: 46 },
     lineHeight: 1,
     letterSpacing: "-0.045em",
   },
   closingAction: {
-    marginTop: { default: 40, [media.narrow]: 28 },
+    marginTop: { default: 40, [narrow]: 28 },
   },
   footer: {
     display: "flex",
-    flexDirection: { default: "row", [media.narrow]: "column" },
+    flexDirection: { default: "row", [narrow]: "column" },
     justifyContent: "space-between",
-    alignItems: { default: "center", [media.narrow]: "flex-start" },
+    alignItems: { default: "center", [narrow]: "flex-start" },
     columnGap: 32,
     rowGap: 4,
-    marginTop: { default: 128, [media.narrow]: 80 },
+    marginTop: { default: 128, [narrow]: 80 },
     paddingTop: 20,
     paddingBottom: "max(env(safe-area-inset-bottom, 0px), 20px)",
     borderTopWidth: 1,
     borderTopStyle: "solid",
-    borderTopColor: colors.ruleOnBlue,
+    borderTopColor: rule,
     fontSize: 15,
   },
 });

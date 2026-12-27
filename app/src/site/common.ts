@@ -1,6 +1,9 @@
 import { colorVars } from "@astryxdesign/core/theme/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { media } from "./media.stylex";
+
+// Media queries are written out in each file. Imported ones can reach the dev
+// server's CSS before they are filled in, which breaks the whole stylesheet.
+const narrow = "@media (max-width: 900px)";
 
 /** The type and blocks that the site's sections share. */
 export const common = stylex.create({
@@ -12,11 +15,11 @@ export const common = stylex.create({
     // Clear of a notch when a phone is on its side.
     paddingLeft: {
       default: "max(env(safe-area-inset-left, 0px), 64px)",
-      [media.narrow]: "max(env(safe-area-inset-left, 0px), 20px)",
+      [narrow]: "max(env(safe-area-inset-left, 0px), 20px)",
     },
     paddingRight: {
       default: "max(env(safe-area-inset-right, 0px), 64px)",
-      [media.narrow]: "max(env(safe-area-inset-right, 0px), 20px)",
+      [narrow]: "max(env(safe-area-inset-right, 0px), 20px)",
     },
   },
   blue: {
@@ -27,14 +30,14 @@ export const common = stylex.create({
   },
   h2: {
     margin: 0,
-    fontSize: { default: 52, [media.narrow]: 36 },
+    fontSize: { default: 52, [narrow]: 36 },
     lineHeight: 1.06,
     letterSpacing: "-0.035em",
     textWrap: "balance",
   },
   h3: {
     margin: 0,
-    fontSize: { default: 22, [media.narrow]: 20 },
+    fontSize: { default: 22, [narrow]: 20 },
     lineHeight: 1.25,
     letterSpacing: "-0.015em",
     textWrap: "balance",
@@ -44,7 +47,7 @@ export const common = stylex.create({
   },
   lede: {
     margin: 0,
-    fontSize: { default: 20, [media.narrow]: 17 },
+    fontSize: { default: 20, [narrow]: 17 },
     lineHeight: 1.5,
     textWrap: "pretty",
   },

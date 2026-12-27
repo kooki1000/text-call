@@ -9,7 +9,6 @@ import { useRef, useState } from "react";
 import { APP_NAME } from "../../../shared/app";
 import { cleanName } from "../../../shared/protocol";
 import { common } from "../site/common";
-import { media } from "../site/media.stylex";
 import { SiteNav } from "../site/SiteNav";
 import { socket } from "../socket";
 import { loadName, saveName, saveSeat } from "../storage";
@@ -83,15 +82,20 @@ export function Home() {
   );
 }
 
+// Media queries are written out in each file. Imported ones can reach the dev
+// server's CSS before they are filled in, which breaks the whole stylesheet.
+const wide = "@media (min-width: 901px)";
+const tiny = "@media (max-width: 379px)";
+
 // Room for the headline's second line at full size.
 const roomy = "@media (min-width: 1160px)";
 
 const styles = stylex.create({
   screen: {
-    display: { default: "flex", [media.wide]: "grid" },
-    gridTemplateColumns: { default: null, [media.wide]: "repeat(2, minmax(0, 1fr))" },
-    gridTemplateRows: { default: null, [media.wide]: "minmax(560px, 1fr)" },
-    maxWidth: { default: 480, [media.wide]: "none" },
+    display: { default: "flex", [wide]: "grid" },
+    gridTemplateColumns: { default: null, [wide]: "repeat(2, minmax(0, 1fr))" },
+    gridTemplateRows: { default: null, [wide]: "minmax(560px, 1fr)" },
+    maxWidth: { default: 480, [wide]: "none" },
   },
   hero: {
     display: "flex",
@@ -99,12 +103,12 @@ const styles = stylex.create({
     justifyContent: "space-between",
     gap: 32,
     flexGrow: 1,
-    paddingInline: { default: 20, [media.wide]: 64 },
+    paddingInline: { default: 20, [wide]: 64 },
     paddingTop: {
       default: "calc(env(safe-area-inset-top, 0px) + 12px)",
-      [media.wide]: "calc(env(safe-area-inset-top, 0px) + 22px)",
+      [wide]: "calc(env(safe-area-inset-top, 0px) + 22px)",
     },
-    paddingBottom: { default: 28, [media.wide]: 64 },
+    paddingBottom: { default: 28, [wide]: 64 },
     backgroundColor: colorVars["--color-accent"],
     color: colorVars["--color-on-accent"],
     "--focus-outline-color": "#FFFFFF",
@@ -117,38 +121,38 @@ const styles = stylex.create({
   },
   // A computer has the site's links instead.
   what: {
-    display: { default: "inline-flex", [media.wide]: "none" },
+    display: { default: "inline-flex", [wide]: "none" },
   },
   pitch: {
     display: "flex",
     flexDirection: "column",
-    gap: { default: 16, [media.wide]: 20 },
+    gap: { default: 16, [wide]: 20 },
   },
   title: {
-    fontSize: { default: 40, [media.tiny]: 36, [media.wide]: 48, [roomy]: 64 },
-    lineHeight: { default: 1.1, [media.wide]: 1.04 },
-    letterSpacing: { default: "-0.03em", [media.wide]: "-0.04em" },
+    fontSize: { default: 40, [tiny]: 36, [wide]: 48, [roomy]: 64 },
+    lineHeight: { default: 1.1, [wide]: 1.04 },
+    letterSpacing: { default: "-0.03em", [wide]: "-0.04em" },
   },
   lede: {
-    maxWidth: { default: 310, [media.wide]: 380 },
+    maxWidth: { default: 310, [wide]: 380 },
     margin: 0,
-    fontSize: { default: null, [media.wide]: 20 },
-    lineHeight: { default: null, [media.wide]: 1.5 },
+    fontSize: { default: null, [wide]: 20 },
+    lineHeight: { default: null, [wide]: 1.5 },
     color: "color-mix(in srgb, var(--color-on-accent) 90%, transparent)",
   },
   side: {
     display: "flex",
     flexDirection: "column",
     flexShrink: 0,
-    padding: { default: 20, [media.wide]: 0 },
-    paddingInline: { default: 20, [media.wide]: 64 },
+    padding: { default: 20, [wide]: 0 },
+    paddingInline: { default: 20, [wide]: 64 },
     paddingBottom: {
       default: "max(env(safe-area-inset-bottom, 0px), 20px)",
-      [media.wide]: 64,
+      [wide]: 64,
     },
   },
   nav: {
-    display: { default: "none", [media.wide]: "flex" },
+    display: { default: "none", [wide]: "flex" },
     justifyContent: "flex-end",
     alignItems: "center",
     gap: 32,
@@ -160,17 +164,17 @@ const styles = stylex.create({
     flexDirection: "column",
     gap: 12,
     width: "100%",
-    maxWidth: { default: null, [media.wide]: 380 },
-    margin: { default: 0, [media.wide]: "auto" },
-    paddingBottom: { default: 0, [media.wide]: 24 },
+    maxWidth: { default: null, [wide]: 380 },
+    margin: { default: 0, [wide]: "auto" },
+    paddingBottom: { default: 0, [wide]: 24 },
   },
   ask: {
-    display: { default: "none", [media.wide]: "block" },
+    display: { default: "none", [wide]: "block" },
     marginBottom: 12,
     letterSpacing: "-0.02em",
   },
   next: {
-    display: { default: "none", [media.wide]: "block" },
+    display: { default: "none", [wide]: "block" },
     margin: 0,
     marginTop: 4,
     fontSize: 15,

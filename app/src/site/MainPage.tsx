@@ -9,7 +9,6 @@ import { Hero } from "./Hero";
 import { BuzzAndEmoji, Closing, Group, HowItsBuilt, Moments, Questions, ReceiptSection, Steps } from "./sections";
 import { SiteNav } from "./SiteNav";
 import { common } from "./common";
-import { media } from "./media.stylex";
 
 /** The site's front page, which says what a text call is. The app itself starts at /call. */
 export function MainPage() {
@@ -56,6 +55,10 @@ export function MainPage() {
   );
 }
 
+// Media queries are written out in each file. Imported ones can reach the dev
+// server's CSS before they are filled in, which breaks the whole stylesheet.
+const narrow = "@media (max-width: 900px)";
+
 const styles = stylex.create({
   page: {
     overflowX: "clip",
@@ -83,7 +86,7 @@ const styles = stylex.create({
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
-    height: { default: 88, [media.narrow]: 76 },
+    height: { default: 88, [narrow]: 76 },
   },
   end: {
     display: "flex",
@@ -92,7 +95,7 @@ const styles = stylex.create({
   },
   // A phone has no room for these. They are in the footer too.
   nav: {
-    display: { default: "flex", [media.narrow]: "none" },
+    display: { default: "flex", [narrow]: "none" },
     gap: 32,
   },
   barButton: {
