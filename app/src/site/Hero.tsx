@@ -55,7 +55,7 @@ export function Hero() {
         <div {...stylex.props(styles.duo)}>
           <div {...stylex.props(styles.mine)}>
             <div {...stylex.props(styles.caption)}>Try it: type on Mia’s phone</div>
-            <Phone xstyle={styles.phone}>
+            <Phone xstyle={[styles.phone, styles.typable]}>
               {/* Typing into it, or tapping Buzz, makes it yours. */}
               <Small onFocus={takeOver}>
                 <CallScreen
@@ -218,6 +218,13 @@ const styles = stylex.create({
     "--w": { default: "300px", [squeezed]: "250px", [media.narrow]: "312px", [media.tiny]: "260px" },
     "--zoom": { default: 0.7692, [squeezed]: 0.641, [media.narrow]: 0.8, [media.tiny]: 0.6667 },
   },
+  // The typing area in it is invisible, so the phone shows where the keyboard is.
+  typable: {
+    outlineStyle: { default: "none", ":focus-within": "solid" },
+    outlineColor: "#FFFFFF",
+    outlineWidth: 2,
+    outlineOffset: 4,
+  },
   view: {
     width: "var(--w)",
     height: "calc(640px * var(--zoom))",
@@ -259,6 +266,10 @@ const styles = stylex.create({
     borderRadius: 14,
     borderWidth: 0,
     backgroundColor: "#FFFFFF",
+    outlineStyle: { default: "none", ":focus-within": "solid" },
+    outlineColor: "#FFFFFF",
+    outlineWidth: 2,
+    outlineOffset: 3,
     "--color-text-primary": "#101319",
     "--color-text-secondary": "#5C6370",
   },

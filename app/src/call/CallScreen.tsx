@@ -325,6 +325,7 @@ const styles = stylex.create({
     paddingBottom: "calc(var(--bottom-inset) + var(--mine-bottom, 20px))",
     backgroundColor: colorVars["--color-accent"],
     color: colorVars["--color-on-accent"],
+    "--focus-outline-color": "#FFFFFF",
   },
   mineOfThree: {
     "--mine-bottom": { default: "20px", [tightForThree]: "12px" },

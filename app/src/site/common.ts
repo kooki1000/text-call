@@ -9,11 +9,21 @@ export const common = stylex.create({
     width: "100%",
     maxWidth: 1280,
     marginInline: "auto",
-    paddingInline: { default: 64, [media.narrow]: 20 },
+    // Clear of a notch when a phone is on its side.
+    paddingLeft: {
+      default: "max(env(safe-area-inset-left, 0px), 64px)",
+      [media.narrow]: "max(env(safe-area-inset-left, 0px), 20px)",
+    },
+    paddingRight: {
+      default: "max(env(safe-area-inset-right, 0px), 64px)",
+      [media.narrow]: "max(env(safe-area-inset-right, 0px), 20px)",
+    },
   },
   blue: {
     backgroundColor: colorVars["--color-accent"],
     color: colorVars["--color-on-accent"],
+    // The usual blue ring can't be seen here.
+    "--focus-outline-color": "#FFFFFF",
   },
   h2: {
     margin: 0,

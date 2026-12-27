@@ -61,6 +61,7 @@ The front page says what a text call is, for someone who has never seen one. It 
 - **Pause** stops both. With reduced motion on, nothing moves until you press **Play**.
 - At 900px and under, only Sam's phone shows, with a field above it to type as Mia.
 - **Start a call** goes to `/call`. **Features** and **Questions** jump down the page, and **Code** opens the repository.
+- On blue, the keyboard focus ring is white, here and in the app. Mia's phone gets a white outline while you're in it.
 
 ### Home
 

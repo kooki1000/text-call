@@ -90,7 +90,9 @@ export function Moments() {
         <ol {...stylex.props(styles.timeline)}>
           {moments.map(([time, words]) => (
             <li key={time} {...stylex.props(styles.moment)}>
-              <time {...stylex.props(styles.time)}>{time}</time>
+              <time dateTime={`PT${Number(time.slice(2))}S`} {...stylex.props(styles.time)}>
+                {time}
+              </time>
               <span {...stylex.props(styles.words)}>
                 {words}
                 <Caret typing />
@@ -223,16 +225,18 @@ export function HowItsBuilt() {
   return (
     <section {...stylex.props(styles.built)}>
       <div {...stylex.props(common.wrap, styles.fourEight)}>
-        <Heading level={3} xstyle={common.h3}>
+        <Heading level={2} xstyle={common.h3}>
           How it’s built
         </Heading>
         <div>
           <p {...stylex.props(common.text, common.dim)}>
             Each phone sends its whole current line about ten times a second, so autocorrect and lost updates fix
-            themselves with the next one. A single Bun server passes the lines along over Socket.IO.
+            themselves with the next one. A single <span translate="no">Bun</span> server passes the lines along over{" "}
+            <span translate="no">Socket.IO</span>.
           </p>
           <p {...stylex.props(common.text, common.dim, styles.next)}>
-            The app is React and TypeScript, with Astryx components and StyleX.{" "}
+            The app is <span translate="no">React</span> and <span translate="no">TypeScript</span>, with{" "}
+            <span translate="no">Astryx</span> components and <span translate="no">StyleX</span>.{" "}
             <Link href={REPO_URL} type="inherit" xstyle={styles.codeLink}>
               Read the code on GitHub
             </Link>
@@ -255,7 +259,7 @@ export function Closing({ action, links }: { action: ReactNode; links: ReactNode
         <div {...stylex.props(styles.closingAction)}>{action}</div>
         <footer {...stylex.props(styles.footer)}>
           <span>
-            <span translate="no">{APP_NAME}</span> is a side project, inspired by Jiffcy.
+            <span translate="no">{APP_NAME}</span> is a side project, inspired by <span translate="no">Jiffcy</span>.
           </span>
           {links}
         </footer>

@@ -107,6 +107,7 @@ const styles = stylex.create({
     paddingBottom: { default: 28, [media.wide]: 64 },
     backgroundColor: colorVars["--color-accent"],
     color: colorVars["--color-on-accent"],
+    "--focus-outline-color": "#FFFFFF",
   },
   top: {
     display: "flex",
