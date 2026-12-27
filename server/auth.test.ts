@@ -25,11 +25,12 @@ interface Options {
   headers?: Record<string, string>;
 }
 
-// Each request comes from its own address unless a test says otherwise, so only one meets the rate limit.
-let addresses = 0;
+// Each request comes from its own address unless a test says otherwise, so only one meets the rate
+// limit. They're all this computer's own, which plain HTTP asks for.
+let addresses = 1;
 
 function request(path: string, body: unknown, options: Options = {}) {
-  const { base = HERE, cookie, origin = base, ip = `10.0.0.${++addresses}` } = options;
+  const { base = HERE, cookie, origin = base, ip = `127.0.0.${++addresses}` } = options;
   const headers = new Headers({ "Content-Type": "application/json", ...options.headers });
   if (origin) headers.set("Origin", origin);
   if (cookie) headers.set("Cookie", cookie);
@@ -97,6 +98,15 @@ describe("accounts", () => {
     expect((await signUp("nobody", {}, { username: undefined })).status).toBe(400);
   });
 
+  test("has no other way in, and no pictures", async () => {
+    const byEmail = { email: "koki@example.com", password: PASSWORD };
+    expect((await request("sign-in/email", byEmail)).status).toBe(404);
+    const image = "javascript:alert(1)";
+    expect((await signUp("eve", {}, { image })).status).toBe(400);
+    const cookie = cookieFrom(await signIn("koki"));
+    expect((await request("update-user", { image }, { cookie })).status).toBe(400);
+  });
+
   test("keeps a username for good, and a name to what a call shows", async () => {
     const cookie = cookieFrom(await signUp("mia", {}, { name: `  Mia \n ${"a".repeat(60)}` }));
     expect((await sessionOf(cookie))?.user.name).toBe(`Mia ${"a".repeat(20)}`);
@@ -129,6 +139,13 @@ describe("cookies and where sign-in works", () => {
     expect(response.headers.getSetCookie()[0]).toStartWith("ringtype.session_token=");
   });
 
+  test("isn't fooled by a phone on the network that asks for localhost", async () => {
+    const response = await signIn("koki", { ip: "192.168.1.9" });
+    expect(response.status).toBe(403);
+    expect((await signIn("koki", { ip: "::1" })).status).toBe(200);
+    expect((await signIn("koki", { base: WIFI, ip: "192.168.1.9" })).status).toBe(200);
+  });
+
   test("turns away a name it doesn't go by", async () => {
     const response = await signIn("koki", { base: "https://evil.example" });
     expect(response.ok).toBe(false);
@@ -149,7 +166,7 @@ describe("cookies and where sign-in works", () => {
     const statuses = [];
     for (let guess = 0; guess < 4; guess++) {
       const headers = { "X-Forwarded-For": `1.1.1.${guess}`, "X-Ringtype-Ip": `2.2.2.${guess}` };
-      statuses.push((await signIn("koki", { ip: "10.9.9.9", headers }, "not the password at all")).status);
+      statuses.push((await signIn("koki", { ip: "127.9.9.9", headers }, "not the password at all")).status);
     }
     expect(statuses).toEqual([401, 401, 401, 429]);
   });

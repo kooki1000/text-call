@@ -16,6 +16,8 @@ export const AUTH_PATH = "/api/auth/";
 const IP_HEADER = "x-ringtype-ip";
 
 const LOOPBACK = ["localhost", "127.0.0.1", "[::1]"];
+/** A connection from this computer itself, whatever name it asked for. */
+const fromHere = (ip: string | undefined) => ip !== undefined && /^(::ffff:)?127\.|^::1$/.test(ip);
 
 /** Who a phone's connection is signed in as. */
 export interface Account {
@@ -56,6 +58,8 @@ export async function createAuth({ database, secret, hosts }: Settings) {
       appName: APP_NAME,
       database,
       secret,
+      // Signing in is by username. A second way would double the password guesses.
+      disabledPaths: ["/sign-in/email"],
       baseURL: { allowedHosts: anyPort(allowed), protocol },
       emailAndPassword: {
         enabled: true,
@@ -83,12 +87,15 @@ export async function createAuth({ database, secret, hosts }: Settings) {
             before: async (user) => {
               const { username: handle } = user as { username?: string };
               if (!handle) throw refuse("A username is required");
+              // Otherwise any text is kept, a "javascript:" link included.
+              if (user.image) throw refuse("Accounts have no pictures");
               return { data: { ...user, name: cleanName(user.name) || handle } };
             },
           },
           update: {
             before: async (changes) => {
               if ("username" in changes && !changes.username) throw refuse("A username is required");
+              if (changes.image) throw refuse("Accounts have no pictures");
               if (changes.name === undefined) return;
               const name = cleanName(changes.name);
               if (!name) throw refuse("A name is required");
@@ -126,7 +133,9 @@ export async function createAuth({ database, secret, hosts }: Settings) {
       const url = new URL(request.url);
       const secure = url.protocol === "https:";
       // Others on the Wi-Fi can read plain HTTP, so only this computer may send a password that way.
-      if (!secure && !LOOPBACK.includes(url.hostname)) return answer(403, "HTTPS_REQUIRED", "Sign-in needs HTTPS");
+      if (!secure && !(LOOPBACK.includes(url.hostname) && fromHere(ip))) {
+        return answer(403, "HTTPS_REQUIRED", "Sign-in needs HTTPS");
+      }
       if (secure && !httpsNames.includes(url.hostname)) return answer(421, "UNKNOWN_HOST", "Not this server's name");
       // A browser names the page that sends a POST. Better Auth only checks it on some routes when
       // there's no cookie, so it's checked here for all of them.
