@@ -1,5 +1,5 @@
-import { router } from "expo-router";
-import { useRef, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useRef, useState } from "react";
 import { StyleSheet, View, useWindowDimensions, type TextInputInstance } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,8 +24,19 @@ export function Home() {
   const [name, setName] = useState(loadName);
   const [calling, setCalling] = useState(false);
   const nameRef = useRef<TextInputInstance>(null);
+  const saved = useRef(name);
   // Smaller with the keyboard open, to leave room for the form.
   const titleSize = typing ? 32 : width < 380 ? 36 : 40;
+
+  // Home stays open under a call, where the name can change.
+  useFocusEffect(
+    useCallback(() => {
+      const latest = loadName();
+      if (latest === saved.current) return;
+      saved.current = latest;
+      setName(latest);
+    }, []),
+  );
 
   const newCall = () => {
     const clean = cleanName(name);
