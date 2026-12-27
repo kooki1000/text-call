@@ -38,6 +38,8 @@ export function Field({ label, inCall, trailing, inputRef, onFocus, onBlur, ...p
         ref={ref}
         accessibilityLabel={label}
         maxFontSizeMultiplier={1.3}
+        // An iPhone otherwise wraps a long value onto lines outside the field while it isn't being edited.
+        lineBreakModeIOS="tail"
         placeholderTextColor={colors.secondary}
         selectionColor={inCall ? "rgba(255,255,255,0.3)" : colors.accent}
         cursorColor={inCall ? colors.onAccent : colors.accent}
