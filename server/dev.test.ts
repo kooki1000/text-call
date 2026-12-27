@@ -14,7 +14,11 @@ beforeAll(async () => {
   writeFileSync(join(dir, "secret"), SECRET);
   const before = process.env.DATA_DIR;
   process.env.DATA_DIR = dir;
-  server = await createServer({ configFile: join(root, "vite.config.ts"), server: { port: 0 }, logLevel: "silent" });
+  server = await createServer({
+    configFile: join(root, "vite.config.ts"),
+    server: { port: 0, host: "localhost" },
+    logLevel: "silent",
+  });
   if (before === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = before;
   await server.listen(0);
