@@ -22,11 +22,12 @@ export async function sharePicture(view: RefObject<ViewInstance | null>, title: 
 }
 
 /** Sends the QR code as a picture. */
-export function ShareCode({ code }: { code: RefObject<ViewInstance | null> }) {
+export function ShareCode({ code, fill }: { code: RefObject<ViewInstance | null>; fill?: string }) {
   return (
     <Button
       label="Share QR code"
       variant="secondary"
+      style={fill ? { backgroundColor: fill } : undefined}
       icon={ShareIcon}
       // Closing the sheet can land here too, and isn't a failure.
       onPress={() => void sharePicture(code, "Share QR code").catch(() => {})}
