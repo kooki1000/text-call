@@ -1,6 +1,6 @@
 import { StatusBar } from "expo-status-bar";
 import type { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { Keyboard, StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView, useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "../theme";
@@ -23,7 +23,7 @@ export function FormScreen({ title, lede, children }: Props) {
       <StatusBar style="light" />
       {/* Outside what scrolls, so the title can't slide under the clock. With the keyboard open the
           block is only as tall as its title, so the button stays in view. */}
-      <Hero back style={typing && styles.tight}>
+      <Hero back style={typing && styles.tight} onTap={Keyboard.dismiss}>
         <View style={styles.words}>
           <Txt
             size={40}
