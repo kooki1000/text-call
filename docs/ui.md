@@ -1,6 +1,6 @@
 # UI spec
 
-The design for the client app (working name Ringtype), drawn for a 390 × 844 phone. Home, Waiting and the screens for accounts and friends are screenshots of the app. The others come from the mockup. There is a light theme (Cobalt) and a dark one (Midnight). Only the colors differ.
+The design for the client app (working name Ringtype), drawn for a 390 × 844 phone. Home, Waiting, Incoming call and the screens for accounts and friends are screenshots of the app, and so is changing your name in a call, over the mockup's keyboard. The others come from the mockup. There is a light theme (Cobalt) and a dark one (Midnight). Only the colors differ.
 
 The site starts with a main page at `/`, and the app itself is at `/call`. The caller goes through Home, Waiting, Live call and Receipt. The friend opens the link on Incoming call, then joins the Live call and gets the same Receipt. Up to four people can be in a call. Whoever opens the link once it has started can join it from the same screen. None of that needs an account. Signed in, `/call` shows your [friends](#friends) in place of Home, and you can call one without sending a link.
 
@@ -44,6 +44,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 
 - Side margin: 20px on every screen. Decline and Answer sit 48px in.
 - Buttons and fields: 52px tall, 14px corner radius, 12px apart.
+- A field has its label above it, small and in secondary text, 6px up. The label, what you type and any hint under the field start on the same line, 16px in, and you type from the left.
 - Round buttons: 72px for Decline and Answer, 44px for Add people and End call.
 - Tap targets are at least 44px.
 - No floating cards. Color blocks run to the screen edges with square corners.
@@ -72,7 +73,7 @@ The front page says what a text call is, for someone who has never seen one. It 
 - The blue block fills the screen down to the form. It holds the app name, the headline with a blinking caret, and one line saying what the app does.
 - The app name goes to the main page, and on a phone so does **What is this?** across from it.
 - From 901px wide there are two columns: the blue block on the left, and on the right "Who’s calling?", the form and "Next, you get a link to send to your friend." **Features**, **Questions** and **Code** sit in the top right.
-- "Your name" is one field, with the label on the left and the value on the right. It takes up to 24 characters and can also be changed during a call.
+- "Your name" takes up to 24 characters and can also be changed during a call.
 - **New call** opens Waiting. It needs a name: with the field empty, it puts the cursor there instead.
 - **Sign in to call friends** is under it. Over plain HTTP, where signing in can't work, it isn't there.
 
@@ -140,7 +141,7 @@ The front page says what a text call is, for someone who has never seen one. It 
 - Return starts a new line. The current one becomes the previous line.
 - The clear button (✕) shows only when your line has text.
 - Tapping anywhere in your half opens the keyboard.
-- A pencil beside "You" turns that row into a name field that runs edge to edge. The character count, clear button and your line's caret hide, and the keyboard types into the name.
+- A pencil beside "You" turns that row into a name field that runs edge to edge. With no room above it, "Your name" goes first in the row and what you type follows it. The character count, clear button and your line's caret hide, and the keyboard types into the name.
 - The whole name starts out selected, highlighted in white at 30%.
 - Return or tapping away saves the name, and your friend sees it at once. Clearing the field keeps the old name.
 - The caret is solid while that person types and blinks when they stop.
