@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { io, type Socket } from "socket.io-client";
-import type { ClientToServer, LineState, Sealed, SeatNumber, ServerToClient } from "../shared/protocol";
+import type { ClientToServer, LineState, SealedLine, SeatNumber, ServerToClient } from "../shared/protocol";
 import { createLock, newSecret, openReceipt } from "../shared/seal";
 import type { Tally } from "../shared/receipt";
 import { Database } from "bun:sqlite";
@@ -44,7 +44,7 @@ const secret = newSecret(random);
 let lock: ReturnType<typeof createLock>;
 let sent = 0;
 /** A line as a phone sends it, locked for one call and seat. */
-const locked = (seat: SeatNumber, line: LineState, totals: Tally = tally): Sealed =>
+const locked = (seat: SeatNumber, line: LineState, totals: Tally = tally): SealedLine =>
   lock.seal(seat, ++sent, line, totals);
 const lockCall = (id: string) => (lock = createLock(id, secret, random));
 
@@ -77,9 +77,10 @@ test("a call rings, is answered, passes lines both ways and ends", async () => {
   const toCaller = nextLine(caller);
   third.emit("line", locked(1, hi));
   // Only a locked line of the one size gets through.
-  friend.emit("line", { seq: 1, box: "x".repeat(500) });
-  friend.emit("line", hi as unknown as Sealed);
-  friend.emit("line", { ...locked(1, hi), extra: "dropped" } as Sealed);
+  friend.emit("line", { seq: 1, box: "x".repeat(500), totals: "x".repeat(64) });
+  friend.emit("line", { ...locked(1, hi), totals: "x" });
+  friend.emit("line", hi as unknown as SealedLine);
+  friend.emit("line", { ...locked(1, hi), extra: "dropped" } as SealedLine);
   expect(await toCaller).toEqual([1, hi]);
   const toFriend = nextLine(friend);
   const hello = locked(0, { ...hi, current: "hello" }, { typed: 5, takenBack: 1 });
@@ -91,7 +92,9 @@ test("a call rings, is answered, passes lines both ways and ends", async () => {
   const back = await connect();
   const restored = (await back.emitWithAck("rejoin", id, key))!;
   expect(restored).toMatchObject({ lines: { mine: hello, others: [{ seat: 1 }] } });
-  expect(lock.open(1, (restored as { lines: { others: { line: Sealed }[] } }).lines.others[0]!.line)!.line).toEqual(hi);
+  expect(lock.open(1, (restored as { lines: { others: { line: SealedLine }[] } }).lines.others[0]!.line)!.line).toEqual(
+    hi,
+  );
 
   const over = next(back, "call");
   const receipt = await friend.emitWithAck("hangUp", id, friendKey);

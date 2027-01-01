@@ -27,26 +27,34 @@ export interface LineState {
 export const emptyLine: LineState = { n: 0, previous: "", current: "" };
 
 /**
- * A locked line is a nonce, the line and letter totals padded to one size, and a
- * tag that shows any change. See seal.ts.
+ * A locked line is a nonce, the line padded to one size, and a tag that shows any
+ * change. Its writer's letter totals are locked the same way, on their own.
+ * See seal.ts.
  */
 export const NONCE_BYTES = 24;
 export const PLAIN_BYTES = 1024;
+export const TOTALS_BYTES = 8;
 export const TAG_BYTES = 16;
 /** A call's secret, and a public key or fingerprint while two friends' phones agree on one. */
 export const SECRET_BYTES = 16;
 export const KEY_BYTES = 32;
 
-/** A line as it passes through the server, which can't read it. */
+/** Something locked, as it passes through the server, which can't read it. */
 export interface Sealed {
   /** Goes up with each change, so a line sent again after a reconnect doesn't pass for typing. */
   seq: number;
-  /** The locked line, always the same length. */
+  /** What is locked. Each kind is always the same length. */
   box: string;
 }
 
-/** How long a locked line is as text. */
+/** A locked line. `totals` is apart, so a receipt can carry it without the words. */
+export interface SealedLine extends Sealed {
+  totals: string;
+}
+
+/** How long a locked line, and locked totals, are as text. */
 export const BOX_LENGTH = textLength(NONCE_BYTES + PLAIN_BYTES + TAG_BYTES);
+export const TOTALS_LENGTH = textLength(NONCE_BYTES + TOTALS_BYTES + TAG_BYTES);
 
 const isText = (length: number) => {
   const pattern = new RegExp(`^[A-Za-z0-9_-]{${length}}$`);
@@ -57,12 +65,13 @@ export const isSecret = isText(textLength(SECRET_BYTES));
 /** A public key, or a fingerprint of one. */
 export const isPublicKey = isText(textLength(KEY_BYTES));
 const isBox = isText(BOX_LENGTH);
+const isLockedTotals = isText(TOTALS_LENGTH);
 const isLockedSecret = isText(textLength(NONCE_BYTES + SECRET_BYTES + TAG_BYTES));
 
-export function isSealed(value: unknown): value is Sealed {
+export function isSealedLine(value: unknown): value is SealedLine {
   if (typeof value !== "object" || value === null) return false;
-  const { seq, box } = value as Record<string, unknown>;
-  return Number.isSafeInteger(seq) && (seq as number) >= 0 && isBox(box);
+  const { seq, box, totals } = value as Record<string, unknown>;
+  return Number.isSafeInteger(seq) && (seq as number) >= 0 && isBox(box) && isLockedTotals(totals);
 }
 
 /** The caller's half of agreeing on a secret with a friend's phone. */
@@ -184,8 +193,8 @@ export interface SealedReceipt {
     name: string;
     /** Left while the call went on, so they only get a row if they typed. */
     left: boolean;
-    /** Their last line, which holds their letter totals. */
-    line?: Sealed;
+    /** Their letter totals, and none of their words. */
+    totals?: Sealed;
   }[];
 }
 
@@ -222,8 +231,8 @@ export const isSeatKey = (value: unknown): value is string => typeof value === "
 
 /** Everyone's last lines, as the server has them. Nothing for someone who hasn't typed. */
 export interface Lines {
-  mine?: Sealed;
-  others: { seat: SeatNumber; line?: Sealed }[];
+  mine?: SealedLine;
+  others: { seat: SeatNumber; line?: SealedLine }[];
 }
 
 /** What a phone needs to show a call it has a seat in. */
@@ -266,7 +275,7 @@ export interface ClientToServer {
   hangUp: (id: string, key: string, reply: (receipt: SealedReceipt | null) => void) => void;
   name: (id: string, key: string, name: string) => void;
   /** The whole current line and your running letter totals, locked. */
-  line: (line: Sealed) => void;
+  line: (line: SealedLine) => void;
   /** Shakes everyone else's screen. */
   buzz: () => void;
   // The rest need a signed-in connection. What they change comes back as `friends`.
@@ -291,7 +300,7 @@ export interface ClientToServer {
 export interface ServerToClient {
   call: (view: SeatView) => void;
   link: (state: LinkState) => void;
-  line: (seat: SeatNumber, line: Sealed) => void;
+  line: (seat: SeatNumber, line: SealedLine) => void;
   buzz: (seat: SeatNumber) => void;
   /** Your whole list, on connecting and after every change. */
   friends: (list: Friends) => void;

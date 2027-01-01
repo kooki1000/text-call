@@ -8,7 +8,7 @@ import {
   cleanName,
   isPublicKey,
   isReveal,
-  isSealed,
+  isSealedLine,
 } from "../shared/protocol";
 import type { ClientToServer, SeatNumber, Seated, ServerToClient } from "../shared/protocol";
 import { AUTH_PATH, type Account, type Auth } from "./auth";
@@ -200,9 +200,9 @@ export function createApp({ distDir, linkBase, auth, friends }: Options) {
 
     phone.on("line", (line) => {
       const { seat } = phone.data;
-      if (!seat || !isSealed(line) || !allowLine()) return;
+      if (!seat || !isSealedLine(line) || !allowLine()) return;
       // Copied field by field, so nothing else is kept or passed on.
-      const clean = { seq: line.seq, box: line.box };
+      const clean = { seq: line.seq, box: line.box, totals: line.totals };
       if (calls.line(seat.id, seat.number, clean)) phone.to(callRoom(seat.id)).emit("line", seat.number, clean);
     });
 

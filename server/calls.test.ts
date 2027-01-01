@@ -111,7 +111,8 @@ test("a dropped phone has its seat held, then the call ends", () => {
 });
 
 // The server can't read a line, so any text stands in for the locked one.
-const typing = (seq: number) => ({ seq, box: `line ${seq}` });
+const typing = (seq: number) => ({ seq, box: `line ${seq}`, totals: `totals ${seq}` });
+const totals = (seq: number) => ({ seq, box: `totals ${seq}` });
 
 test("lines are kept for a phone that comes back, and only while the call lasts", () => {
   const { calls, id } = live();
@@ -169,10 +170,10 @@ test("times the call, its longest pause and the typing done at once", () => {
     length: 15_600,
     longestPause: 7000,
     together: 2,
-    // Each person's last line goes with it, for the phones to count their letters from.
+    // Each person's letter totals go with it, locked, for the phones to add up.
     people: [
-      { seat: caller, name: "Koki", line: typing(6) },
-      { seat: friend, name: "Sam", line: typing(5) },
+      { seat: caller, name: "Koki", totals: totals(6) },
+      { seat: friend, name: "Sam", totals: totals(5) },
     ],
   });
 });
@@ -261,6 +262,20 @@ test("a live call can be joined until it's full, and again once someone leaves",
   // A seat number is never used twice, so old lines can't end up under a new name.
   expect(calls.answer(id, "Fifth", keys[2])).toBe(4);
   expect(names(calls.view(id, caller).others)).toEqual(["Mia", "Jun", "Fifth"]);
+});
+
+test("someone who joins later never gets the words of someone who left", () => {
+  const { calls, id } = live();
+  calls.answer(id, "Mia", keys[0]);
+  calls.line(id, friend, typing(1));
+  calls.hangUp(id, friend);
+  calls.answer(id, "Jun", keys[1]);
+  expect(JSON.stringify(calls.lines(id, 3))).not.toContain("line 1");
+  calls.hangUp(id, caller);
+  calls.hangUp(id, 2);
+  const receipt = calls.receipt(id, keys[1])!;
+  expect(receipt.people.find((person) => person.name === "Sam")!.totals).toEqual(totals(1));
+  expect(JSON.stringify(receipt)).not.toContain("line 1");
 });
 
 test("a group call goes on without someone who leaves, even the caller, until one is left", () => {

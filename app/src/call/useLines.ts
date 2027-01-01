@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SEND_INTERVAL_MS, clampLine, emptyLine } from "../../../shared/protocol";
-import type { LineState, Lines, Sealed, SeatNumber } from "../../../shared/protocol";
+import type { LineState, Lines, SealedLine, SeatNumber } from "../../../shared/protocol";
 import type { Lock } from "../../../shared/seal";
 import { addChange, emptyTally, type Tally } from "../../../shared/receipt";
 import { createThrottle } from "../../../shared/throttle";
@@ -87,8 +87,8 @@ export function useMyLine(send: (line: LineState, tally: Tally, seq: number) => 
 
 export type MyLine = ReturnType<typeof useMyLine>;
 
-/** Only newer lines replace one, so a server can't put an old one back. */
-function keep(before: ReadonlyMap<SeatNumber, Sealed>, seat: SeatNumber, sealed: Sealed) {
+/** Only newer lines replace one, so a server can't put an old one back while this page is open. */
+function keep(before: ReadonlyMap<SeatNumber, SealedLine>, seat: SeatNumber, sealed: SealedLine) {
   const had = before.get(seat);
   return had && sealed.seq <= had.seq ? before : new Map(before).set(seat, sealed);
 }
@@ -98,7 +98,7 @@ function keep(before: ReadonlyMap<SeatNumber, Sealed>, seat: SeatNumber, sealed:
  * so one that arrives just ahead of the secret isn't lost.
  */
 export function useTheirLines(lock: Lock | undefined) {
-  const [held, setHeld] = useState<ReadonlyMap<SeatNumber, Sealed>>(new Map());
+  const [held, setHeld] = useState<ReadonlyMap<SeatNumber, SealedLine>>(new Map());
   // Whose last line wouldn't open.
   const [unreadable, setUnreadable] = useState<ReadonlySet<SeatNumber>>(new Set());
   const [typing, touch] = useBrieflyEach(TYPING_CARET_MS);
@@ -113,7 +113,7 @@ export function useTheirLines(lock: Lock | undefined) {
     typing,
     unreadable,
     receive: useCallback(
-      (seat: SeatNumber, sealed: Sealed) => {
+      (seat: SeatNumber, sealed: SealedLine) => {
         // One that doesn't open must not take the place of one that did.
         const opens = !lock || lock.open(seat, sealed) !== null;
         setUnreadable((before) => {

@@ -9,7 +9,7 @@ import type {
   Person,
   Reveal,
   Ring,
-  Sealed,
+  SealedLine,
   SealedReceipt,
   SeatNumber,
   SeatView,
@@ -45,9 +45,9 @@ interface Seat {
   left: boolean;
   /**
    * The last line, locked. Kept while the call is, so a phone that comes back can
-   * show it again, and with the receipt for the letter totals in it.
+   * show it again. Only its letter totals go on to the receipt.
    */
-  line?: Sealed;
+  line?: SealedLine;
   typedAt: number;
   /** What this person gets if they leave while the call goes on. */
   receipt?: SealedReceipt;
@@ -170,7 +170,13 @@ export function createCalls(
       people: call.seats
         // Someone who came and went without a line has no letters to count.
         .filter((seat) => !seat.left || seat.line)
-        .map(({ number, name, left, line }) => ({ seat: number, name, left, line })),
+        // Never the words, which someone who joined later must not get hold of.
+        .map(({ number, name, left, line }) => ({
+          seat: number,
+          name,
+          left,
+          totals: line && { seq: line.seq, box: line.totals },
+        })),
     };
   }
 
@@ -384,7 +390,7 @@ export function createCalls(
     },
 
     /** Keeps a line from a live call. False if there is no such call to pass it on in. */
-    line(id: string, number: SeatNumber, line: Sealed) {
+    line(id: string, number: SeatNumber, line: SealedLine) {
       const call = open.get(id);
       const seat = seatIn(call, number);
       if (!call?.live || !seat) return false;
