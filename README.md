@@ -1,5 +1,7 @@
 # Ringtype
 
+[![Checks](https://github.com/kooki1000/text-call/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/kooki1000/text-call/actions/workflows/checks.yml)
+
 A phone call made of typing. Your friend's screen rings, they answer, and you watch each other type as it happens, typos and second thoughts included.
 
 <p align="center">
@@ -73,6 +75,8 @@ bun run start
 `bun run cert` also prints how to trust the certificate on a test phone. Your own phone needs that for signing in, the share sheet and Add to Home Screen. A friend who opens your link doesn't need it. `bun run start` prints the address to open. Tap **Start a call**, enter your name, tap **New call**, then scan the code with the second phone or send it the link. To try both sides on one computer, open the link in a private window.
 
 To work on the code, run `bun run dev` and open http://localhost:5173. Before committing, `bun run check` runs the format check, the linter, the type check and the tests. `bun run fmt` formats the code with [Oxfmt](https://oxc.rs), and `bun run lint:fix` fixes what [Oxlint](https://oxc.rs) can.
+
+`bun run test:browser` builds the website and makes a whole call in two browsers, with one of them losing its connection partway. It needs a browser the first time: `bunx playwright install chromium`. GitHub runs both commands and the phone app's type check on every pull request.
 
 ### The app for iPhone and Android
 
