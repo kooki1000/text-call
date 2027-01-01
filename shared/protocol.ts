@@ -1,5 +1,6 @@
 /** What phones and the server send each other, and the limits on it. */
 
+import { textLength } from "./bytes";
 import type { Receipt, Tally } from "./receipt";
 
 /** The most people in a call. More than this and a phone has no room for everyone's words above the keyboard. */
@@ -25,6 +26,64 @@ export interface LineState {
 }
 
 export const emptyLine: LineState = { n: 0, previous: "", current: "" };
+
+/**
+ * A locked line is a nonce, the line and letter totals padded to one size, and a
+ * tag that shows any change. See seal.ts.
+ */
+export const NONCE_BYTES = 24;
+export const PLAIN_BYTES = 1024;
+export const TAG_BYTES = 16;
+/** A call's secret, and a public key or fingerprint while two friends' phones agree on one. */
+export const SECRET_BYTES = 16;
+export const KEY_BYTES = 32;
+
+/** A line as it passes through the server, which can't read it. */
+export interface Sealed {
+  /** Goes up with each change, so a line sent again after a reconnect doesn't pass for typing. */
+  seq: number;
+  /** The locked line, always the same length. */
+  box: string;
+}
+
+/** How long a locked line is as text. */
+export const BOX_LENGTH = textLength(NONCE_BYTES + PLAIN_BYTES + TAG_BYTES);
+
+const isText = (length: number) => {
+  const pattern = new RegExp(`^[A-Za-z0-9_-]{${length}}$`);
+  return (value: unknown): value is string => typeof value === "string" && pattern.test(value);
+};
+
+export const isSecret = isText(textLength(SECRET_BYTES));
+/** A public key, or a fingerprint of one. */
+export const isPublicKey = isText(textLength(KEY_BYTES));
+const isBox = isText(BOX_LENGTH);
+const isLockedSecret = isText(textLength(NONCE_BYTES + SECRET_BYTES + TAG_BYTES));
+
+export function isSealed(value: unknown): value is Sealed {
+  if (typeof value !== "object" || value === null) return false;
+  const { seq, box } = value as Record<string, unknown>;
+  return Number.isSafeInteger(seq) && (seq as number) >= 0 && isBox(box);
+}
+
+/** The caller's half of agreeing on a secret with a friend's phone. */
+export interface Reveal {
+  callerKey: string;
+  /** The call's secret, locked for the friend. */
+  secret: string;
+}
+
+export function isReveal(value: unknown): value is Reveal {
+  if (typeof value !== "object" || value === null) return false;
+  const { callerKey, secret } = value as Record<string, unknown>;
+  return isPublicKey(callerKey) && isLockedSecret(secret);
+}
+
+/** What the two phones of a call to a friend have sent each other so far. See exchange.ts. */
+export interface Exchange {
+  friendKey?: string;
+  reveal?: Reveal;
+}
 
 /** Characters as people count them, so an emoji isn't counted twice. */
 export const lineLength = (text: string) => [...text].length;
@@ -111,6 +170,22 @@ export type AddResult = "sent" | "friends" | "unknown" | "self" | "tooMany" | nu
 export interface Ring {
   id: string;
   from: Person;
+}
+
+/** A receipt as the server has it: it times the call, and only the phones can count the letters. */
+export interface SealedReceipt {
+  answeredOn: number;
+  length: number;
+  longestPause: number;
+  together: number;
+  people: {
+    seat: SeatNumber;
+    name: string;
+    /** Left while the call went on, so they only get a row if they typed. */
+    left: boolean;
+    /** Their last line, which holds their letter totals. */
+    line?: Sealed;
+  }[];
 }
 
 /** A call as one of its phones sees it. */
