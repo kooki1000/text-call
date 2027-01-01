@@ -15,6 +15,7 @@ It is a web app (PWA) for calls made of typing, between two to four people. Ever
 | Install to home screen | A web manifest, and a service worker made with [Workbox](https://developer.chrome.com/docs/workbox) |
 | Server | Bun, TypeScript, Socket.IO through its [Bun engine](https://socket.io/blog/bun-engine/) |
 | Accounts | [Better Auth](https://better-auth.com), inside the same server |
+| Encryption | The [noble](https://paulmillr.com/noble/) libraries |
 | Storage | Accounts, sessions and friendships in SQLite. Calls live in the server's memory |
 | Local certificate | [mkcert](https://github.com/FiloSottile/mkcert) |
 | Linting and formatting | [Oxlint and Oxfmt](https://oxc.rs) |
@@ -81,6 +82,7 @@ flowchart LR
 | `server/friends.ts` | Friend requests and friendships (tested) |
 | `shared/account.ts` | The limits on usernames and passwords |
 | `shared/protocol.ts` | Messages, with their size and rate limits |
+| `shared/seal.ts`, `shared/exchange.ts`, `shared/bytes.ts` | Locking lines, and how two friends' phones agree on a secret (tested) |
 | `shared/receipt.ts` | How each receipt number is counted (tested) |
 | `shared/line.ts`, `shared/throttle.ts` | What happens to a line as it is typed, and how often it is sent (tested) |
 | `shared/names.ts`, `shared/receiptRows.ts`, `shared/sounds.ts` | The list of names, the receipt's rows and the notes of the sounds |
@@ -103,6 +105,7 @@ The project also has commands to develop, build, start and test.
 
 - It has its own `package.json` and lockfile instead of being a Bun workspace, so the website and the app each keep their own copy of React. Metro also watches `shared/`, which both import.
 - It talks to the same server over a WebSocket and sends an `Origin` header with the server's address.
+- It locks lines with the same code as the website. A call's secret comes from a pasted or opened link, or from the [exchange](#the-secret) with a friend.
 - [Sign-in](#sign-in) is plain requests to Better Auth, without its Expo plugin. The session cookie stays in the phone's own cookie store, which also sends it with the call connection, so the app reconnects that after signing in or out.
 - The server is `http://localhost:3000` unless `EXPO_PUBLIC_SERVER_URL` says otherwise. The iOS Simulator reaches the computer there. An Android emulator does after `bun run reverse`, which keeps the request coming from the computer itself, as signing in over plain HTTP needs. A real phone can only sign in over HTTPS, with the mkcert certificate trusted.
 - React Native's JavaScript engine, Hermes, has no `Intl.Segmenter`, `Intl.ListFormat`, `toSorted` or the regex `v` flag. `mobile/src/polyfills.ts` adds the first and third, and `shared/` does without the others. Its `TextDecoder` has no Shift-JIS either, so the QR code is made without that mode.
@@ -156,14 +159,49 @@ The events and their types are in `shared/protocol.ts`, and only a signed-in con
 - An unanswered call rings for 5 minutes, then counts as missed. Cancelling does the same.
 - A ringing call stays open while the caller is away. This matters because [leaving Safari or locking an iPhone closes the connection](https://bugs.webkit.org/show_bug.cgi?id=247943), which happens when the caller goes to send the link. If a friend answers meanwhile, the caller has 2 minutes to get back.
 - The browser's Back button hangs up. During a call it stays on the page and shows the receipt, like End call. While the call still rings it cancels and goes Home. A friend who opened the link directly has no page of the app to go back to, so Back leaves it and the call holds their seat.
-- A live call holds a dropped phone's seat for 30 seconds, and then it counts as leaving. The others see that they're reconnecting. A phone that joins or comes back gets everyone's current lines. The server holds those lines for this, only while the call lasts.
+- A live call holds a dropped phone's seat for 30 seconds, and then it counts as leaving. The others see that they're reconnecting. A phone that joins or comes back gets everyone's current lines. The server holds those lines, [locked](#encryption), for this, only while the call lasts.
 - A finished call keeps only its link and outcome, so a late friend sees a missed call. A server restart clears everything.
 
 ## Typing
 
 - A phone sends the whole current line on each change, not single keys, which copes with autocorrect.
 - It sends at most about ten updates a second and always includes the last change.
-- The server forwards each update to the other phones, with the seat it came from. It ignores lines over 120 characters, with wide characters such as Japanese counting as two, and updates that come too fast.
+- Each update is [locked](#encryption) before it leaves the phone. The server forwards it to the other phones, with the seat it came from, and ignores updates that are the wrong size or come too fast.
+- A line holds 120 characters, with wide characters such as Japanese counting as two. The server can't see a line, so each phone cuts off its own and refuses a longer one from anyone else.
+
+## Encryption
+
+What people type is locked on their phone and unlocked only on the phones in the call. The server passes it on and holds it, but can't read it. The code is in `shared/seal.ts` and `shared/exchange.ts`, and the website and the app both use it.
+
+The cipher, the key agreement and the hashes come from the [noble libraries](https://paulmillr.com/noble/): XChaCha20-Poly1305 from `@noble/ciphers`, X25519 from `@noble/curves`, and HKDF and SHA-256 from `@noble/hashes`. Their versions are pinned. Outside firms have audited them, though not the exact versions used here. Random bytes come from `crypto.getRandomValues` on the website, and in the app from `getRandomValues` in `expo-crypto`. Its `getRandomBytes` is avoided, since a development build can fall back to `Math.random` there.
+
+### The secret
+
+Each call has a secret of 16 random bytes, which each phone keeps until the call is over.
+
+- A call by link carries it after the `#` in the link, a part that browsers don't send to the server. Anyone with the link can join and read, so the link is as private as the call. A link without it says it is incomplete.
+- A call to a friend has no link, so the two phones agree on one:
+  1. The caller rings with a SHA-256 fingerprint of a new public key.
+  2. The friend answers with their own public key.
+  3. The caller sends their public key, and the secret locked with the key the two now share.
+- From what they share, both phones also work out four emoji out of 64, shown behind the lock by the call's timer. A server that slipped in keys of its own would leave the two phones with different emoji, except by a chance of about 1 in 16 million. The fingerprint holds it to that one try, because it has to pick its keys before it can know what they lead to. [Telegram's calls](https://core.telegram.org/api/end-to-end/voice-calls) work the same way.
+- **Add people** in a friend call makes an ordinary link with the same secret. The emoji only check the two phones that agreed on it.
+- A phone that already has the secret from a link keeps it, whatever the server says about a call ringing.
+
+### Lines and receipts
+
+- A line and the one before it are padded to 1024 bytes and locked with a key derived from the secret and the call, with a new random nonce each time. Every locked line is the same size, so its length says nothing about what was typed.
+- Each one is tied to its call, seat and number in order. A phone can't open one that was changed or moved, and says "Can’t unlock their words". It also ignores one older than the last it got.
+- The letter counts for the receipt are locked apart from the words. A receipt carries only the counts, so someone who joins late never gets the words of someone who left.
+
+### What it doesn't cover
+
+- The server still sees who is in a call, their names and usernames, when each of them types, and the buzzes.
+- On the website, the code that does the locking comes from the server. A dishonest server, or someone who can change plain HTTP on the way, could send a page that gives the words away. The app carries its own code, so it is better protected.
+- The seat numbers, and who has joined or left, are the server's word.
+- Old lines are only refused while the call is on screen, so after a reload a server could show an earlier line again.
+- Anyone holding an unlocked phone in a call can read it.
+- Ringtype hasn't had an independent security review.
 
 ## Buzz
 
@@ -181,7 +219,7 @@ Shown to everyone after hang-up: call length, longest pause, time typed together
 - It arrives with the end of the call. A phone that missed the end can fetch it for 10 minutes. After that the server forgets it, and only the tab that shows it has it, until Done.
 - Someone who leaves a group early gets a receipt up to that moment. The final one still counts their letters, or leaves them out if they never typed.
 - A call that never had two phones in it has no receipt.
-- Each phone counts its own letters and sends running totals with every update. The server holds them and returns them on rejoin, so a reload doesn't start from zero.
+- Each phone counts its own letters and sends running totals, locked, with every update. The server holds them and returns them on rejoin, so a reload doesn't start from zero. Each phone unlocks the counts on a receipt and adds them to it.
 - Letters taken back are counted by the line getting shorter, since phone keyboards don't reliably report Backspace. Starting a new line doesn't count, and nor does a keyboard turning what was typed into other characters, such as kana into kanji.
 - It can be saved as an image through the share sheet or a long press. The share sheet needs HTTPS, so over plain HTTP the image is shown to press and hold.
 
@@ -191,7 +229,7 @@ Shown to everyone after hang-up: call length, longest pause, time typed together
 - An iPhone won't open the caller's keyboard by itself, so their half reads "Tap to type" until they do.
 - The call screen makes text smaller to keep everyone's lines above the keyboard. With very little room, a long line loses its first rows.
 - An iPhone [doesn't let a web page vibrate](https://caniuse.com/vibration), so there a buzz only shakes and sounds.
-- Over plain HTTP the text isn't encrypted. That is fine for a demo, not for private messages.
+- Over plain HTTP what you type is still [locked](#encryption), but the page itself isn't protected on the way. See [what it doesn't cover](#what-it-doesnt-cover).
 
 ## Installing
 
@@ -203,7 +241,7 @@ Shown to everyone after hang-up: call length, longest pause, time typed together
 
 The web app is built: live typing, calling by link, dropped connections, the receipt, the look and sounds, and then Copy and QR sharing, Buzz, big emoji, group calls, the main page, and sign-in with a friends list.
 
-It has been tested in desktop browsers at phone sizes, not yet on real phones. Sound, sharing, installing, Japanese typing, a group call on a small screen, signing in over HTTPS and holding a friend's name to remove them are the things to try there. The phone app has run in Expo Go on the iOS Simulator and an Android emulator, friends and calling a friend included. It hasn't run on a real phone.
+It has been tested in desktop browsers at phone sizes, not yet on real phones. Encryption in the phone app has only been tried in a web build of the app, not yet in the simulator or emulator. Sound, sharing, installing, Japanese typing, a group call on a small screen, signing in over HTTPS and holding a friend's name to remove them are the things to try there. The phone app has run in Expo Go on the iOS Simulator and an Android emulator, friends and calling a friend included. It hasn't run on a real phone.
 
 ## What comes next
 

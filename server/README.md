@@ -23,7 +23,7 @@ Message types and their limits are in `../shared/protocol.ts`.
 
 Accounts, sessions and friendships go in SQLite, in `data/` at the repo root, next to the secret that signs sessions. Both are made on the first start and left out of git.
 
-Calls live only in memory, so a restart ends them all. What people type is never written to disk.
+Calls live only in memory, so a restart ends them all. What people type arrives [locked](../docs/technical.md#encryption), so the server can't read it, and is never written to disk.
 
 ## Running it
 

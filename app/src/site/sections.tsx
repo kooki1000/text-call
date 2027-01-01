@@ -186,7 +186,11 @@ const questions = [
   ],
   [
     "Does anything get saved?",
-    "What you type never is. The server holds the lines on screen only while the call lasts. An account saves your email, username, name, friends and a hash of your password, plus the IP address and browser of each sign-in.",
+    "What you type never is. The server holds the lines on screen, still locked, only while the call lasts. An account saves your email, username, name, friends and a hash of your password, plus the IP address and browser of each sign-in.",
+  ],
+  [
+    "Can the server read what we type?",
+    "It only passes on locked text, which the phones in the call unlock. Names and timing aren’t locked, and Ringtype hasn’t had an independent security review.",
   ],
   [
     "What if my phone locks or loses Wi-Fi?",
@@ -230,8 +234,8 @@ export function HowItsBuilt() {
         <div>
           <p {...stylex.props(common.text, common.dim)}>
             Each phone sends its whole current line about ten times a second, so autocorrect and lost updates fix
-            themselves with the next one. A single <span translate="no">Bun</span> server passes the lines along over{" "}
-            <span translate="no">Socket.IO</span>.
+            themselves with the next one. A single <span translate="no">Bun</span> server passes the lines along,
+            locked, over <span translate="no">Socket.IO</span>.
           </p>
           <p {...stylex.props(common.text, common.dim, styles.next)}>
             The app is <span translate="no">React</span> and <span translate="no">TypeScript</span>, with{" "}
