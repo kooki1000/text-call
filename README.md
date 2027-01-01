@@ -48,7 +48,7 @@ sequenceDiagram
 
 Each phone sends its whole current line, at most about ten times a second, rather than single keys. That way autocorrect and a lost update sort themselves out with the next one. The server holds the current lines only while the call lasts, so a phone that drops can get them back. What people type is never written to disk.
 
-More in the [technical overview](docs/technical.md) and the [UI spec](docs/ui.md).
+More in the [technical overview](docs/technical.md) and the [UI spec](docs/ui.md). Each part also has its own README: the [web app](app/README.md), the [phone app](mobile/README.md) and the [server](server/README.md).
 
 ## Built with
 
