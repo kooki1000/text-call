@@ -56,34 +56,38 @@ export function LineView({ line, typing, mine, caret = true, people = 2, placeho
       style={styles.box}
       onLayout={({ nativeEvent: { layout } }) => setRoom({ width: layout.width, height: layout.height })}
     >
-      {/* A new key replays the slide each time a line starts. */}
-      <Arrive key={line.n} play={line.n > 0} from="below">
-        <View ref={content}>
-          {!hidePrevious && (
-            <Txt color={quiet} numberOfLines={1} style={styles.previous}>
-              {line.previous}
-            </Txt>
-          )}
-          <Arrive key={big ? "big" : "words"} play={big} from="small">
-            <Txt
-              size={fontSize}
-              color={color}
-              maxFontSizeMultiplier={1}
-              style={[
-                styles.current,
-                { lineHeight: fontSize * 1.25, letterSpacing: -0.015 * fontSize },
-                big && styles.big,
-              ]}
-            >
-              {/* A space beside a big emoji would push it off center. */}
-              {big ? line.current.trim() : line.current}
-              {/* The caret stays the size of text, or it would be a long stripe beside the emoji. */}
-              {caret && <Caret color={color} size={big ? 28 : undefined} typing={typing} />}
-              {!line.current && placeholder ? <Txt size={fontSize} color={quiet}>{` ${placeholder}`}</Txt> : null}
-            </Txt>
-          </Arrive>
-        </View>
-      </Arrive>
+      {/* Far taller than the box, so the words are measured whole. Android otherwise cuts
+          them to the box, and a long line would never look too big. */}
+      <View pointerEvents="none" style={styles.unbounded}>
+        {/* A new key replays the slide each time a line starts. */}
+        <Arrive key={line.n} play={line.n > 0} from="below">
+          <View ref={content}>
+            {!hidePrevious && (
+              <Txt color={quiet} numberOfLines={1} style={styles.previous}>
+                {line.previous}
+              </Txt>
+            )}
+            <Arrive key={big ? "big" : "words"} play={big} from="small">
+              <Txt
+                size={fontSize}
+                color={color}
+                maxFontSizeMultiplier={1}
+                style={[
+                  styles.current,
+                  { lineHeight: fontSize * 1.25, letterSpacing: -0.015 * fontSize },
+                  big && styles.big,
+                ]}
+              >
+                {/* A space beside a big emoji would push it off center. */}
+                {big ? line.current.trim() : line.current}
+                {/* The caret stays the size of text, or it would be a long stripe beside the emoji. */}
+                {caret && <Caret color={color} size={big ? 28 : undefined} typing={typing} />}
+                {!line.current && placeholder ? <Txt size={fontSize} color={quiet}>{` ${placeholder}`}</Txt> : null}
+              </Txt>
+            </Arrive>
+          </View>
+        </Arrive>
+      </View>
     </View>
   );
 }
@@ -112,7 +116,8 @@ function Arrive({ play, from, children }: { play: boolean; from: "below" | "smal
 
 const styles = StyleSheet.create({
   // Text is anchored to the bottom and left, so typed words don't shift sideways.
-  box: { flex: 1, justifyContent: "flex-end", overflow: "hidden" },
+  box: { flex: 1, overflow: "hidden" },
+  unbounded: { position: "absolute", left: 0, right: 0, bottom: 0, height: 2000, justifyContent: "flex-end" },
   previous: { height: 23 },
   current: { marginTop: 6, includeFontPadding: false },
   big: { textAlign: "center" },
