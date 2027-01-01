@@ -85,8 +85,17 @@ flowchart LR
 | `shared/line.ts`, `shared/throttle.ts` | What happens to a line as it is typed, and how often it is sent (tested) |
 | `shared/names.ts`, `shared/receiptRows.ts`, `shared/sounds.ts` | The list of names, the receipt's rows and the notes of the sounds |
 | `scripts/` | The local certificate and the service worker |
+| `e2e/` | The browser test of a whole call |
 
 The project also has commands to develop, build, start and test.
+
+## Checks
+
+[GitHub Actions](https://docs.github.com/en/actions) runs these on every pull request and on `main`, as set out in `.github/workflows/checks.yml`.
+
+- `bun run check`: format, lint, types and the tests beside the code.
+- `bun run test:browser`: a call between two [Playwright](https://playwright.dev) browsers, against the built website. The friend's browser goes through a small proxy that the test cuts and restores, so it really is offline. Both type during the gap, each must then see the other's words, and the two receipts must match. It uses only what is on the screens, so a change to the messages doesn't break it.
+- `bun run typecheck` in `mobile/`.
 
 ## Phone app
 
