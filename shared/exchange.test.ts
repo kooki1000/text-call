@@ -55,7 +55,7 @@ test("a locked secret that was changed, or moved to another call, is refused", (
   const caller = startCalling(random);
   const friend = startAnswering(caller.commit, random)!;
   const { reveal } = advance(caller.keys, call, { friendKey: friend.publicKey }, random);
-  const secret = (reveal!.secret[40] === "A" ? "B" : "A") + reveal!.secret.slice(1);
+  const secret = (reveal!.secret.startsWith("A") ? "B" : "A") + reveal!.secret.slice(1);
   expect(advance(friend.keys, call, { reveal: { ...reveal!, secret } }, random).keys.state).toBe("failed");
   expect(advance(friend.keys, "wxyz6789", { reveal }, random).keys.state).toBe("failed");
 });
