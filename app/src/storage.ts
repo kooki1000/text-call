@@ -1,5 +1,6 @@
-/** What the phone keeps: your name, the key to your seat in a call, and its receipt. */
+/** What the phone keeps: your name, the keys of your seat in a call and of its words, and its receipt. */
 
+import type { CallKeys } from "../../shared/exchange";
 import type { Receipt } from "../../shared/receipt";
 
 // Storage throws when a browser blocks it. What it refuses is held here until
@@ -34,6 +35,17 @@ export const loadSeat = (id: string) => read(seatKey(id));
 export const saveSeat = (id: string, key: string) => write(seatKey(id), key);
 export const clearSeat = (id: string) => write(seatKey(id), null);
 
+// What locks and opens the words of a call, kept until it's over for this phone.
+const keysKey = (id: string) => `ringtype.keys.${id}`;
+
+export function loadKeys(id: string): CallKeys | undefined {
+  const saved = read(keysKey(id));
+  return saved ? (JSON.parse(saved) as CallKeys) : undefined;
+}
+
+export const saveKeys = (id: string, keys: CallKeys | undefined) =>
+  write(keysKey(id), keys ? JSON.stringify(keys) : null);
+
 // Kept from hanging up until the server answers, so a reload doesn't rejoin.
 const leavingKey = (id: string) => `ringtype.leaving.${id}`;
 
@@ -60,6 +72,8 @@ export function saveReceipt(id: string, receipt: Receipt | null) {
   } catch {}
 }
 
+/** Secure on plain HTTP too, unlike the rest of the browser's `crypto`. */
+export const randomBytes = (count: number) => crypto.getRandomValues(new Uint8Array(count));
+
 // Not randomUUID, which a phone on plain HTTP doesn't have.
-export const newSeatKey = () =>
-  Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+export const newSeatKey = () => Array.from(randomBytes(16), (byte) => byte.toString(16).padStart(2, "0")).join("");

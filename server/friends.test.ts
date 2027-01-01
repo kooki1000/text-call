@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { io, type Socket } from "socket.io-client";
+import { advance, startAnswering, startCalling, type CallKeys } from "../shared/exchange";
 import type { ClientToServer, Friends, Ring, SeatView, ServerToClient } from "../shared/protocol";
 import { createApp } from "./app";
 import { createAuth } from "./auth";
@@ -22,6 +23,10 @@ function person(username: string, name = username) {
 }
 
 const nobody = () => false;
+const ready = (keys: CallKeys) => keys as Extract<CallKeys, { state: "ready" }>;
+const random = (count: number) => crypto.getRandomValues(new Uint8Array(count));
+/** A caller's fingerprint, where the test doesn't go on to agree on a secret. */
+const commit = "c".repeat(43);
 const listOf = (username: string) => friends.list(username, nobody);
 
 async function until(check: () => unknown) {
@@ -204,7 +209,7 @@ describe("friends over a connection", () => {
     const [koki, guest] = [await connect("koki"), await connect()];
     const before = koki.list;
     expect(await guest.phone.emitWithAck("addFriend", "koki")).toBeNull();
-    expect(await guest.phone.emitWithAck("callFriend", "koki", "Stranger")).toBeNull();
+    expect(await guest.phone.emitWithAck("callFriend", "koki", "Stranger", commit)).toBeNull();
     guest.phone.emit("removeFriend", "sam");
     guest.phone.emit("acceptFriend", "sam");
     // Answered in order, so the two before it have been handled.
@@ -223,28 +228,43 @@ describe("friends over a connection", () => {
       await connect("sam"),
       await connect("mia"),
     ];
-    const call = await koki.phone.emitWithAck("callFriend", "sam", "");
+    const caller = startCalling(random);
+    const call = await koki.phone.emitWithAck("callFriend", "sam", "", caller.commit);
     const { id, key } = call as { id: string; key: string };
     expect([typeof id, typeof key]).toEqual(["string", "string"]);
     const seated = (await koki.phone.emitWithAck("rejoin", id, key))!;
     expect(seated).toMatchObject({ view: { phase: "ringing", calling: { username: "sam", name: "SAM" } } });
     await until(() => phone.rings!.length && laptop.rings!.length);
-    expect(phone.rings).toEqual([{ id, from: { username: "koki", name: "KOKI" } }]);
+    expect(phone.rings).toEqual([{ id, from: { username: "koki", name: "KOKI" }, commit: caller.commit }]);
     expect(mia.rings).toEqual([]);
     // A tab opened while it rings hears it too.
     expect((await connect("sam")).rings).toEqual(phone.rings!);
 
-    const answered = (await phone.phone.emitWithAck("answer", id, "Sam", "a".repeat(32)))!;
+    // The friend pins the fingerprint from the ring before sending anything.
+    const friend = startAnswering(phone.rings![0]!.commit, random);
+    const answered = (await phone.phone.emitWithAck("answer", id, "Sam", "a".repeat(32), friend.publicKey))!;
     expect(answered.view).toMatchObject({ phase: "live", others: [{ name: "KOKI", username: "koki" }] });
     await until(() => laptop.rings!.length === 0 && koki.views.at(-1)?.phase === "live");
     expect(koki.views.at(-1)).not.toHaveProperty("calling");
+
+    // The rest of the exchange goes through the server, and both end up with one secret.
+    const mine = advance(caller.keys, id, koki.views.at(-1)!.exchange!, random);
+    koki.phone.emit("reveal", id, key, mine.reveal!);
+    await until(() => phone.views.at(-1)?.exchange?.reveal);
+    const theirs = advance(friend.keys, id, phone.views.at(-1)!.exchange!, random);
+    expect(theirs.keys).toMatchObject({ state: "ready" });
+    expect(ready(theirs.keys).secret).toBe(ready(mine.keys).secret);
+    expect(ready(theirs.keys).emoji).toEqual(ready(mine.keys).emoji!);
   });
 
   test("a friend's decline ends the call unanswered, and so do cancelling and unfriending", async () => {
     befriend("koki", "sam");
     const [koki, sam] = [await connect("koki"), await connect("sam")];
     const ring = async () => {
-      const { id, key } = (await koki.phone.emitWithAck("callFriend", "sam", "Koki")) as { id: string; key: string };
+      const { id, key } = (await koki.phone.emitWithAck("callFriend", "sam", "Koki", commit)) as {
+        id: string;
+        key: string;
+      };
       await koki.phone.emitWithAck("rejoin", id, key);
       await until(() => sam.rings?.[0]?.id === id);
       return { id, key };
@@ -265,21 +285,21 @@ describe("friends over a connection", () => {
     sam.phone.emit("removeFriend", "koki");
     await over();
     await until(() => koki.list!.friends.length === 0);
-    expect(await koki.phone.emitWithAck("callFriend", "sam", "Koki")).toBeNull();
+    expect(await koki.phone.emitWithAck("callFriend", "sam", "Koki", commit)).toBeNull();
   });
 
   test("only friends can be rung, and only while they have Ringtype open", async () => {
     const [koki, mia] = [await connect("koki"), await connect("mia")];
-    expect(await koki.phone.emitWithAck("callFriend", "mia", "Koki")).toBeNull();
+    expect(await koki.phone.emitWithAck("callFriend", "mia", "Koki", commit)).toBeNull();
     expect(mia.rings).toEqual([]);
     await koki.phone.emitWithAck("addFriend", "mia");
     await until(() => mia.list!.requests.length);
-    expect(await koki.phone.emitWithAck("callFriend", "mia", "Koki")).toBeNull();
+    expect(await koki.phone.emitWithAck("callFriend", "mia", "Koki", commit)).toBeNull();
     mia.phone.emit("acceptFriend", "koki");
     await until(() => koki.list!.friends.length);
     mia.phone.disconnect();
     await until(() => online(koki, "mia") === false);
-    expect(await koki.phone.emitWithAck("callFriend", "mia", "Koki")).toBe("offline");
+    expect(await koki.phone.emitWithAck("callFriend", "mia", "Koki", commit)).toBe("offline");
   });
 
   test("a new name shows on friends' lists, and guesses at usernames run out", async () => {

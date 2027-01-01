@@ -18,7 +18,7 @@ import { Waiting } from "./Waiting";
 /** Whatever a call link shows this phone right now. */
 export function CallPage({ id }: { id: string }) {
   const navigate = useNavigate();
-  const { state, answer, decline, hangUp, rename, dismiss } = useCall(id);
+  const { state, keys, answer, decline, hangUp, rename, dismiss } = useCall(id);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const { history } = useRouter();
   // A friend's call that covered a receipt goes back to it instead of home.
@@ -28,9 +28,13 @@ export function CallPage({ id }: { id: string }) {
   const [offline, setOffline] = useState(false);
 
   // Whether this call is a friend ringing you, which stays so once it stops.
-  const ringing = useRinging().some((ring) => ring.id === id);
+  const ring = useRinging().find((each) => each.id === id);
+  const ringing = ring !== undefined;
   const [friendRang, setFriendRang] = useState(ringing);
   if (ringing && !friendRang) setFriendRang(true);
+  const secret = keys?.state === "ready" ? keys.secret : undefined;
+  // A link whose end was cut off on the way. Nothing in the call could be read or sent.
+  const incomplete = state.screen === "incoming" && !secret && !friendRang;
   // It stopped while still on the screen to answer it: answered on another of your devices, or given up.
   const stopped = friendRang && !ringing && state.screen === "incoming";
   useEffect(() => {
@@ -41,6 +45,7 @@ export function CallPage({ id }: { id: string }) {
 
   // Once this call is over, a friend's can take the screen. Before then it's busy.
   const done =
+    incomplete ||
     state.screen === "unanswered" ||
     state.screen === "receipt" ||
     (state.screen === "over" && state.reason !== "leaving");
@@ -79,6 +84,7 @@ export function CallPage({ id }: { id: string }) {
     );
   }
   if (state.screen === "incoming") {
+    if (incomplete) return <Over reason="incomplete" onHome={home} />;
     return (
       <Incoming
         known={friendRang}
@@ -86,7 +92,7 @@ export function CallPage({ id }: { id: string }) {
         people={state.people}
         onAnswer={(name) => {
           // An iPhone only opens the keyboard if the field takes focus within the tap.
-          flushSync(() => answer(name));
+          flushSync(() => answer(name, ring?.commit));
           textarea.current?.focus();
         }}
         onDecline={(name) => {
@@ -96,18 +102,22 @@ export function CallPage({ id }: { id: string }) {
       />
     );
   }
+  // The server's link ends before the secret, which only the phones have.
+  const link = secret ? `${state.link}#${secret}` : state.link;
   if (state.view.phase === "ringing") {
     const cancel = () => {
       hangUp();
       home();
     };
     if (state.view.calling) return <Calling friend={state.view.calling} onCancel={cancel} />;
-    return <Waiting link={state.link} declinedBy={state.view.declinedBy} onCancel={cancel} />;
+    return <Waiting link={link} declinedBy={state.view.declinedBy} onCancel={cancel} />;
   }
   return (
     <LiveCall
+      id={id}
       view={state.view}
-      link={state.link}
+      keys={keys}
+      link={link}
       startedAt={state.startedAt}
       lines={state.lines}
       inputRef={textarea}

@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { CallState } from "../call/useCall";
 import { Screen } from "../ui/Screen";
 
-type Reason = Extract<CallState, { screen: "over" }>["reason"];
+type Reason = Extract<CallState, { screen: "over" }>["reason"] | "incomplete";
 
 const messages: Record<Reason, [title: string, text: string]> = {
   ended: ["Call ended", "What you typed wasn’t saved."],
@@ -12,6 +12,7 @@ const messages: Record<Reason, [title: string, text: string]> = {
   missed: ["Missed call", "The call stopped ringing before anyone answered."],
   full: ["Call in progress", "There is no room for anyone else."],
   unknown: ["No call here", "This link doesn't lead to a call. The server may have restarted."],
+  incomplete: ["This link is incomplete", "Ask for it again."],
 };
 
 /** A link with no call to join any more. */

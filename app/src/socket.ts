@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { io, type Socket } from "socket.io-client";
-import type { ClientToServer, Friends, LineState, Ring, ServerToClient } from "../../shared/protocol";
-import type { Tally } from "../../shared/receipt";
+import type { ClientToServer, Friends, Ring, Sealed, ServerToClient } from "../../shared/protocol";
 
 // Retries stay quick, because a call only waits so long for a dropped phone.
 export const socket: Socket<ServerToClient, ClientToServer> = io({ reconnectionDelayMax: 2000 });
@@ -51,8 +50,8 @@ export const useFriends = () => useSyncExternalStore(watch, () => friends);
 export const useRinging = () => useSyncExternalStore(watch, () => ringing);
 
 /** A line typed while disconnected is skipped: the latest is sent again on reconnect. */
-export function sendLine(line: LineState, tally: Tally) {
-  if (socket.connected) socket.emit("line", line, tally);
+export function sendLine(line: Sealed) {
+  if (socket.connected) socket.emit("line", line);
 }
 
 /** A buzz is only for now, so one tapped while disconnected is dropped. */

@@ -243,7 +243,7 @@ describe("calls", () => {
     for (const caller of [browser, native]) {
       const { id, key } = (await caller.emitWithAck("create", "Koki"))!;
       await caller.emitWithAck("rejoin", id, key);
-      const answered = (await guest.emitWithAck("answer", id, "Sam", "a".repeat(32)))!;
+      const answered = (await guest.emitWithAck("answer", id, "Sam", "a".repeat(32), null))!;
       expect(answered.view.others).toEqual([{ seat: 0, name: "Koki", here: true, username: "koki" }]);
       // Someone who only has the link learns the names typed for the call, and no more.
       expect(await onlooker.emitWithAck("open", id)).toMatchObject({ people: [{ name: "Koki" }, { name: "Sam" }] });
@@ -252,7 +252,7 @@ describe("calls", () => {
 
     const { id, key } = (await browser.emitWithAck("create", "Koki"))!;
     await browser.emitWithAck("rejoin", id, key);
-    await guest.emitWithAck("answer", id, "Sam", "b".repeat(32));
+    await guest.emitWithAck("answer", id, "Sam", "b".repeat(32), null);
 
     // Signing out drops the connection, and the phone comes back as a guest.
     const back = new Promise<void>((resolve) => browser.once("connect", () => resolve()));
@@ -287,7 +287,7 @@ describe("calls", () => {
     const caller = await connect({ cookie, origin: address }, address);
     const guest = await connect(undefined, address);
     const { id } = (await caller.emitWithAck("create", "Koki"))!;
-    const answered = (await guest.emitWithAck("answer", id, "Sam", "c".repeat(32)))!;
+    const answered = (await guest.emitWithAck("answer", id, "Sam", "c".repeat(32), null))!;
     expect(answered.view.others[0]!.username).toBe("koki");
 
     void secure.stop(true);
