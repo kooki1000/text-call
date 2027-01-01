@@ -49,9 +49,17 @@ export function AddFriend({ you, isOpen, onClose }: Props) {
     });
   };
 
-  // Not autoFocus on the field, which on Android leaves it looking focused with no keyboard.
+  // Not autoFocus on the field, which on Android leaves it looking focused with no keyboard. Even
+  // once the sheet is shown, Android drops the request until its window is ready.
+  const type = () =>
+    setTimeout(() => {
+      // A field that already has focus ignores a focus.
+      field.current?.blur();
+      field.current?.focus();
+    }, 200);
+
   return (
-    <Sheet title="Add a friend" isOpen={isOpen} onClose={close} onShow={() => field.current?.focus()}>
+    <Sheet title="Add a friend" isOpen={isOpen} onClose={close} onShow={type}>
       <Txt color={colors.secondary}>You can call each other once they accept.</Txt>
       <Field
         label="Username"
