@@ -12,6 +12,7 @@ import { RoundButton } from "../ui/RoundButton";
 import { AddPeople } from "./AddPeople";
 import { BuzzButton } from "./BuzzButton";
 import { CallScreen } from "./CallScreen";
+import { Encryption } from "./Encryption";
 import { useArrivals } from "./useArrivals";
 import { useBuzz } from "./useBuzz";
 import { lockFor } from "./lock";
@@ -53,6 +54,12 @@ export function LiveCall({ id, view, keys, link, startedAt, lines, inputRef, onH
   const { restore: restoreMine } = mine;
   const { buzzers, shaking, sent, buzz } = useBuzz(others);
   const { news, joined } = useArrivals(others);
+
+  const [explaining, setExplaining] = useState(false);
+  const stopExplaining = useCallback(() => setExplaining(false), []);
+  // The two phones that agreed on the secret are the caller's, in seat 0, and the friend's, who answered next.
+  const emoji = keys?.state === "ready" ? keys.emoji : undefined;
+  const partner = others.find((other) => other.seat === (mySeat === 0 ? 1 : 0));
 
   const [adding, setAdding] = useState(false);
   const stopAdding = useCallback(() => setAdding(false), []);
@@ -108,6 +115,7 @@ export function LiveCall({ id, view, keys, link, startedAt, lines, inputRef, onH
             <Timer format="clock" startTime={startedAt} />
           )
         }
+        onLock={secret ? () => setExplaining(true) : undefined}
         action={
           <>
             {room > 0 && secret && (
@@ -136,6 +144,11 @@ export function LiveCall({ id, view, keys, link, startedAt, lines, inputRef, onH
       />
       {/* Outside the call screen, which keeps taps from moving focus. */}
       <AddPeople link={link} room={room} isOpen={adding} onClose={stopAdding} />
+      <Encryption
+        check={emoji && partner && { emoji, name: partner.name }}
+        isOpen={explaining}
+        onClose={stopExplaining}
+      />
     </>
   );
 }
