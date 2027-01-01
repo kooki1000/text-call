@@ -43,6 +43,8 @@ export function FormScreen({ title, lede, children }: Props) {
         keyboardShouldPersistTaps="handled"
         bottomOffset={16}
         bounces={false}
+        // The other mode wraps the scroll view in a view that stretches, and `fields` wouldn't reach it.
+        mode="layout"
       >
         <View style={[styles.form, { paddingBottom: typing ? 12 : Math.max(insets.bottom, 20) }]}>{children}</View>
       </KeyboardAwareScrollView>
