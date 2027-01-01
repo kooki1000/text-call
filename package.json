@@ -10,6 +10,7 @@
     "start": "bun server/index.ts",
     "cert": "bun scripts/cert.ts",
     "test": "bun test",
+    "test:browser": "bun run build && bun test ./e2e/call.e2e.ts",
     "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.server.json",
     "lint": "oxlint --deny-warnings",
     "lint:fix": "oxlint --fix",
@@ -40,6 +41,7 @@
     "@vitejs/plugin-react": "^6.4.0",
     "oxfmt": "0.84.0",
     "oxlint": "1.99.0",
+    "playwright": "1.63.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "workbox-build": "^7.4.1"
