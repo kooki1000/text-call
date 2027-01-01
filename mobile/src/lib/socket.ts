@@ -1,8 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 import { io, type Socket } from "socket.io-client";
-import type { ClientToServer, LineState, ServerToClient } from "../../../shared/protocol";
-import type { Tally } from "../../../shared/receipt";
+import type { ClientToServer, SealedLine, ServerToClient } from "../../../shared/protocol";
 import { SERVER_ORIGIN, SERVER_URL } from "./server";
 
 export const socket: Socket<ServerToClient, ClientToServer> = io(SERVER_URL, {
@@ -30,8 +29,8 @@ function subscribe(onChange: () => void) {
 export const useConnected = () => useSyncExternalStore(subscribe, () => socket.connected);
 
 /** A line typed while disconnected is skipped: the latest is sent again on reconnect. */
-export function sendLine(line: LineState, tally: Tally) {
-  if (socket.connected) socket.emit("line", line, tally);
+export function sendLine(line: SealedLine) {
+  if (socket.connected) socket.emit("line", line);
 }
 
 /** A buzz is only for now, so one tapped while disconnected is dropped. */

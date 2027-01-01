@@ -1,7 +1,8 @@
-/** What the phone keeps: your name, the key to your seat in a call, and its receipt. */
-import { getRandomBytes } from "expo-crypto";
+/** What the phone keeps: your name, the keys to your seat and words in a call, and its receipt. */
+import { getRandomValues } from "expo-crypto";
 import Storage from "expo-sqlite/kv-store";
 import { useSyncExternalStore } from "react";
+import type { CallKeys } from "../../../shared/exchange";
 import type { Receipt } from "../../../shared/receipt";
 import type { Account } from "./account";
 
@@ -44,6 +45,17 @@ export const loadSeat = (id: string) => read(seatKey(id));
 export const saveSeat = (id: string, key: string) => write(seatKey(id), key);
 export const clearSeat = (id: string) => write(seatKey(id), null);
 
+// What locks the words of a call, kept until it is over.
+const keysKey = (id: string) => `ringtype.keys.${id}`;
+
+export function loadKeys(id: string): CallKeys | undefined {
+  const saved = read(keysKey(id));
+  return saved ? (JSON.parse(saved) as CallKeys) : undefined;
+}
+
+export const saveKeys = (id: string, keys: CallKeys | undefined) =>
+  write(keysKey(id), keys ? JSON.stringify(keys) : null);
+
 // Kept from hanging up until the server answers, so reopening the app doesn't rejoin.
 const leavingKey = (id: string) => `ringtype.leaving.${id}`;
 
@@ -61,4 +73,7 @@ export function saveReceipt(id: string, receipt: Receipt | null) {
   else receipts.delete(id);
 }
 
-export const newSeatKey = () => Array.from(getRandomBytes(16), (byte) => byte.toString(16).padStart(2, "0")).join("");
+// Not getRandomBytes, which in a development build can fall back to Math.random.
+export const randomBytes = (count: number) => getRandomValues(new Uint8Array(count));
+
+export const newSeatKey = () => Array.from(randomBytes(16), (byte) => byte.toString(16).padStart(2, "0")).join("");

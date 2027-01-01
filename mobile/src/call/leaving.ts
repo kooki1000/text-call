@@ -6,7 +6,8 @@
 
 import type { Receipt } from "../../../shared/receipt";
 import { socket } from "../lib/socket";
-import { clearLeaving, clearSeat, loadLeaving, loadSeat, saveLeaving, saveReceipt } from "../lib/storage";
+import { clearLeaving, clearSeat, loadLeaving, loadSeat, saveKeys, saveLeaving, saveReceipt } from "../lib/storage";
+import { readReceipt } from "./lock";
 
 type Listener = (receipt: Receipt | null) => void;
 
@@ -16,11 +17,13 @@ const listeners = new Map<string, Listener>();
 function send(id: string) {
   const key = loadLeaving(id);
   if (!key) return void unanswered.delete(id);
-  socket.emit("hangUp", id, key, (receipt) => {
+  socket.emit("hangUp", id, key, (sealed) => {
     // An earlier try may have been answered already.
     if (!unanswered.delete(id)) return;
+    const receipt = sealed && readReceipt(id, sealed);
     clearLeaving(id);
     clearSeat(id);
+    saveKeys(id, undefined);
     if (receipt) saveReceipt(id, receipt);
     listeners.get(id)?.(receipt);
   });
