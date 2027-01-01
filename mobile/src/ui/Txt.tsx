@@ -1,4 +1,4 @@
-import { Text, type TextProps } from "react-native";
+import { Platform, Text, type TextProps } from "react-native";
 import { fonts, useColors } from "../theme";
 
 interface Props extends TextProps {
@@ -6,6 +6,9 @@ interface Props extends TextProps {
   weight?: keyof typeof fonts;
   color?: string;
 }
+
+/** The line height of a large title. Android cuts the tails off letters on a tighter one. */
+export const titleLine = (size: number) => Math.round(size * (Platform.OS === "android" ? 1.22 : 1.1));
 
 /** Text in Inter, 17 unless said otherwise. */
 export function Txt({ size = 17, weight = "regular", color, style, ...props }: Props) {

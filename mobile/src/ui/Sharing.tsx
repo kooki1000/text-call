@@ -41,7 +41,8 @@ export function LinkRow({ link, fill }: { link: string; fill?: string }) {
 
   return (
     <View style={[styles.linkRow, { backgroundColor: fill ?? colors.field }]}>
-      <Txt numberOfLines={1} selectable style={styles.link}>
+      {/* On Android a link you can select wraps instead of ending in "…". */}
+      <Txt numberOfLines={1} selectable={Platform.OS === "ios"} style={styles.link}>
         {link.replace(/^https?:\/\//, "")}
       </Txt>
       <Pressable
