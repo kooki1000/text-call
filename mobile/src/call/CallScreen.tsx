@@ -43,6 +43,7 @@ export function CallScreen({ friends, mine, myName, onRename, status, action, my
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardState((state) => state.isVisible);
   const input = useRef<TextInputInstance>(null);
+  const nameInput = useRef<TextInputInstance>(null);
   const [focused, setFocused] = useState(false);
   const [height, setHeight] = useState(0);
   /** The name being typed, or null when it isn't being changed. */
@@ -62,6 +63,14 @@ export function CallScreen({ friends, mine, myName, onRename, status, action, my
   const mineBottom = tight ? 12 : 20;
   const mineGap = tight ? 0 : 4;
 
+  // An iPhone only selects the old name if the field is focused after it appears, not with autoFocus.
+  useEffect(() => {
+    if (editing) nameInput.current?.focus();
+  }, [editing]);
+
+  // A tap on someone else's half finishes the name, as Done does.
+  const finishName = editing ? () => input.current?.focus() : undefined;
+
   const type = () => {
     // Android can hide the keyboard and leave the field in focus, which then ignores a focus.
     if (input.current?.isFocused() && !keyboardOpen) input.current.blur();
@@ -78,7 +87,7 @@ export function CallScreen({ friends, mine, myName, onRename, status, action, my
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
       <Shake shaking={shaking} onHeight={setHeight}>
         {only ? (
-          <View style={[styles.half, styles.theirs, { flexBasis: top + 72, paddingTop: top }]}>
+          <View onTouchEnd={finishName} style={[styles.half, styles.theirs, { flexBasis: top + 72, paddingTop: top }]}>
             <View style={styles.header}>
               <Avatar name={only.name} size={40} />
               <View style={styles.who}>
@@ -109,7 +118,7 @@ export function CallScreen({ friends, mine, myName, onRename, status, action, my
               </View>
             </View>
             {friends.map((friend) => (
-              <FriendRow key={friend.seat} friend={friend} people={people} tight={tight} />
+              <FriendRow key={friend.seat} friend={friend} people={people} tight={tight} onTouchEnd={finishName} />
             ))}
           </>
         )}
@@ -131,7 +140,7 @@ export function CallScreen({ friends, mine, myName, onRename, status, action, my
             <View style={styles.nameStrip}>
               <NameField
                 inCall
-                autoFocus
+                inputRef={nameInput}
                 selectTextOnFocus
                 value={draft}
                 onChangeText={setDraft}
@@ -163,7 +172,7 @@ export function CallScreen({ friends, mine, myName, onRename, status, action, my
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Clear your line"
-                  onPress={() => mine.type("")}
+                  onPress={mine.clear}
                   style={styles.clear}
                 >
                   <ClearIcon color={colors.onAccent} />
@@ -204,10 +213,21 @@ export function CallScreen({ friends, mine, myName, onRename, status, action, my
 }
 
 /** One friend in a group: their name over their words. */
-function FriendRow({ friend, people, tight }: { friend: Friend; people: number; tight: boolean }) {
+function FriendRow({
+  friend,
+  people,
+  tight,
+  onTouchEnd,
+}: {
+  friend: Friend;
+  people: number;
+  tight: boolean;
+  onTouchEnd?: () => void;
+}) {
   const colors = useColors();
   return (
     <View
+      onTouchEnd={onTouchEnd}
       style={[
         styles.half,
         {

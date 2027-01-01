@@ -54,6 +54,10 @@ export function useMyLine(send: (line: LineState, tally: Tally) => void) {
     /** A key, which comes before the text it changes. */
     press: (key: string) => kept.pressed(key),
     type: (text: string) => change(typeLine(latest.current, kept.typed(text))),
+    clear: () => {
+      kept.cleared(latest.current.current);
+      change(typeLine(latest.current, ""));
+    },
     enter: () => {
       kept.returned(latest.current.current);
       change(enterLine(latest.current));

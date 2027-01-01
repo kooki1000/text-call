@@ -12,14 +12,20 @@ interface Props {
   /** In the top row, such as the app's name. */
   top?: ReactNode;
   style?: StyleProp<ViewStyle>;
+  /** A tap on the block itself, not on a button in it. */
+  onTap?: () => void;
 }
 
 /** The blue block at the top of a screen, with its words at the bottom of it. */
-export function Hero({ children, back, top, style }: Props) {
+export function Hero({ children, back, top, style, onTap }: Props) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.hero, { paddingTop: insets.top + 8, backgroundColor: colors.accent }, style]}>
+    <View
+      onStartShouldSetResponder={onTap && (() => true)}
+      onResponderRelease={onTap}
+      style={[styles.hero, { paddingTop: insets.top + 8, backgroundColor: colors.accent }, style]}
+    >
       <View style={styles.row}>
         {back && (
           <Pressable

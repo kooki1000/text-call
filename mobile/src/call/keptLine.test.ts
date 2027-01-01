@@ -51,6 +51,33 @@ describe("createKeptLine", () => {
     expect(after("hi", ["x", "hix"], ["y", "xy"], [" ", "hi "])).toEqual(["x", "xy", "hi "]);
   });
 
+  test("drops a correction that lands in a line just cleared", () => {
+    let time = 1000;
+    const kept = createKeptLine(() => time);
+    kept.cleared("teh");
+    kept.pressed("The");
+    expect(kept.typed("The")).toBe("");
+    time += 300;
+    kept.pressed("a");
+    expect(kept.typed("a")).toBe("a");
+  });
+
+  test("keeps letters typed straight after clearing", () => {
+    const kept = createKeptLine(() => 1000);
+    kept.cleared("teh");
+    kept.pressed("x");
+    expect(kept.typed("x")).toBe("x");
+    kept.pressed("y");
+    expect(kept.typed("xy")).toBe("xy");
+  });
+
+  test("drops a capital put on a single cleared letter", () => {
+    const kept = createKeptLine(() => 1000);
+    kept.cleared("i");
+    kept.pressed("I");
+    expect(kept.typed("I")).toBe("");
+  });
+
   test("does nothing before Return", () => {
     expect(createKeptLine().typed("hello")).toBe("hello");
   });
