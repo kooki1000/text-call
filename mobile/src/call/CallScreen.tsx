@@ -33,6 +33,8 @@ interface Props {
   status: string;
   /** Set once the words are locked. A lock shows, and tapping the name calls this to explain it. */
   onLock?: () => void;
+  /** Set while words are where the timer was. The lock makes way for them. */
+  wordy?: boolean;
   /** At the end of the top row. */
   action: ReactNode;
   /** At the end of your header row. */
@@ -42,7 +44,7 @@ interface Props {
 }
 
 export function CallScreen(props: Props) {
-  const { friends, mine, myName, onRename, status, onLock, action, myAction, shaking } = props;
+  const { friends, mine, myName, onRename, status, onLock, wordy, action, myAction, shaking } = props;
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardState((state) => state.isVisible);
@@ -95,7 +97,7 @@ export function CallScreen(props: Props) {
         {only ? (
           <View onTouchEnd={finishName} style={[styles.half, styles.theirs, { flexBasis: top + 72, paddingTop: top }]}>
             <View style={styles.header}>
-              <Who name={only.name} status={status} onLock={onLock} avatar />
+              <Who name={only.name} status={status} onLock={onLock} wordy={wordy} avatar />
               {action}
             </View>
             <LineView line={only.line} typing={only.typing} away={!only.here} />
@@ -104,7 +106,7 @@ export function CallScreen(props: Props) {
           <>
             <View style={{ paddingTop: top, paddingHorizontal: 20, paddingBottom: tight ? 4 : 8 }}>
               <View style={styles.header}>
-                <Who name={`${people} people`} status={status} onLock={onLock} />
+                <Who name={`${people} people`} status={status} onLock={onLock} wordy={wordy} />
                 {action}
               </View>
             </View>
@@ -208,11 +210,13 @@ function Who({
   name,
   status,
   onLock,
+  wordy,
   avatar,
 }: {
   name: string;
   status: string;
   onLock?: () => void;
+  wordy?: boolean;
   /** Beside one friend's name. */
   avatar?: boolean;
 }) {
@@ -232,7 +236,7 @@ function Who({
           {name}
         </Txt>
         <View style={styles.status}>
-          {onLock && <LockIcon color={colors.secondary} />}
+          {onLock && !wordy && <LockIcon color={colors.secondary} />}
           <Txt size={13} color={colors.secondary} numberOfLines={1} style={[styles.tabular, styles.statusWords]}>
             {status}
           </Txt>

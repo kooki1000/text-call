@@ -108,6 +108,7 @@ export function LiveCall({ id, view, keys, link, startedAt, lines, onHangUp, onR
         onRename={onRename}
         status={words || clock}
         onLock={secret ? () => setExplaining(true) : undefined}
+        wordy={!!words}
         action={
           <>
             {room > 0 && secret && (

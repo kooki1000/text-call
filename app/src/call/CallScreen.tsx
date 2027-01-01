@@ -35,6 +35,8 @@ interface Props {
   status?: ReactNode;
   /** Set once the words are locked. A lock shows, and tapping the name calls this to explain it. */
   onLock?: () => void;
+  /** Set while words are where the timer was. The lock makes way for them. */
+  wordy?: boolean;
   /** At the end of the top row. */
   action?: ReactNode;
   /** At the end of your header row. */
@@ -67,7 +69,8 @@ function keepKeyboard(node: HTMLElement | null) {
 }
 
 export function CallScreen(props: Props) {
-  const { friends, mine, myName, onRename, status, onLock, action, myAction, shaking, inputRef, embedded } = props;
+  const { friends, mine, myName, onRename, status, onLock, wordy, action, myAction, shaking, inputRef, embedded } =
+    props;
   const ownRef = useRef<HTMLTextAreaElement>(null);
   const textarea = inputRef ?? ownRef;
   const nameRef = useRef<HTMLInputElement>(null);
@@ -121,7 +124,7 @@ export function CallScreen(props: Props) {
       {only ? (
         <section {...stylex.props(styles.half, styles.theirs)} aria-label={only.name}>
           <header {...stylex.props(styles.header)}>
-            <Who name={only.name} status={status} onLock={onLock} avatar />
+            <Who name={only.name} status={status} onLock={onLock} wordy={wordy} avatar />
             {action}
           </header>
           <LineView line={only.line} typing={only.typing} />
@@ -129,7 +132,7 @@ export function CallScreen(props: Props) {
       ) : (
         <>
           <header {...stylex.props(styles.header, styles.bar)}>
-            <Who name={`${people} people`} status={status} onLock={onLock} />
+            <Who name={`${people} people`} status={status} onLock={onLock} wordy={wordy} />
             {action}
           </header>
           {friends.map((friend) => (
@@ -225,14 +228,14 @@ export function CallScreen(props: Props) {
   );
 }
 
-interface WhoProps extends Pick<Props, "status" | "onLock"> {
+interface WhoProps extends Pick<Props, "status" | "onLock" | "wordy"> {
   name: string;
   /** Beside one friend's name. */
   avatar?: boolean;
 }
 
 /** Who the call is with, over its status. A button once there's a lock to explain. */
-function Who({ name, status, onLock, avatar }: WhoProps) {
+function Who({ name, status, onLock, wordy, avatar }: WhoProps) {
   return (
     <Item
       startContent={avatar && <Avatar name={name} size={40} tooltip={false} />}
@@ -242,7 +245,7 @@ function Who({ name, status, onLock, avatar }: WhoProps) {
           <div {...stylex.props(styles.status, styles.tight)}>
             {onLock && (
               <>
-                <Icon icon={LockIcon} size="xsm" />
+                {!wordy && <Icon icon={LockIcon} size="xsm" />}
                 <VisuallyHidden>End-to-end encrypted.</VisuallyHidden>
               </>
             )}

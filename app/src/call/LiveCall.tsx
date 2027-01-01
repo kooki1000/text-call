@@ -116,6 +116,7 @@ export function LiveCall({ id, view, keys, link, startedAt, lines, inputRef, onH
           )
         }
         onLock={secret ? () => setExplaining(true) : undefined}
+        wordy={!!words}
         action={
           <>
             {room > 0 && secret && (

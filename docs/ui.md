@@ -128,7 +128,7 @@ The front page says what a text call is, for someone who has never seen one. It 
 
 - Your friend is on top, you are below in blue. The two text areas are about the same height.
 - The top row has their avatar (40px), name, call timer, a grey **Add people** button and the End call button. There is no other header.
-- A small lock sits by the call timer. Their name and the timer are a button that says what the lock means.
+- A small lock sits by the call timer. Their name and the timer are a button that says what the lock means. While words such as "Reconnecting…" take the timer's place, the lock makes way for them.
 - **Buzz** ends your own row, a text button with a vibrating-phone icon. It is on your half so that nobody hangs up by reaching for it. Under 360px wide it drops the icon to leave room for "N left".
 - Text is left-aligned and anchored to the bottom of each half, so typed words don't shift sideways.
 - Each half shows the previous line (17px, one line) above the current one.
