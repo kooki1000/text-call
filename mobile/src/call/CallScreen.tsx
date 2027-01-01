@@ -43,6 +43,7 @@ export function CallScreen({ friends, mine, myName, onRename, status, action, my
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardState((state) => state.isVisible);
   const input = useRef<TextInputInstance>(null);
+  const nameInput = useRef<TextInputInstance>(null);
   const [focused, setFocused] = useState(false);
   const [height, setHeight] = useState(0);
   /** The name being typed, or null when it isn't being changed. */
@@ -61,6 +62,11 @@ export function CallScreen({ friends, mine, myName, onRename, status, action, my
   const bottomInset = keyboardOpen ? 0 : insets.bottom;
   const mineBottom = tight ? 12 : 20;
   const mineGap = tight ? 0 : 4;
+
+  // An iPhone only selects the old name if the field is focused after it appears, not with autoFocus.
+  useEffect(() => {
+    if (editing) nameInput.current?.focus();
+  }, [editing]);
 
   const type = () => {
     // Android can hide the keyboard and leave the field in focus, which then ignores a focus.
@@ -131,7 +137,7 @@ export function CallScreen({ friends, mine, myName, onRename, status, action, my
             <View style={styles.nameStrip}>
               <NameField
                 inCall
-                autoFocus
+                inputRef={nameInput}
                 selectTextOnFocus
                 value={draft}
                 onChangeText={setDraft}
