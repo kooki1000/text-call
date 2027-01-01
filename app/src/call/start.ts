@@ -3,6 +3,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { startCalling, type CallKeys } from "../../../shared/exchange";
+import type { Person } from "../../../shared/protocol";
 import { newSecret } from "../../../shared/seal";
 import { socket } from "../socket";
 import { randomBytes, saveKeys, saveSeat } from "../storage";
@@ -41,12 +42,12 @@ export function useStartCall() {
       socket.emit("create", name, (call) => end(call, { state: "ready", secret }, secret));
     },
     /** Rings a friend. Says why not if it can't. */
-    async startFriend(username: string): Promise<"offline" | "failed" | undefined> {
+    async startFriend({ username, name }: Person): Promise<"offline" | "failed" | undefined> {
       // Sent later, after a reconnect, it would ring them out of the blue.
       if (!socket.connected) return "failed";
       if (!begin()) return;
       try {
-        const { keys, commit } = startCalling(randomBytes);
+        const { keys, commit } = startCalling(randomBytes, name);
         const call: Call | "offline" | null = await socket
           .timeout(8000)
           .emitWithAck("callFriend", username, "", commit);

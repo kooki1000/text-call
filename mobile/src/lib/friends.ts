@@ -1,6 +1,6 @@
 /** The friends list and the friends' calls ringing for you, as the server last sent them. */
 import { useSyncExternalStore } from "react";
-import type { AddResult, Friends, Ring } from "../../../shared/protocol";
+import { isCallId, type AddResult, type Friends, type Ring } from "../../../shared/protocol";
 import { socket } from "./socket";
 
 let friends: Friends | null = null;
@@ -18,7 +18,8 @@ socket.on("friends", (list) => {
 });
 
 socket.on("ringing", (calls) => {
-  rings = calls;
+  // An id goes into the call screen's address, where what follows a # passes for a link's secret.
+  rings = calls.filter(({ id }) => isCallId(id));
   tell();
 });
 

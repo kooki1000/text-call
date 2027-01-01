@@ -7,6 +7,7 @@ import type {
   LinkState,
   Outcome,
   Person,
+  Ring,
   SeatView,
   SealedReceipt,
   Seated,
@@ -197,12 +198,12 @@ export function useCall(id: string) {
     keys,
     /**
      * Shows the call straight away, so the keyboard can open within the same tap.
-     * `commit` came with a friend's ring, and starts this phone's half of agreeing on a secret.
+     * `ring` is set when a friend is ringing, and starts this phone's half of agreeing on a secret.
      */
-    answer(name: string, commit?: string) {
+    answer(name: string, ring?: Ring) {
       if (state.screen !== "incoming") return;
       let publicKey: string | null = null;
-      const mine = commit ? startAnswering(commit, randomBytes, held.current) : null;
+      const mine = ring ? startAnswering(ring.commit, randomBytes, held.current, ring.from.name) : null;
       if (mine) {
         keep(mine.keys);
         publicKey = mine.publicKey;

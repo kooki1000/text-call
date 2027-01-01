@@ -77,7 +77,7 @@ export function CallPage({ id }: { id: string }) {
         friend={friend}
         busy={calling}
         onAgain={() =>
-          void ring(friend.username, true).then((why) => {
+          void ring(friend, true).then((why) => {
             if (why === "offline") setOffline(true);
             // Not friends any more, or no connection. The list says which.
             if (why === "failed") home();
@@ -97,7 +97,7 @@ export function CallPage({ id }: { id: string }) {
         known={friendRang}
         kind={state.kind}
         people={state.people}
-        onAnswer={(name) => answer(name, incoming?.commit)}
+        onAnswer={(name) => answer(name, incoming)}
         onDecline={(name) => {
           decline(name);
           home();

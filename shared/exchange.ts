@@ -31,14 +31,17 @@ export const EMOJI = [
 ];
 const EMOJI_COUNT = 4;
 
-/** What a phone holds for one call. Kept across reloads until the call is over. */
+/**
+ * What a phone holds for one call. Kept across reloads until the call is over.
+ * `peer` is who a call to a friend is with, as this phone knew them when it started.
+ */
 export type CallKeys =
   /** The caller of a friend, until the friend's public key arrives. */
-  | { state: "calling"; secretKey: string; publicKey: string; secret: string }
+  | { state: "calling"; secretKey: string; publicKey: string; secret: string; peer?: string }
   /** The friend, until the caller's public key arrives. */
-  | { state: "answering"; secretKey: string; publicKey: string; commit: string }
+  | { state: "answering"; secretKey: string; publicKey: string; commit: string; peer?: string }
   /** The secret is here. `emoji` is set on the two phones that agreed on it. */
-  | { state: "ready"; secret: string; emoji?: string[]; reveal?: Reveal }
+  | { state: "ready"; secret: string; emoji?: string[]; peer?: string; reveal?: Reveal }
   /** What arrived didn't add up, so nothing is sent. */
   | { state: "failed" };
 
@@ -50,9 +53,9 @@ function keyPair(random: Random) {
 const fingerprint = (publicKey: string) => toText(sha256(fromText(publicKey)));
 
 /** The caller's keys, and the fingerprint to ring with. */
-export function startCalling(random: Random) {
+export function startCalling(random: Random, peer?: string) {
   const pair = keyPair(random);
-  const keys: CallKeys = { state: "calling", ...pair, secret: newSecret(random) };
+  const keys: CallKeys = { state: "calling", ...pair, secret: newSecret(random), peer };
   return { keys, commit: fingerprint(pair.publicKey) };
 }
 
@@ -61,10 +64,10 @@ export function startCalling(random: Random) {
  * this phone already has the secret from a link: only the server says a call is
  * ringing, and it mustn't swap that secret for one of its own.
  */
-export function startAnswering(commit: string, random: Random, held?: CallKeys) {
+export function startAnswering(commit: string, random: Random, held?: CallKeys, peer?: string) {
   if (held?.state === "ready") return null;
   const pair = keyPair(random);
-  const keys: CallKeys = { state: "answering", ...pair, commit };
+  const keys: CallKeys = { state: "answering", ...pair, commit, peer };
   return { keys, publicKey: pair.publicKey };
 }
 
@@ -113,12 +116,12 @@ export function advance(
   try {
     if (keys.state === "calling" && friendKey !== undefined) {
       if (!isPublicKey(friendKey)) return failed;
-      const { secretKey, publicKey, secret } = keys;
+      const { secretKey, publicKey, secret, peer } = keys;
       const { lockKey, emoji } = agree(callId, secretKey, friendKey, publicKey, friendKey);
       const nonce = random(NONCE_BYTES);
       const locked = xchacha20poly1305(lockKey, nonce).encrypt(fromText(secret));
       const sent = { callerKey: publicKey, secret: toText(concatBytes(nonce, locked)) };
-      return { keys: { state: "ready", secret, emoji, reveal: sent }, reveal: sent };
+      return { keys: { state: "ready", secret, emoji, peer, reveal: sent }, reveal: sent };
     }
     if (keys.state === "answering" && reveal) {
       if (!isReveal(reveal) || fingerprint(reveal.callerKey) !== keys.commit) return failed;
@@ -127,7 +130,7 @@ export function advance(
       const bytes = fromText(reveal.secret);
       const secret = xchacha20poly1305(lockKey, bytes.subarray(0, NONCE_BYTES)).decrypt(bytes.subarray(NONCE_BYTES));
       if (secret.length !== SECRET_BYTES) return failed;
-      return { keys: { state: "ready", secret: toText(secret), emoji } };
+      return { keys: { state: "ready", secret: toText(secret), emoji, peer: keys.peer } };
     }
   } catch {
     // A public key that gives no shared secret, or a secret that was changed.

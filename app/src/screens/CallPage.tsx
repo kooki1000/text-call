@@ -60,7 +60,7 @@ export function CallPage({ id }: { id: string }) {
       <NoAnswer
         friend={friend}
         onAgain={() =>
-          void startFriend(friend.username).then((why) => {
+          void startFriend(friend).then((why) => {
             if (why === "offline") setOffline(true);
             // Not friends any more, or no connection. The list says which.
             if (why === "failed") home();
@@ -92,7 +92,7 @@ export function CallPage({ id }: { id: string }) {
         people={state.people}
         onAnswer={(name) => {
           // An iPhone only opens the keyboard if the field takes focus within the tap.
-          flushSync(() => answer(name, ring?.commit));
+          flushSync(() => answer(name, ring));
           textarea.current?.focus();
         }}
         onDecline={(name) => {

@@ -87,3 +87,12 @@ test("a link's secret doesn't replace what two friends' phones agreed on", () =>
   expect(withLink(withLink(undefined, newSecret(random)), secret)).toEqual(ready);
   expect(withLink({ state: "failed" }, secret)).toEqual(ready);
 });
+
+test("each phone keeps who it agreed with, from before the server answered", () => {
+  const caller = startCalling(random, "Sam");
+  const friend = startAnswering(caller.commit, random, undefined, "Koki")!;
+  const first = advance(caller.keys, call, { friendKey: friend.publicKey }, random);
+  const second = advance(friend.keys, call, { reveal: first.reveal }, random);
+  expect(first.keys).toMatchObject({ state: "ready", peer: "Sam" });
+  expect(second.keys).toMatchObject({ state: "ready", peer: "Koki" });
+});

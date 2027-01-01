@@ -57,9 +57,9 @@ export function LiveCall({ id, view, keys, link, startedAt, lines, inputRef, onH
 
   const [explaining, setExplaining] = useState(false);
   const stopExplaining = useCallback(() => setExplaining(false), []);
-  // The two phones that agreed on the secret are the caller's, in seat 0, and the friend's, who answered next.
-  const emoji = keys?.state === "ready" ? keys.emoji : undefined;
-  const partner = others.find((other) => other.seat === (mySeat === 0 ? 1 : 0));
+  // The emoji check on the server, so nothing it says about who is here may hide them.
+  const check =
+    keys?.state === "ready" && keys.emoji ? { emoji: keys.emoji, name: keys.peer ?? "The other person" } : undefined;
 
   const [adding, setAdding] = useState(false);
   const stopAdding = useCallback(() => setAdding(false), []);
@@ -144,11 +144,7 @@ export function LiveCall({ id, view, keys, link, startedAt, lines, inputRef, onH
       />
       {/* Outside the call screen, which keeps taps from moving focus. */}
       <AddPeople link={link} room={room} isOpen={adding} onClose={stopAdding} />
-      <Encryption
-        check={emoji && partner && { emoji, name: partner.name }}
-        isOpen={explaining}
-        onClose={stopExplaining}
-      />
+      <Encryption check={check} isOpen={explaining} onClose={stopExplaining} />
     </>
   );
 }

@@ -62,6 +62,9 @@ const isText = (length: number) => {
 };
 
 export const isSecret = isText(textLength(SECRET_BYTES));
+/** A call's id as it goes in a link. Nothing else from the server may go into an address. */
+export const isCallId = (value: unknown): value is string =>
+  typeof value === "string" && /^[a-z0-9]{1,32}$/.test(value);
 /** A public key, or a fingerprint of one. */
 export const isPublicKey = isText(textLength(KEY_BYTES));
 const isBox = isText(BOX_LENGTH);

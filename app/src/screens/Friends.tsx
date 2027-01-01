@@ -34,7 +34,7 @@ export function Friends({ account }: { account: Account }) {
   const closeOffline = useCallback(() => setOffline(undefined), []);
 
   const call = async (friend: Person) => {
-    const why = await startFriend(friend.username);
+    const why = await startFriend(friend);
     if (why === "offline") setOffline(friend);
     if (why === "failed") say("Couldn’t start the call. Try again.");
   };
