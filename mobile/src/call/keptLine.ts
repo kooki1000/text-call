@@ -1,4 +1,4 @@
-/** How long after the line is cleared a change is the iPhone's and not yours. */
+/** How long after the line is cleared the iPhone may still put its correction in. */
 const AFTER_CLEAR_MS = 200;
 
 /**
@@ -8,6 +8,7 @@ const AFTER_CLEAR_MS = 200;
  */
 export function createKeptLine(now: () => number = Date.now) {
   let clearedAt = -Infinity;
+  let clearedLine = "";
   let finished = "";
   /** What the field held when it was last caught keeping it. */
   let held = "";
@@ -24,8 +25,9 @@ export function createKeptLine(now: () => number = Date.now) {
       held = "";
     },
     /** The line was cleared. */
-    cleared() {
+    cleared(line: string) {
       clearedAt = now();
+      clearedLine = line.toLowerCase();
       finished = "";
       key = "";
     },
@@ -35,8 +37,13 @@ export function createKeptLine(now: () => number = Date.now) {
     /** What was typed, without a line the field should have let go of. */
     typed(text: string) {
       if (now() - clearedAt < AFTER_CLEAR_MS) {
-        key = "";
-        return "";
+        // A correction brings a word back, or the same letter with a capital. Anything
+        // else that short is you typing, and then there's no correction left to wait for.
+        if ([...text].length > 1 || text.toLowerCase() === clearedLine) {
+          key = "";
+          return "";
+        }
+        clearedAt = -Infinity;
       }
       // Kept if it is what the field held, the finished line at first, and then just the
       // key. A swiped word or a paste that starts the same way doesn't look like this,
