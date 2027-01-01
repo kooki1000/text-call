@@ -22,11 +22,12 @@ export async function sharePicture(view: RefObject<ViewInstance | null>, title: 
 }
 
 /** Sends the QR code as a picture. */
-export function ShareCode({ code }: { code: RefObject<ViewInstance | null> }) {
+export function ShareCode({ code, fill }: { code: RefObject<ViewInstance | null>; fill?: string }) {
   return (
     <Button
       label="Share QR code"
       variant="secondary"
+      style={fill ? { backgroundColor: fill } : undefined}
       icon={ShareIcon}
       // Closing the sheet can land here too, and isn't a failure.
       onPress={() => void sharePicture(code, "Share QR code").catch(() => {})}
@@ -41,7 +42,8 @@ export function LinkRow({ link, fill }: { link: string; fill?: string }) {
 
   return (
     <View style={[styles.linkRow, { backgroundColor: fill ?? colors.field }]}>
-      <Txt numberOfLines={1} selectable style={styles.link}>
+      {/* On Android a link you can select wraps instead of ending in "…". */}
+      <Txt numberOfLines={1} selectable={Platform.OS === "ios"} style={styles.link}>
         {link.replace(/^https?:\/\//, "")}
       </Txt>
       <Pressable

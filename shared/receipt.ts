@@ -75,6 +75,9 @@ export function closingLine({ length, longestPause, together, people }: Receipt)
 
   const unsure = people.reduce((most, person) => (share(person) > share(most) ? person : most));
   if (share(unsure) >= 0.2) {
+    // "One letter in two" is the most the count below can say, and past two thirds that undersells it.
+    if (unsure.takenBack >= unsure.typed) return `${unsure.name} took back every letter`;
+    if (share(unsure) > 2 / 3) return `${unsure.name} took back almost everything`;
     const oneIn = Math.max(2, Math.round(unsure.typed / unsure.takenBack));
     return `${unsure.name} took back one letter in ${inWords[oneIn - 2] ?? oneIn}`;
   }

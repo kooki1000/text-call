@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useRef, useState } from "react";
-import { StyleSheet, View, type TextInputInstance } from "react-native";
+import { Keyboard, StyleSheet, type TextInputInstance, View } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { cleanName } from "../../../shared/protocol";
@@ -39,7 +39,7 @@ export function Home() {
   return (
     <Screen blueTop>
       {/* Back goes to Welcome, where you can sign in. */}
-      <Hero back style={[styles.hero, typing && styles.tight]}>
+      <Hero back style={[styles.hero, typing && styles.tight]} onTap={Keyboard.dismiss}>
         <Pitch lede="Send a friend the link and watch each other type. What you type is never saved." small={typing} />
       </Hero>
       <View style={[styles.form, { paddingBottom: typing ? 12 : Math.max(insets.bottom, 20) }]}>
