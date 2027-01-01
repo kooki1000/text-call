@@ -106,7 +106,8 @@ function Detail({ hint, children }: { hint: string; children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  detail: { gap: 8 },
+  // Enough under a hint that the next label isn't read with it.
+  detail: { gap: 8, marginBottom: 8 },
   hint: { paddingHorizontal: 16 },
   space: { height: 24 },
 });
