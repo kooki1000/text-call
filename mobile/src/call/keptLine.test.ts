@@ -51,6 +51,17 @@ describe("createKeptLine", () => {
     expect(after("hi", ["x", "hix"], ["y", "xy"], [" ", "hi "])).toEqual(["x", "xy", "hi "]);
   });
 
+  test("drops a correction that lands in a line just cleared", () => {
+    let time = 1000;
+    const kept = createKeptLine(() => time);
+    kept.cleared();
+    kept.pressed("The");
+    expect(kept.typed("The")).toBe("");
+    time += 300;
+    kept.pressed("a");
+    expect(kept.typed("a")).toBe("a");
+  });
+
   test("does nothing before Return", () => {
     expect(createKeptLine().typed("hello")).toBe("hello");
   });

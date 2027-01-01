@@ -163,7 +163,7 @@ export function CallScreen({ friends, mine, myName, onRename, status, action, my
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Clear your line"
-                  onPress={() => mine.type("")}
+                  onPress={mine.clear}
                   style={styles.clear}
                 >
                   <ClearIcon color={colors.onAccent} />
