@@ -198,7 +198,7 @@ Each call has a secret of 16 random bytes, which each phone keeps until the call
 
 - The server still sees who is in a call, their names and usernames, when each of them types, and the buzzes.
 - On the website, the code that does the locking comes from the server. A dishonest server, or someone who can change plain HTTP on the way, could send a page that gives the words away. The app carries its own code, so it is better protected.
-- The seat numbers, and who has joined or left, are the server's word.
+- The seat numbers, which name goes with each, and who has joined or left are the server's word. A line is tied to its seat, not to a name, so a dishonest server could show one person's words under another's name in a group.
 - Old lines are only refused while the call is on screen, so after a reload a server could show an earlier line again.
 - Anyone holding an unlocked phone in a call can read it.
 - Ringtype hasn't had an independent security review.
