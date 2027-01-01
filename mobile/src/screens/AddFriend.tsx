@@ -1,7 +1,7 @@
 import { setStringAsync } from "expo-clipboard";
-import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { MAX_USERNAME } from "../../../shared/account";
+import { useRef, useState } from "react";
+import { Pressable, StyleSheet, View, type TextInputInstance } from "react-native";
+import { MAX_USERNAME, cleanUsername } from "../../../shared/account";
 import type { AddResult } from "../../../shared/protocol";
 import { useBriefly } from "../call/useBriefly";
 import { addFriend } from "../lib/friends";
@@ -32,6 +32,7 @@ export function AddFriend({ you, isOpen, onClose }: Props) {
   const [username, setUsername] = useState("");
   const [problem, setProblem] = useState("");
   const [copied, showCopied] = useBriefly(1600);
+  const field = useRef<TextInputInstance>(null);
 
   const close = () => {
     setUsername("");
@@ -48,18 +49,27 @@ export function AddFriend({ you, isOpen, onClose }: Props) {
     });
   };
 
+  // Not autoFocus on the field, which on Android leaves it looking focused with no keyboard. Even
+  // once the sheet is shown, Android drops the request until its window is ready.
+  const type = () =>
+    setTimeout(() => {
+      // A field that already has focus ignores a focus.
+      field.current?.blur();
+      field.current?.focus();
+    }, 200);
+
   return (
-    <Sheet title="Add a friend" isOpen={isOpen} onClose={close}>
+    <Sheet title="Add a friend" isOpen={isOpen} onClose={close} onShow={type}>
       <Txt color={colors.secondary}>You can call each other once they accept.</Txt>
       <Field
         label="Username"
         fill={colors.dialogField}
         // Or an iPhone may open it on the keyboard last used, such as Japanese.
         keyboardType="ascii-capable"
-        autoFocus
+        inputRef={field}
         value={username}
         onChangeText={(text) => {
-          setUsername(text.toLowerCase().replace(/[^a-z0-9_]/g, ""));
+          setUsername(cleanUsername(text));
           setProblem("");
         }}
         maxLength={MAX_USERNAME}

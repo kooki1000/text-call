@@ -56,6 +56,9 @@ const call = (changes: Partial<Receipt> = {}, koki = [100, 5], sam = [90, 3]): R
 
 test("picks the headline from the numbers", () => {
   expect(closingLine(call({}, [1204, 312], [873, 96]))).toBe("Koki took back one letter in four");
+  expect(closingLine(call({}, [60, 40], [90, 0]))).toBe("Koki took back one letter in two");
+  expect(closingLine(call({}, [60, 41], [90, 0]))).toBe("Koki took back almost everything");
+  expect(closingLine(call({}, [40, 40], [90, 0]))).toBe("Koki took back every letter");
   expect(closingLine(call({}, [0, 0], [0, 0]))).toBe("A whole call without a single letter");
   expect(closingLine(call({}, [30, 1], [200, 2]))).toBe("Sam did most of the talking");
   expect(closingLine(call({ together: 9 }))).toBe("You talked over each other 9 times");

@@ -182,6 +182,8 @@ export function Friends({ account }: { account: Account }) {
           label="Remove friend"
           variant="secondary"
           color={colors.cancel}
+          // The usual grey is the sheet's own color in dark mode.
+          style={{ backgroundColor: colors.dialogField }}
           onPress={() => {
             if (removing) removeFriend(removing.username);
             setRemoving(undefined);

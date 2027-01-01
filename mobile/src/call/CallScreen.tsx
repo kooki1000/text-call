@@ -1,3 +1,4 @@
+import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from "react-native";
 import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-controller";
@@ -85,6 +86,8 @@ export function CallScreen({ friends, mine, myName, onRename, status, action, my
 
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
+      {/* The top half is light or dark with the phone, even over a blue screen. */}
+      <StatusBar style="auto" />
       <Shake shaking={shaking} onHeight={setHeight}>
         {only ? (
           <View onTouchEnd={finishName} style={[styles.half, styles.theirs, { flexBasis: top + 72, paddingTop: top }]}>

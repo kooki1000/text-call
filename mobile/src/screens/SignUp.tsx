@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { StyleSheet, type TextInputInstance } from "react-native";
-import { MAX_USERNAME, MIN_PASSWORD } from "../../../shared/account";
+import { MAX_USERNAME, MIN_PASSWORD, cleanUsername } from "../../../shared/account";
 import { signUp } from "../lib/account";
 import { signUpProblem } from "../lib/authMessage";
 import { useColors } from "../theme";
@@ -54,7 +54,7 @@ export function SignUp() {
         keyboardType="ascii-capable"
         inputRef={usernameRef}
         value={username}
-        onChangeText={setUsername}
+        onChangeText={(text) => setUsername(cleanUsername(text))}
         maxLength={MAX_USERNAME}
         autoCapitalize="none"
         autoCorrect={false}

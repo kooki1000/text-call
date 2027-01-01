@@ -40,7 +40,7 @@ export function AddPeople({ link, room, isOpen, onClose }: Props) {
           <View ref={code} collapsable={false} style={styles.code}>
             <QrCode link={link} size={size} />
           </View>
-          <ShareCode code={code} />
+          <ShareCode code={code} fill={colors.dialogField} />
           <View style={[styles.divider, { backgroundColor: colors.dialogBorder }]} />
           <LinkRow link={link} fill={colors.dialogField} />
           <ShareLink link={link} onShared={onClose} />

@@ -9,7 +9,7 @@ import { Button } from "../ui/Button";
 import { ShareIcon } from "../ui/icons";
 import { Screen } from "../ui/Screen";
 import { sharePicture } from "../ui/Sharing";
-import { Txt } from "../ui/Txt";
+import { Txt, titleLine } from "../ui/Txt";
 
 /** What everyone gets after hanging up. */
 export function ReceiptScreen({ receipt, onDone }: { receipt: Receipt; onDone: () => void }) {
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   cover: { flex: 1 },
   paper: { gap: 24, paddingHorizontal: 20, paddingBottom: 8 },
   headline: { gap: 16 },
-  closing: { lineHeight: 44, letterSpacing: -1.2 },
+  closing: { lineHeight: titleLine(40), letterSpacing: -1.2 },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 52 },
   // A group has a row for each person, so they're lower.
   low: { minHeight: 44 },

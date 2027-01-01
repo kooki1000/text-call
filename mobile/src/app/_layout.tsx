@@ -36,7 +36,8 @@ export default function Layout() {
   if (!ready) return null;
   return (
     <SafeAreaProvider>
-      <KeyboardProvider>
+      {/* Without these, Android gets white strips above and below every screen. */}
+      <KeyboardProvider statusBarTranslucent navigationBarTranslucent preserveEdgeToEdge>
         <ThemeProvider value={{ ...base, colors: { ...base.colors, background: colors.background } }}>
           <StatusBar style="auto" />
           <Stack screenOptions={{ headerShown: false }}>

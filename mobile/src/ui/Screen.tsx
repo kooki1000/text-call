@@ -16,7 +16,8 @@ export function Screen({ children, style, blueTop }: Props) {
   const colors = useColors();
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
-      {blueTop && <StatusBar style="light" />}
+      {/* Every screen says, or one opened over a blue one keeps its white clock. */}
+      <StatusBar style={blueTop ? "light" : "auto"} />
       <View style={[{ flex: 1 }, style]}>{children}</View>
     </KeyboardAvoidingView>
   );

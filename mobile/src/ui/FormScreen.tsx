@@ -5,7 +5,7 @@ import { KeyboardAwareScrollView, useKeyboardState } from "react-native-keyboard
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "../theme";
 import { Hero } from "./Hero";
-import { Txt } from "./Txt";
+import { Txt, titleLine } from "./Txt";
 
 interface Props {
   title: string;
@@ -58,6 +58,6 @@ const styles = StyleSheet.create({
   fields: { flexGrow: 0 },
   tight: { flexGrow: 0, gap: 4, paddingBottom: 16 },
   words: { gap: 12 },
-  title: { lineHeight: 44, letterSpacing: -1.2 },
+  title: { lineHeight: titleLine(40), letterSpacing: -1.2 },
   form: { gap: 12, paddingHorizontal: 20, paddingTop: 20 },
 });

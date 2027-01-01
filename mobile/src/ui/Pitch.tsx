@@ -1,7 +1,7 @@
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { useColors } from "../theme";
 import { Caret } from "./Caret";
-import { Txt } from "./Txt";
+import { Txt, titleLine } from "./Txt";
 
 /** The headline on blue, with its caret, and what the app does under it. */
 export function Pitch({ lede, small }: { lede: string; small?: boolean }) {
@@ -16,7 +16,7 @@ export function Pitch({ lede, small }: { lede: string; small?: boolean }) {
         size={size}
         weight="semibold"
         color={colors.onAccent}
-        style={{ lineHeight: size * 1.1, letterSpacing: size * -0.03 }}
+        style={{ lineHeight: titleLine(size), letterSpacing: size * -0.03 }}
       >
         {"A phone call,\nmade of typing"}
         <Caret color={colors.onAccent} size={size} />

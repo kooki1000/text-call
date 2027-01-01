@@ -44,4 +44,4 @@ Signing in from a real phone only works over HTTPS, with the local certificate t
 - Run `bun run typecheck` here, and `bun run check` at the root for formatting, lint and tests.
 - After changing `../shared/sounds.ts`, run `bun run sounds` to rebuild the sound files.
 
-It hasn't run on a real phone or on Android yet. [Status](../docs/technical.md#status) says what has been tried.
+It hasn't run on a real phone yet. [Status](../docs/technical.md#status) says what has been tried.
