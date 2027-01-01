@@ -8,6 +8,7 @@ import { AccountNav } from "../account/nav";
 import { Back, ErrorLine, Hint } from "../account/parts";
 import { UsernameRow } from "../friends/dialogs";
 import { saveName } from "../storage";
+import { Labelled } from "../ui/Field";
 import { NameField } from "../ui/NameField";
 import { BlueTitle, Split, WideHeading } from "../ui/Split";
 
@@ -52,12 +53,17 @@ export function Account({ account, onSignedOut }: { account: SignedIn; onSignedO
         {error && <ErrorLine>{error}</ErrorLine>}
         <Hint>What friends see in a call.</Hint>
         <div {...stylex.props(styles.next)}>
-          <UsernameRow label="Username" username={account.username} atEnd />
+          <Labelled label="Username">
+            <UsernameRow username={account.username} />
+          </Labelled>
         </div>
         <Hint>What friends type to add you. It can’t be changed.</Hint>
-        <div {...stylex.props(styles.next, styles.row)}>
-          <span {...stylex.props(styles.label)}>Email</span>
-          <span {...stylex.props(styles.value)}>{account.email}</span>
+        <div {...stylex.props(styles.next)}>
+          <Labelled label="Email">
+            <div {...stylex.props(styles.row)}>
+              <span {...stylex.props(styles.value)}>{account.email}</span>
+            </div>
+          </Labelled>
         </div>
         <Hint>Only you can see this.</Hint>
         <div {...stylex.props(styles.out)}>
@@ -101,21 +107,13 @@ const styles = stylex.create({
   row: {
     display: "flex",
     alignItems: "center",
-    gap: 16,
-    flexShrink: 0,
     minHeight: 52,
     paddingInline: 16,
     borderRadius: 14,
     backgroundColor: colorVars["--color-background-muted"],
   },
-  label: {
-    flexShrink: 0,
-    color: colorVars["--color-text-secondary"],
-  },
   value: {
-    flexGrow: 1,
     minWidth: 0,
-    textAlign: "right",
     fontWeight: 500,
     overflow: "hidden",
     textOverflow: "ellipsis",

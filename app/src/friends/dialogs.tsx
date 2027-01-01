@@ -35,16 +35,7 @@ function FriendDialog({
 }
 
 /** Your username in one row, with Copy, to give to someone. */
-export function UsernameRow({
-  label,
-  username,
-  atEnd,
-}: {
-  label: ReactNode;
-  username: string;
-  /** Against Copy, as the other rows of an account hold theirs. */
-  atEnd?: boolean;
-}) {
+export function UsernameRow({ label, username }: { label?: ReactNode; username: string }) {
   const [copied, showCopied] = useBriefly(1600);
   const shown = useRef<HTMLSpanElement>(null);
 
@@ -54,8 +45,8 @@ export function UsernameRow({
 
   return (
     <div {...stylex.props(styles.row)}>
-      <span {...stylex.props(styles.label)}>{label}</span>
-      <span ref={shown} {...stylex.props(styles.username, atEnd && styles.atEnd)}>
+      {label && <span {...stylex.props(styles.label)}>{label}</span>}
+      <span ref={shown} {...stylex.props(styles.username)}>
         @{username}
       </span>
       <Button label={copied ? "Copied" : "Copy"} variant="ghost" onClick={copy} xstyle={styles.copy} />
@@ -200,9 +191,6 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
     overflow: "hidden",
     textOverflow: "ellipsis",
-  },
-  atEnd: {
-    textAlign: "right",
   },
   copy: {
     flexShrink: 0,
