@@ -41,6 +41,15 @@ export const ringtypeTheme = defineTheme({
         ":active": { opacity: "0.88" },
       },
     },
+    // Our own fields set these for a small label that lines up with the text under it.
+    // The label token itself also sizes buttons, such as Show in a field.
+    "field-label": {
+      base: {
+        paddingInlineStart: "var(--label-indent, 0px)",
+        fontSize: "var(--label-size, var(--text-label-size))",
+        lineHeight: "var(--label-leading, var(--text-label-leading))",
+      },
+    },
     // Grey behind a friend's initial, not a color of its own. A screen can set the variables to change it.
     "avatar-fallback": {
       base: {
