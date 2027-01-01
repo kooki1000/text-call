@@ -56,11 +56,26 @@ export function startCalling(random: Random) {
   return { keys, commit: fingerprint(pair.publicKey) };
 }
 
-/** The friend's keys. `commit` is the fingerprint that came with the ring. */
-export function startAnswering(commit: string, random: Random) {
+/**
+ * The friend's keys. `commit` is the fingerprint that came with the ring. Null if
+ * this phone already has the secret from a link: only the server says a call is
+ * ringing, and it mustn't swap that secret for one of its own.
+ */
+export function startAnswering(commit: string, random: Random, held?: CallKeys) {
+  if (held?.state === "ready") return null;
   const pair = keyPair(random);
   const keys: CallKeys = { state: "answering", ...pair, commit };
   return { keys, publicKey: pair.publicKey };
+}
+
+/**
+ * The keys to keep once a call link's secret is here. It never replaces what two
+ * friends' phones agreed on, which no link brought.
+ */
+export function withLink(held: CallKeys | undefined, secret: string): CallKeys {
+  if (held?.state === "calling" || held?.state === "answering") return held;
+  if (held?.state === "ready" && (held.emoji || held.secret === secret)) return held;
+  return { state: "ready", secret };
 }
 
 /** What both phones derive, tied to this call and both public keys. */

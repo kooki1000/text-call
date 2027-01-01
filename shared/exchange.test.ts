@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
-import { EMOJI, advance, startAnswering, startCalling, type CallKeys } from "./exchange";
+import { EMOJI, advance, startAnswering, startCalling, withLink, type CallKeys } from "./exchange";
 import type { Exchange } from "./protocol";
+import { newSecret } from "./seal";
 
 const random = (count: number) => crypto.getRandomValues(new Uint8Array(count));
 const call = "abcd2345";
@@ -9,7 +10,7 @@ type Ready = Extract<CallKeys, { state: "ready" }>;
 /** Two phones agreeing through a server that passes everything on as it is. */
 function agree() {
   const caller = startCalling(random);
-  const friend = startAnswering(caller.commit, random);
+  const friend = startAnswering(caller.commit, random)!;
   const first = advance(caller.keys, call, { friendKey: friend.publicKey }, random);
   const second = advance(friend.keys, call, { friendKey: friend.publicKey, reveal: first.reveal }, random);
   return { caller, friend, first, theirs: second.keys as Ready, mine: first.keys as Ready };
@@ -33,8 +34,8 @@ test("a server that swaps in its own keys gives the two phones different emoji",
   const caller = startCalling(random);
   // It rings the friend as if it were the caller, and answers the caller as if it were the friend.
   const asCaller = startCalling(random);
-  const friend = startAnswering(asCaller.commit, random);
-  const asFriend = startAnswering(caller.commit, random);
+  const friend = startAnswering(asCaller.commit, random)!;
+  const asFriend = startAnswering(caller.commit, random)!;
 
   const mine = advance(caller.keys, call, { friendKey: asFriend.publicKey }, random).keys as Ready;
   const sent = advance(asCaller.keys, call, { friendKey: friend.publicKey }, random).reveal!;
@@ -46,13 +47,13 @@ test("a server that swaps in its own keys gives the two phones different emoji",
 test("a key that doesn't match the fingerprint from the ring is refused", () => {
   const { first } = agree();
   // The friend was rung with someone else's fingerprint.
-  const friend = startAnswering(startCalling(random).commit, random);
+  const friend = startAnswering(startCalling(random).commit, random)!;
   expect(advance(friend.keys, call, { reveal: first.reveal }, random).keys).toEqual({ state: "failed" });
 });
 
 test("a locked secret that was changed, or moved to another call, is refused", () => {
   const caller = startCalling(random);
-  const friend = startAnswering(caller.commit, random);
+  const friend = startAnswering(caller.commit, random)!;
   const { reveal } = advance(caller.keys, call, { friendKey: friend.publicKey }, random);
   const secret = (reveal!.secret[40] === "A" ? "B" : "A") + reveal!.secret.slice(1);
   expect(advance(friend.keys, call, { reveal: { ...reveal!, secret } }, random).keys.state).toBe("failed");
@@ -66,8 +67,23 @@ test("a public key that gives no shared secret is refused", () => {
 
 test("the caller never takes a second friend's key, but sends theirs again until it arrives", () => {
   const { first } = agree();
-  const other = startAnswering("c".repeat(43), random);
+  const other = startAnswering("c".repeat(43), random)!;
   const again: Exchange = { friendKey: other.publicKey };
   expect(advance(first.keys, call, again, random)).toEqual({ keys: first.keys, reveal: first.reveal! });
   expect(advance(first.keys, call, { ...again, reveal: first.reveal }, random)).toEqual({ keys: first.keys });
+});
+
+test("a ring doesn't replace the secret a link brought", () => {
+  const held = withLink(undefined, newSecret(random));
+  expect(startAnswering(startCalling(random).commit, random, held)).toBeNull();
+});
+
+test("a link's secret doesn't replace what two friends' phones agreed on", () => {
+  const { caller, friend, mine, theirs } = agree();
+  const secret = newSecret(random);
+  for (const held of [caller.keys, friend.keys, mine, theirs]) expect(withLink(held, secret)).toBe(held);
+  // It does replace an older link's, and a friend call that failed.
+  const ready = { state: "ready" as const, secret };
+  expect(withLink(withLink(undefined, newSecret(random)), secret)).toEqual(ready);
+  expect(withLink({ state: "failed" }, secret)).toEqual(ready);
 });

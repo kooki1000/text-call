@@ -1,6 +1,6 @@
 import { useLocation } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { advance, startAnswering, type CallKeys } from "../../../shared/exchange";
+import { advance, startAnswering, withLink, type CallKeys } from "../../../shared/exchange";
 import { isSecret } from "../../../shared/protocol";
 import type {
   Lines,
@@ -71,8 +71,8 @@ export function useCall(id: string) {
   const hash = useLocation({ select: (location) => location.hash });
   useEffect(() => {
     if (!isSecret(hash) || loadReceipt(id)) return;
-    const had = held.current;
-    if (had?.state !== "ready" || had.secret !== hash) keep({ state: "ready", secret: hash });
+    const next = withLink(held.current, hash);
+    if (next !== held.current) keep(next);
   }, [id, hash, keep]);
 
   const finish = useCallback(
@@ -202,8 +202,8 @@ export function useCall(id: string) {
     answer(name: string, commit?: string) {
       if (state.screen !== "incoming") return;
       let publicKey: string | null = null;
-      if (commit) {
-        const mine = startAnswering(commit, randomBytes);
+      const mine = commit ? startAnswering(commit, randomBytes, held.current) : null;
+      if (mine) {
         keep(mine.keys);
         publicKey = mine.publicKey;
       }

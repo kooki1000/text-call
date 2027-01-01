@@ -241,7 +241,7 @@ describe("friends over a connection", () => {
     expect((await connect("sam")).rings).toEqual(phone.rings!);
 
     // The friend pins the fingerprint from the ring before sending anything.
-    const friend = startAnswering(phone.rings![0]!.commit, random);
+    const friend = startAnswering(phone.rings![0]!.commit, random)!;
     const answered = (await phone.phone.emitWithAck("answer", id, "Sam", "a".repeat(32), friend.publicKey))!;
     expect(answered.view).toMatchObject({ phase: "live", others: [{ name: "KOKI", username: "koki" }] });
     await until(() => laptop.rings!.length === 0 && koki.views.at(-1)?.phase === "live");
