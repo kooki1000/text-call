@@ -11,7 +11,7 @@ import {
   View,
   type TextInputInstance,
 } from "react-native";
-import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-controller";
+import { KeyboardAvoidingView, KeyboardController, useKeyboardState } from "react-native-keyboard-controller";
 import { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MAX_LINE, cleanName, lineWidth, type LineState, type SeatNumber } from "../../../shared/protocol";
@@ -65,9 +65,9 @@ export function CallScreen(props: Props) {
   /** The name being typed, or null when it isn't being changed. */
   const [draft, setDraft] = useState<string | null>(null);
   const editing = draft !== null;
-  /** Whether the keyboard has come up since the call opened. */
-  const [cameUp, setCameUp] = useState(false);
-  if (keyboardOpen && !cameUp) setCameUp(true);
+  /** Whether you've had a keyboard since the call opened: one came up, or you typed. */
+  const [hadKeyboard, setHadKeyboard] = useState(false);
+  if (keyboardOpen && !hadKeyboard) setHadKeyboard(true);
   const only = friends.length === 1 ? friends[0] : undefined;
   const people = friends.length + 1;
   const left = Math.max(0, MAX_LINE - lineWidth(mine.line.current));
@@ -98,15 +98,18 @@ export function CallScreen(props: Props) {
 
   const typeAgain = useEffectEvent(() => {
     // Not over your name as you change it, since leaving that field saves it.
-    if (!nameInput.current?.isFocused()) type();
+    if (nameInput.current?.isFocused()) return;
+    // Not type(), whose blur would hide a keyboard the app can't see, such as a floating one.
+    if (input.current?.isFocused()) KeyboardController.setFocusTo("current");
+    else input.current?.focus();
   });
 
   // Android drops autoFocus if the call opens before its window can take a keyboard, as when your
   // friend answers while the phone is locked or the notification shade is down. Expo Go doesn't say
-  // when the window is ready, so keep asking until the keyboard has come up once. After that Android
-  // brings it back by itself.
+  // when the window is ready, so keep asking until you've had a keyboard. After that Android brings
+  // it back by itself.
   useEffect(() => {
-    if (Platform.OS !== "android" || cameUp) return;
+    if (Platform.OS !== "android" || hadKeyboard) return;
     // Stop after half a minute, as with a real keyboard attached none comes up.
     let tries = 60;
     const timer = setInterval(() => {
@@ -115,7 +118,7 @@ export function CallScreen(props: Props) {
       if (--tries === 0) clearInterval(timer);
     }, 500);
     return () => clearInterval(timer);
-  }, [cameUp]);
+  }, [hadKeyboard]);
 
   const saveName = () => {
     const name = cleanName(draft);
@@ -225,7 +228,10 @@ export function CallScreen(props: Props) {
             caretHidden
             value={mine.line.current}
             onKeyPress={(event) => mine.press(event.nativeEvent.key)}
-            onChangeText={(text) => mine.type(text.replace(/\s*\n\s*/g, " "))}
+            onChangeText={(text) => {
+              setHadKeyboard(true);
+              mine.type(text.replace(/\s*\n\s*/g, " "));
+            }}
             // Return starts a new line, and the keyboard stays.
             onSubmitEditing={mine.enter}
             submitBehavior="submit"
