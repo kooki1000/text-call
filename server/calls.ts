@@ -1,18 +1,21 @@
 /** Who is in each call and what state it is in. Nothing here is written to disk. */
 
-import { MAX_PEOPLE, cleanName, emptyLine, isSeatKey } from "../shared/protocol";
+import { MAX_PEOPLE, cleanName, isPublicKey, isSeatKey } from "../shared/protocol";
 import type {
-  LineState,
+  Exchange,
   Lines,
   LinkState,
   Outcome,
   Person,
+  Reveal,
   Ring,
+  SealedLine,
+  SealedReceipt,
   SeatNumber,
   SeatView,
   Someone,
 } from "../shared/protocol";
-import { TYPING_MS, emptyTally, type Receipt, type Tally } from "../shared/receipt";
+import { TYPING_MS } from "../shared/receipt";
 
 /** How long an unanswered call rings. */
 export const RING_MS = 5 * 60_000;
@@ -40,12 +43,14 @@ interface Seat {
   here: boolean;
   /** Set once this person has left for good. Their letters still count. */
   left: boolean;
-  /** Kept only while the call is, so a phone that comes back can show it again. */
-  line: LineState;
-  tally: Tally;
+  /**
+   * The last line, locked. Kept while the call is, so a phone that comes back can
+   * show it again. Only its letter totals go on to the receipt.
+   */
+  line?: SealedLine;
   typedAt: number;
   /** What this person gets if they leave while the call goes on. */
-  receipt?: Receipt;
+  receipt?: SealedReceipt;
   hold?: unknown;
 }
 
@@ -56,7 +61,9 @@ interface Call {
   live: boolean;
   declinedBy?: string;
   /** Set on a call to a friend. Their account is rung until the call is answered. */
-  ring?: { from: string; to: Person };
+  ring?: { from: string; to: Person; commit: string };
+  /** What the friend's phone and the caller's send each other to agree on a secret. */
+  exchange: Exchange & { friendSeat?: SeatNumber };
   answeredAt: number;
   answeredOn: number;
   ringing?: unknown;
@@ -74,9 +81,9 @@ interface Call {
 /** A finished call keeps only its link and how it ended, apart from short-lived receipts. */
 interface Finished {
   outcome: Outcome;
-  receipt?: Receipt;
+  receipt?: SealedReceipt;
   /** By seat key. Someone who left early has their own. */
-  receipts?: Map<string, Receipt>;
+  receipts?: Map<string, SealedReceipt>;
 }
 
 export interface Clock {
@@ -106,8 +113,6 @@ const newSeat = (number: SeatNumber, name: string, key: string, username?: strin
   username,
   here: true,
   left: false,
-  line: emptyLine,
-  tally: emptyTally,
   typedAt: -Infinity,
 });
 
@@ -153,7 +158,7 @@ export function createCalls(
     }
   }
 
-  function receiptOf(call: Call, endedAt: number): Receipt | undefined {
+  function receiptOf(call: Call, endedAt: number): SealedReceipt | undefined {
     if (!call.met) return;
     // Only read, since the others may still be in the middle of this pause.
     const pause = call.quietSince === null ? 0 : endedAt - call.quietSince;
@@ -163,9 +168,15 @@ export function createCalls(
       longestPause: Math.round(Math.max(call.longestPause, pause)),
       together: call.together,
       people: call.seats
-        // Someone who came and went without a word isn't worth a row.
-        .filter((seat) => !seat.left || seat.tally.typed > 0)
-        .map(({ name, tally }) => ({ name, ...tally })),
+        // Someone who came and went without a line has no letters to count.
+        .filter((seat) => !seat.left || seat.line)
+        // Never the words, which someone who joined later must not get hold of.
+        .map(({ number, name, left, line }) => ({
+          seat: number,
+          name,
+          left,
+          totals: line && { seq: line.seq, box: line.totals },
+        })),
     };
   }
 
@@ -218,12 +229,15 @@ export function createCalls(
   return {
     seatOf,
 
-    /** `to` makes it a call to that friend, from the account `username`. */
-    create(name: unknown, username?: string, to?: Person) {
+    /**
+     * `friend` makes it a call to that friend, from the account `username`, with
+     * the fingerprint of the caller's public key.
+     */
+    create(name: unknown, username?: string, friend?: { to: Person; commit: unknown }) {
       const clean = cleanName(name);
-      if (!clean) return null;
+      if (!clean || (friend && !isPublicKey(friend.commit))) return null;
       // One friend at a time, like a phone, so nobody can be rung by a pile of calls.
-      if (to) stopRinging((ring) => ring.from === username);
+      if (friend) stopRinging((ring) => ring.from === username);
       if (open.size >= MAX_OPEN) return null;
       const key = randomKey();
       const call: Call = {
@@ -238,7 +252,8 @@ export function createCalls(
         longestPause: 0,
         together: 0,
         togetherUntil: 0,
-        ring: to && username ? { from: username, to } : undefined,
+        ring: friend && username ? { from: username, to: friend.to, commit: friend.commit as string } : undefined,
+        exchange: {},
       };
       call.ringing = clock.set(() => finish(call, "missed"), call.ring ? FRIEND_RING_MS : RING_MS);
       open.set(call.id, call);
@@ -250,7 +265,7 @@ export function createCalls(
     ringsFor: (username: string): Ring[] =>
       [...open.values()].flatMap((call) =>
         !call.live && call.ring?.to.username === username
-          ? [{ id: call.id, from: { username: call.ring.from, name: call.seats[0]!.name } }]
+          ? [{ id: call.id, from: { username: call.ring.from, name: call.seats[0]!.name }, commit: call.ring.commit }]
           : [],
       ),
 
@@ -266,15 +281,24 @@ export function createCalls(
       return { kind: call.live ? "live" : "ringing", people: present(call).map(someone) };
     },
 
-    /** Seats a friend who holds `key`, in a call that is ringing or live. Null if there's no room. */
-    answer(id: string, name: unknown, key: unknown, username?: string): SeatNumber | null {
+    /**
+     * Seats a friend who holds `key`, in a call that is ringing or live. Null if
+     * there's no room. The friend being rung sends their public key.
+     */
+    answer(id: string, name: unknown, key: unknown, username?: string, publicKey?: unknown): SeatNumber | null {
       const call = open.get(id);
       if (!call || !isSeatKey(key)) return null;
       // The same phone asking twice keeps the seat it has.
       if (call.seats.some((seat) => seat.key === key)) return seatOf(id, key);
       if (roomIn(call) <= 0) return null;
+      const rung = call.ring !== undefined && username === call.ring.to.username && isPublicKey(publicKey);
+      // The secret goes to one phone. Another of the friend's answering the same ring is too late.
+      if (rung && seatIn(call, call.exchange.friendSeat ?? -1)) return null;
       const seat = newSeat(call.seats.length, cleanName(name) || "Friend", key, username);
       call.seats.push(seat);
+      if (rung && !call.exchange.friendKey) {
+        call.exchange = { friendKey: publicKey as string, friendSeat: seat.number };
+      }
       const now = clock.now();
       if (!call.live) {
         clock.clear(call.ringing);
@@ -289,6 +313,14 @@ export function createCalls(
       checkCompany(call, now);
       onChange(id);
       return seat.number;
+    },
+
+    /** The caller's half of the exchange with the friend's phone. It is sent once. */
+    reveal(id: string, number: SeatNumber, { callerKey, secret }: Reveal) {
+      const call = open.get(id);
+      if (number !== 0 || !call?.exchange.friendKey || call.exchange.reveal) return;
+      call.exchange.reveal = { callerKey, secret };
+      onChange(id);
     },
 
     /**
@@ -358,19 +390,14 @@ export function createCalls(
     },
 
     /** Keeps a line from a live call. False if there is no such call to pass it on in. */
-    line(id: string, number: SeatNumber, line: LineState, tally: Tally) {
+    line(id: string, number: SeatNumber, line: SealedLine) {
       const call = open.get(id);
       const seat = seatIn(call, number);
       if (!call?.live || !seat) return false;
       const before = seat.line;
       seat.line = line;
-      // Totals only go up, so a reloaded page can't wind them back.
-      seat.tally = {
-        typed: Math.max(seat.tally.typed, tally.typed),
-        takenBack: Math.max(seat.tally.takenBack, tally.takenBack),
-      };
       // A line sent again after a reconnect isn't typing.
-      if (before.n === line.n && before.current === line.current) return true;
+      if (before?.seq === line.seq) return true;
 
       const now = clock.now();
       breakQuiet(call, now);
@@ -389,9 +416,8 @@ export function createCalls(
       const mine = seatIn(call, number);
       const others = call ? present(call).filter((seat) => seat !== mine) : [];
       return {
-        mine: mine?.line ?? emptyLine,
+        mine: mine?.line,
         others: others.map((seat) => ({ seat: seat.number, line: seat.line })),
-        tally: mine?.tally ?? emptyTally,
       };
     },
 
@@ -401,6 +427,7 @@ export function createCalls(
         const record = finished.get(id);
         return {
           phase: record?.outcome ?? "ended",
+          seat: number,
           myName: "",
           others: [],
           room: 0,
@@ -409,8 +436,12 @@ export function createCalls(
         };
       }
       const mine = seatIn(call, number);
+      const { friendKey, reveal, friendSeat } = call.exchange;
       return {
         phase: call.live ? "live" : "ringing",
+        seat: number,
+        // Only the two phones agreeing on a secret have any use for these.
+        ...(friendKey && (number === 0 || number === friendSeat) && { exchange: { friendKey, reveal } }),
         myName: mine?.name ?? "",
         others: present(call)
           .filter((seat) => seat !== mine)

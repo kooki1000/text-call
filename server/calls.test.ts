@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
 import { MAX_PEOPLE, type SeatNumber } from "../shared/protocol";
-import { emptyTally } from "../shared/receipt";
 import { CALLER_RETURN_MS, FRIEND_RING_MS, HOLD_MS, MAX_SEATS, RECEIPT_MS, RING_MS, createCalls } from "./calls";
 
 function setup() {
@@ -111,14 +110,18 @@ test("a dropped phone has its seat held, then the call ends", () => {
   expect(calls.view(id, caller).phase).toBe("ended");
 });
 
+// The server can't read a line, so any text stands in for the locked one.
+const typing = (seq: number) => ({ seq, box: `line ${seq}`, totals: `totals ${seq}` });
+const totals = (seq: number) => ({ seq, box: `totals ${seq}` });
+
 test("lines are kept for a phone that comes back, and only while the call lasts", () => {
   const { calls, id } = live();
-  const line = { n: 1, previous: "hi", current: "there" };
-  expect(calls.line(id, caller, line, emptyTally)).toBe(true);
-  expect(calls.lines(id, friend).others[0]!.line).toEqual(line);
-  expect(calls.lines(id, caller).mine).toEqual(line);
+  expect(calls.lines(id, caller).mine).toBeUndefined();
+  expect(calls.line(id, caller, typing(1))).toBe(true);
+  expect(calls.lines(id, friend).others[0]!.line).toEqual(typing(1));
+  expect(calls.lines(id, caller).mine).toEqual(typing(1));
   calls.hangUp(id, caller);
-  expect(calls.line(id, caller, line, emptyTally)).toBe(false);
+  expect(calls.line(id, caller, typing(2))).toBe(false);
   expect(calls.lines(id, friend).others).toEqual([]);
 });
 
@@ -145,42 +148,42 @@ test("a new name reaches the other phone, but a blank one doesn't", () => {
   expect(calls.view(id, caller).others[0]!.name).toBe("Samantha the very long n");
 });
 
-const typing = (current: string) => ({ n: 0, previous: "", current });
-
 test("times the call, its longest pause and the typing done at once", () => {
   const { calls, pass, id } = live();
-  const type = (seat: SeatNumber, text: string) =>
-    calls.line(id, seat, typing(text), { typed: text.length, takenBack: 0 });
+  let seq = 0;
+  const type = (seat: SeatNumber) => calls.line(id, seat, typing(++seq));
   pass(7000);
-  type(caller, "a");
+  type(caller);
   pass(200);
-  type(friend, "b");
+  type(friend);
   pass(200);
-  type(caller, "ab");
+  type(caller);
   pass(5000);
-  type(caller, "abc");
+  type(caller);
   pass(100);
-  type(friend, "bc");
+  type(friend);
   pass(100);
-  type(caller, "abcd");
+  type(caller);
   pass(3000);
   calls.hangUp(id, caller);
   expect(calls.view(id, friend).receipt).toMatchObject({
     length: 15_600,
     longestPause: 7000,
     together: 2,
+    // Each person's letter totals go with it, locked, for the phones to add up.
     people: [
-      { name: "Koki", typed: 4, takenBack: 0 },
-      { name: "Sam", typed: 2, takenBack: 0 },
+      { seat: caller, name: "Koki", totals: totals(6) },
+      { seat: friend, name: "Sam", totals: totals(5) },
     ],
   });
 });
 
 test("taking quick turns isn't typing at once", () => {
   const { calls, pass, id } = live();
+  let seq = 0;
   const burst = (seat: SeatNumber, text: string) => {
     for (let end = 1; end <= text.length; end++) {
-      calls.line(id, seat, typing(text.slice(0, end)), { typed: end, takenBack: 0 });
+      calls.line(id, seat, typing(++seq));
       pass(100);
     }
     pass(400);
@@ -196,18 +199,21 @@ test("taking quick turns isn't typing at once", () => {
 test("time spent reconnecting isn't a pause, and a lost phone ends the call where it dropped", () => {
   const { calls, pass, id } = live();
   pass(2000);
-  calls.line(id, caller, typing("hi"), { typed: 2, takenBack: 0 });
+  calls.line(id, caller, typing(1));
   pass(1000);
   calls.away(id, friend);
   pass(HOLD_MS);
   expect(calls.view(id, caller).receipt).toMatchObject({ length: 3000, longestPause: 2000 });
 });
 
-test("totals never go down", () => {
-  const { calls, id } = live();
-  calls.line(id, caller, typing("hello"), { typed: 5, takenBack: 2 });
-  calls.line(id, caller, typing("h"), { typed: 1, takenBack: 0 });
-  expect(calls.lines(id, caller).tally).toEqual({ typed: 5, takenBack: 2 });
+test("a line sent again after a reconnect isn't typing", () => {
+  const { calls, pass, id } = live();
+  calls.line(id, caller, typing(1));
+  pass(4000);
+  calls.line(id, caller, typing(1));
+  pass(4000);
+  calls.hangUp(id, caller);
+  expect(calls.view(id, friend).receipt!.longestPause).toBe(8000);
 });
 
 test("the receipt waits a while for a phone that held a seat, then is forgotten", () => {
@@ -258,9 +264,23 @@ test("a live call can be joined until it's full, and again once someone leaves",
   expect(names(calls.view(id, caller).others)).toEqual(["Mia", "Jun", "Fifth"]);
 });
 
+test("someone who joins later never gets the words of someone who left", () => {
+  const { calls, id } = live();
+  calls.answer(id, "Mia", keys[0]);
+  calls.line(id, friend, typing(1));
+  calls.hangUp(id, friend);
+  calls.answer(id, "Jun", keys[1]);
+  expect(JSON.stringify(calls.lines(id, 3))).not.toContain("line 1");
+  calls.hangUp(id, caller);
+  calls.hangUp(id, 2);
+  const receipt = calls.receipt(id, keys[1])!;
+  expect(receipt.people.find((person) => person.name === "Sam")!.totals).toEqual(totals(1));
+  expect(JSON.stringify(receipt)).not.toContain("line 1");
+});
+
 test("a group call goes on without someone who leaves, even the caller, until one is left", () => {
   const { calls, pass, id, key } = group();
-  calls.line(id, caller, typing("bye"), { typed: 3, takenBack: 0 });
+  calls.line(id, caller, typing(1));
   pass(5000);
   calls.hangUp(id, caller);
   expect(calls.view(id, friend).phase).toBe("live");
@@ -309,12 +329,8 @@ test("when everyone else drops, the call ends where the last of them did", () =>
 
 test("any two people typing at once count", () => {
   const { calls, pass, id } = group();
-  for (const [seat, text] of [
-    [2, "a"],
-    [3, "b"],
-    [2, "ab"],
-  ] as const) {
-    calls.line(id, seat, typing(text), { typed: text.length, takenBack: 0 });
+  for (const [seq, seat] of [2, 3, 2].entries()) {
+    calls.line(id, seat, typing(seq));
     pass(200);
   }
   calls.hangUp(id, 2);
@@ -333,15 +349,18 @@ test("a call stops taking people who come and go", () => {
   expect(calls.view(id, caller).room).toBe(0);
 });
 
-const sam = { username: "sam", name: "Sam" };
-const mia = { username: "mia", name: "Mia" };
+const commit = "c".repeat(43);
+const sam = { to: { username: "sam", name: "Sam" }, commit };
+const mia = { to: { username: "mia", name: "Mia" }, commit };
+const friendPublicKey = "p".repeat(43);
+const reveal = { callerKey: "k".repeat(43), secret: "s".repeat(75) };
 
 test("a call to a friend rings them until it gives up, sooner than a link does", () => {
   const { calls, pass, rung } = setup();
   const { id } = calls.create("Koki", "koki", sam)!;
-  expect(calls.ringsFor("sam")).toEqual([{ id, from: { username: "koki", name: "Koki" } }]);
+  expect(calls.ringsFor("sam")).toEqual([{ id, from: { username: "koki", name: "Koki" }, commit }]);
   expect(calls.ringsFor("koki")).toEqual([]);
-  expect(calls.view(id, caller)).toMatchObject({ phase: "ringing", calling: sam });
+  expect(calls.view(id, caller)).toMatchObject({ phase: "ringing", calling: sam.to });
 
   pass(FRIEND_RING_MS);
   expect(calls.linkState(id)).toEqual({ kind: "missed" });
@@ -383,4 +402,29 @@ test("one account rings one friend at a time, and not one it has stopped being f
   expect(calls.linkState(second.id).kind).toBe("ringing");
   calls.stopRingingBetween("mia", "koki");
   expect(calls.linkState(second.id)).toEqual({ kind: "missed" });
+});
+
+test("a call to a friend needs the caller's fingerprint", () => {
+  const { calls } = setup();
+  expect(calls.create("Koki", "koki", { to: sam.to, commit: "short" })).toBeNull();
+});
+
+test("only the caller and the friend rung are sent each other's halves of the exchange", () => {
+  const { calls } = setup();
+  const { id } = calls.create("Koki", "koki", sam)!;
+  // Nothing to reveal to before the friend has answered.
+  calls.reveal(id, caller, reveal);
+  calls.answer(id, "Sam", friendKey, "sam", friendPublicKey);
+  expect(calls.view(id, caller).exchange).toEqual({ friendKey: friendPublicKey });
+  calls.reveal(id, friend, reveal);
+  expect(calls.view(id, friend).exchange?.reveal).toBeUndefined();
+  calls.reveal(id, caller, reveal);
+  // The first one stays.
+  calls.reveal(id, caller, { ...reveal, callerKey: "x".repeat(43) });
+  expect(calls.view(id, friend).exchange).toEqual({ friendKey: friendPublicKey, reveal });
+
+  calls.answer(id, "Mia", keys[0], "mia", friendPublicKey);
+  expect(calls.view(id, 2).exchange).toBeUndefined();
+  // Another of the friend's phones answering the same ring is too late.
+  expect(calls.answer(id, "Sam", keys[1], "sam", friendPublicKey)).toBeNull();
 });

@@ -8,7 +8,7 @@ import { MAX_LINE, cleanName, lineWidth, type LineState, type SeatNumber } from 
 import { useColors } from "../theme";
 import { Avatar } from "../ui/Avatar";
 import { NameField } from "../ui/Field";
-import { ClearIcon, PencilIcon } from "../ui/icons";
+import { ClearIcon, LockIcon, PencilIcon } from "../ui/icons";
 import { Txt } from "../ui/Txt";
 import { LineView } from "./LineView";
 import type { MyLine } from "./useLines";
@@ -31,6 +31,10 @@ interface Props {
   onRename: (name: string) => void;
   /** The call timer, or what has just happened. Under the friend's name, or how many people there are. */
   status: string;
+  /** Set once the words are locked. A lock shows, and tapping the name calls this to explain it. */
+  onLock?: () => void;
+  /** Set while words are where the timer was. The lock makes way for them. */
+  wordy?: boolean;
   /** At the end of the top row. */
   action: ReactNode;
   /** At the end of your header row. */
@@ -39,7 +43,8 @@ interface Props {
   shaking: boolean;
 }
 
-export function CallScreen({ friends, mine, myName, onRename, status, action, myAction, shaking }: Props) {
+export function CallScreen(props: Props) {
+  const { friends, mine, myName, onRename, status, onLock, wordy, action, myAction, shaking } = props;
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardState((state) => state.isVisible);
@@ -92,15 +97,7 @@ export function CallScreen({ friends, mine, myName, onRename, status, action, my
         {only ? (
           <View onTouchEnd={finishName} style={[styles.half, styles.theirs, { flexBasis: top + 72, paddingTop: top }]}>
             <View style={styles.header}>
-              <Avatar name={only.name} size={40} />
-              <View style={styles.who}>
-                <Txt weight="semibold" numberOfLines={1} style={styles.tightLine}>
-                  {only.name}
-                </Txt>
-                <Txt size={13} color={colors.secondary} numberOfLines={1} style={styles.tabular}>
-                  {status}
-                </Txt>
-              </View>
+              <Who name={only.name} status={status} onLock={onLock} wordy={wordy} avatar />
               {action}
             </View>
             <LineView line={only.line} typing={only.typing} away={!only.here} />
@@ -109,14 +106,7 @@ export function CallScreen({ friends, mine, myName, onRename, status, action, my
           <>
             <View style={{ paddingTop: top, paddingHorizontal: 20, paddingBottom: tight ? 4 : 8 }}>
               <View style={styles.header}>
-                <View style={styles.who}>
-                  <Txt weight="semibold" style={styles.tightLine}>
-                    {people} people
-                  </Txt>
-                  <Txt size={13} color={colors.secondary} numberOfLines={1} style={styles.tabular}>
-                    {status}
-                  </Txt>
-                </View>
+                <Who name={`${people} people`} status={status} onLock={onLock} wordy={wordy} />
                 {action}
               </View>
             </View>
@@ -215,6 +205,47 @@ export function CallScreen({ friends, mine, myName, onRename, status, action, my
   );
 }
 
+/** Who the call is with, over its status. A button once there's a lock to explain. */
+function Who({
+  name,
+  status,
+  onLock,
+  wordy,
+  avatar,
+}: {
+  name: string;
+  status: string;
+  onLock?: () => void;
+  wordy?: boolean;
+  /** Beside one friend's name. */
+  avatar?: boolean;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessible={!!onLock}
+      accessibilityRole={onLock ? "button" : undefined}
+      accessibilityLabel={onLock ? `${name}, end-to-end encrypted, ${status}` : undefined}
+      disabled={!onLock}
+      onPress={onLock}
+      style={styles.whoRow}
+    >
+      {avatar && <Avatar name={name} size={40} />}
+      <View style={styles.who}>
+        <Txt weight="semibold" numberOfLines={1} style={styles.tightLine}>
+          {name}
+        </Txt>
+        <View style={styles.status}>
+          {onLock && !wordy && <LockIcon color={colors.secondary} />}
+          <Txt size={13} color={colors.secondary} numberOfLines={1} style={[styles.tabular, styles.statusWords]}>
+            {status}
+          </Txt>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
 /** One friend in a group: their name over their words. */
 function FriendRow({
   friend,
@@ -299,6 +330,9 @@ const styles = StyleSheet.create({
   theirs: { gap: 8, paddingBottom: 20 },
   header: { flexDirection: "row", alignItems: "center", gap: 12, height: 44 },
   who: { flex: 1 },
+  whoRow: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, height: 44 },
+  status: { flexDirection: "row", alignItems: "center", gap: 4 },
+  statusWords: { flexShrink: 1 },
   tightLine: { lineHeight: 21 },
   tabular: { fontVariant: ["tabular-nums"] },
   rowHeader: { flexDirection: "row", alignItems: "center", gap: 10 },

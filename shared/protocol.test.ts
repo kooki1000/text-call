@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { MAX_LINE, MAX_NAME, clampLine, cleanName, isLineState, lineLength, lineWidth } from "./protocol";
+import { MAX_LINE, MAX_NAME, clampLine, cleanName, isCallId, isLineState, lineLength, lineWidth } from "./protocol";
 
 describe("line limit", () => {
   test("leaves a short line alone", () => {
@@ -48,4 +48,11 @@ test("cleans a name to one short line", () => {
   expect(cleanName(42)).toBe("");
   expect(lineLength(cleanName("x".repeat(99)))).toBe(MAX_NAME);
   expect(cleanName("あ".repeat(99))).toBe("あ".repeat(MAX_NAME));
+});
+
+test("a call id carries nothing else into an address", () => {
+  expect(isCallId("k7f2q8mw")).toBe(true);
+  for (const id of ["", "k7f2q8mw#0123456789abcdefABCD-_", "k7f2q8mw?x=1", "k7f2q8mw/..", "a".repeat(33), 8]) {
+    expect(isCallId(id)).toBe(false);
+  }
 });

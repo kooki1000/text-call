@@ -1,6 +1,6 @@
 /** What phones and the server send each other, and the limits on it. */
 
-import type { Receipt, Tally } from "./receipt";
+import { textLength } from "./bytes";
 
 /** The most people in a call. More than this and a phone has no room for everyone's words above the keyboard. */
 export const MAX_PEOPLE = 4;
@@ -25,6 +25,76 @@ export interface LineState {
 }
 
 export const emptyLine: LineState = { n: 0, previous: "", current: "" };
+
+/**
+ * A locked line is a nonce, the line padded to one size, and a tag that shows any
+ * change. Its writer's letter totals are locked the same way, on their own.
+ * See seal.ts.
+ */
+export const NONCE_BYTES = 24;
+export const PLAIN_BYTES = 1024;
+export const TOTALS_BYTES = 8;
+export const TAG_BYTES = 16;
+/** A call's secret, and a public key or fingerprint while two friends' phones agree on one. */
+export const SECRET_BYTES = 16;
+export const KEY_BYTES = 32;
+
+/** Something locked, as it passes through the server, which can't read it. */
+export interface Sealed {
+  /** Goes up with each change, so a line sent again after a reconnect doesn't pass for typing. */
+  seq: number;
+  /** What is locked. Each kind is always the same length. */
+  box: string;
+}
+
+/** A locked line. `totals` is apart, so a receipt can carry it without the words. */
+export interface SealedLine extends Sealed {
+  totals: string;
+}
+
+/** How long a locked line, and locked totals, are as text. */
+export const BOX_LENGTH = textLength(NONCE_BYTES + PLAIN_BYTES + TAG_BYTES);
+export const TOTALS_LENGTH = textLength(NONCE_BYTES + TOTALS_BYTES + TAG_BYTES);
+
+const isText = (length: number) => {
+  const pattern = new RegExp(`^[A-Za-z0-9_-]{${length}}$`);
+  return (value: unknown): value is string => typeof value === "string" && pattern.test(value);
+};
+
+export const isSecret = isText(textLength(SECRET_BYTES));
+/** A call's id as it goes in a link. Nothing else from the server may go into an address. */
+export const isCallId = (value: unknown): value is string =>
+  typeof value === "string" && /^[a-z0-9]{1,32}$/.test(value);
+/** A public key, or a fingerprint of one. */
+export const isPublicKey = isText(textLength(KEY_BYTES));
+const isBox = isText(BOX_LENGTH);
+const isLockedTotals = isText(TOTALS_LENGTH);
+const isLockedSecret = isText(textLength(NONCE_BYTES + SECRET_BYTES + TAG_BYTES));
+
+export function isSealedLine(value: unknown): value is SealedLine {
+  if (typeof value !== "object" || value === null) return false;
+  const { seq, box, totals } = value as Record<string, unknown>;
+  return Number.isSafeInteger(seq) && (seq as number) >= 0 && isBox(box) && isLockedTotals(totals);
+}
+
+/** The caller's half of agreeing on a secret with a friend's phone. */
+export interface Reveal {
+  callerKey: string;
+  /** The call's secret, locked for the friend. */
+  secret: string;
+}
+
+export function isReveal(value: unknown): value is Reveal {
+  if (typeof value !== "object" || value === null) return false;
+  const { callerKey, secret } = value as Record<string, unknown>;
+  return isPublicKey(callerKey) && isLockedSecret(secret);
+}
+
+/** What the two phones of a call to a friend have sent each other so far. See exchange.ts. */
+export interface Exchange {
+  friendKey?: string;
+  reveal?: Reveal;
+}
 
 /** Characters as people count them, so an emoji isn't counted twice. */
 export const lineLength = (text: string) => [...text].length;
@@ -111,11 +181,31 @@ export type AddResult = "sent" | "friends" | "unknown" | "self" | "tooMany" | nu
 export interface Ring {
   id: string;
   from: Person;
+  /** The fingerprint of the caller's public key, which the key they send later must match. */
+  commit: string;
+}
+
+/** A receipt as the server has it: it times the call, and only the phones can count the letters. */
+export interface SealedReceipt {
+  answeredOn: number;
+  length: number;
+  longestPause: number;
+  together: number;
+  people: {
+    seat: SeatNumber;
+    name: string;
+    /** Left while the call went on, so they only get a row if they typed. */
+    left: boolean;
+    /** Their letter totals, and none of their words. */
+    totals?: Sealed;
+  }[];
 }
 
 /** A call as one of its phones sees it. */
 export interface SeatView {
   phase: "ringing" | "live" | Outcome;
+  /** Your own seat. Unset until the server has seated you. */
+  seat?: SeatNumber;
   myName: string;
   /** Everyone else, in the order they joined. */
   others: Someone[];
@@ -125,10 +215,12 @@ export interface SeatView {
   declinedBy?: string;
   /** While a call to a friend rings, who it rings. */
   calling?: Person;
+  /** In a call to a friend, only for the caller and that friend. */
+  exchange?: Exchange;
   /** How long the call has been live, in milliseconds. */
   elapsed: number;
   /** Sent with the end of a call that was hung up. */
-  receipt?: Receipt;
+  receipt?: SealedReceipt;
 }
 
 /** What someone without a seat finds at a call's link. */
@@ -140,12 +232,10 @@ export type LinkState = { kind: "ringing" | "live"; people: Someone[] } | { kind
  */
 export const isSeatKey = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{32}$/.test(value);
 
-/** Everyone's lines as the server last had them. */
+/** Everyone's last lines, as the server has them. Nothing for someone who hasn't typed. */
 export interface Lines {
-  mine: LineState;
-  others: { seat: SeatNumber; line: LineState }[];
-  /** Your own letter totals. */
-  tally: Tally;
+  mine?: SealedLine;
+  others: { seat: SeatNumber; line?: SealedLine }[];
 }
 
 /** What a phone needs to show a call it has a seat in. */
@@ -164,20 +254,31 @@ export interface ClientToServer {
   create: (name: string, reply: (call: { id: string; key: string } | null) => void) => void;
   /** Looks at a link, and keeps hearing about changes to it. */
   open: (id: string, reply: (state: LinkState) => void) => void;
-  /** Answers a ringing call or joins a live one. The reply is null if there's no room or no call. */
-  answer: (id: string, name: string, key: string, reply: (seated: Seated | null) => void) => void;
+  /**
+   * Answers a ringing call or joins a live one. The reply is null if there's no
+   * room or no call. A friend answering your ring sends a public key.
+   */
+  answer: (
+    id: string,
+    name: string,
+    key: string,
+    publicKey: string | null,
+    reply: (seated: Seated | null) => void,
+  ) => void;
+  /** The caller of a friend sends their public key once they have the friend's. */
+  reveal: (id: string, key: string, reveal: Reveal) => void;
   /** Tells the caller. The call keeps ringing for anyone else with the link. */
   decline: (id: string, name: string) => void;
   /**
    * Takes back your own seat after a reload or a dropped connection. A phone
    * that comes back too late, once its seat or the call is gone, gets the receipt instead.
    */
-  rejoin: (id: string, key: string, reply: (seat: Seated | { receipt: Receipt } | null) => void) => void;
+  rejoin: (id: string, key: string, reply: (seat: Seated | { receipt: SealedReceipt } | null) => void) => void;
   /** Leaves the call. It goes on for the others while there are two of them. */
-  hangUp: (id: string, key: string, reply: (receipt: Receipt | null) => void) => void;
+  hangUp: (id: string, key: string, reply: (receipt: SealedReceipt | null) => void) => void;
   name: (id: string, key: string, name: string) => void;
-  /** The whole current line, with your running letter totals. */
-  line: (line: LineState, tally: Tally) => void;
+  /** The whole current line and your running letter totals, locked. */
+  line: (line: SealedLine) => void;
   /** Shakes everyone else's screen. */
   buzz: () => void;
   // The rest need a signed-in connection. What they change comes back as `friends`.
@@ -189,10 +290,12 @@ export interface ClientToServer {
   /**
    * Starts a call that rings a friend, to be taken up with `rejoin` like any
    * other. "offline" if they don't have Ringtype open, and null if they aren't a friend.
+   * `commit` is the fingerprint of your public key.
    */
   callFriend: (
     username: string,
     name: string,
+    commit: string,
     reply: (call: { id: string; key: string } | "offline" | null) => void,
   ) => void;
 }
@@ -200,7 +303,7 @@ export interface ClientToServer {
 export interface ServerToClient {
   call: (view: SeatView) => void;
   link: (state: LinkState) => void;
-  line: (seat: SeatNumber, line: LineState) => void;
+  line: (seat: SeatNumber, line: SealedLine) => void;
   buzz: (seat: SeatNumber) => void;
   /** Your whole list, on connecting and after every change. */
   friends: (list: Friends) => void;

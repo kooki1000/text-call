@@ -1,13 +1,15 @@
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Icon } from "@astryxdesign/core/Icon";
 import { IconButton } from "@astryxdesign/core/IconButton";
+import { Item } from "@astryxdesign/core/Item";
 import { Text } from "@astryxdesign/core/Text";
+import { VisuallyHidden } from "@astryxdesign/core/VisuallyHidden";
 import { colorVars } from "@astryxdesign/core/theme/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { MAX_LINE, cleanName, lineWidth, type LineState, type SeatNumber } from "../../../shared/protocol";
-import { ClearIcon, PencilIcon } from "../ui/icons";
+import { ClearIcon, LockIcon, PencilIcon } from "../ui/icons";
 import { NameField } from "../ui/NameField";
 import { Screen } from "../ui/Screen";
 import { LineView } from "./LineView";
@@ -31,6 +33,10 @@ interface Props {
   onRename: (name: string) => void;
   /** The call timer, or what has just happened. Under the friend's name, or how many people there are. */
   status?: ReactNode;
+  /** Set once the words are locked. A lock shows, and tapping the name calls this to explain it. */
+  onLock?: () => void;
+  /** Set while words are where the timer was. The lock makes way for them. */
+  wordy?: boolean;
   /** At the end of the top row. */
   action?: ReactNode;
   /** At the end of your header row. */
@@ -63,7 +69,8 @@ function keepKeyboard(node: HTMLElement | null) {
 }
 
 export function CallScreen(props: Props) {
-  const { friends, mine, myName, onRename, status, action, myAction, shaking, inputRef, embedded } = props;
+  const { friends, mine, myName, onRename, status, onLock, wordy, action, myAction, shaking, inputRef, embedded } =
+    props;
   const ownRef = useRef<HTMLTextAreaElement>(null);
   const textarea = inputRef ?? ownRef;
   const nameRef = useRef<HTMLInputElement>(null);
@@ -117,11 +124,7 @@ export function CallScreen(props: Props) {
       {only ? (
         <section {...stylex.props(styles.half, styles.theirs)} aria-label={only.name}>
           <header {...stylex.props(styles.header)}>
-            <Avatar name={only.name} size={40} tooltip={false} />
-            <div {...stylex.props(styles.who)}>
-              <div {...stylex.props(styles.name)}>{only.name}</div>
-              {status && <div {...stylex.props(styles.status)}>{status}</div>}
-            </div>
+            <Who name={only.name} status={status} onLock={onLock} wordy={wordy} avatar />
             {action}
           </header>
           <LineView line={only.line} typing={only.typing} />
@@ -129,10 +132,7 @@ export function CallScreen(props: Props) {
       ) : (
         <>
           <header {...stylex.props(styles.header, styles.bar)}>
-            <div {...stylex.props(styles.who)}>
-              <div {...stylex.props(styles.name)}>{people} people</div>
-              {status && <div {...stylex.props(styles.status)}>{status}</div>}
-            </div>
+            <Who name={`${people} people`} status={status} onLock={onLock} wordy={wordy} />
             {action}
           </header>
           {friends.map((friend) => (
@@ -225,6 +225,37 @@ export function CallScreen(props: Props) {
         />
       </section>
     </Screen>
+  );
+}
+
+interface WhoProps extends Pick<Props, "status" | "onLock" | "wordy"> {
+  name: string;
+  /** Beside one friend's name. */
+  avatar?: boolean;
+}
+
+/** Who the call is with, over its status. A button once there's a lock to explain. */
+function Who({ name, status, onLock, wordy, avatar }: WhoProps) {
+  return (
+    <Item
+      startContent={avatar && <Avatar name={name} size={40} tooltip={false} />}
+      label={<div {...stylex.props(styles.name, styles.tight)}>{name}</div>}
+      description={
+        status && (
+          <div {...stylex.props(styles.status, styles.tight)}>
+            {onLock && (
+              <>
+                {!wordy && <Icon icon={LockIcon} size="xsm" />}
+                <VisuallyHidden>End-to-end encrypted.</VisuallyHidden>
+              </>
+            )}
+            {status}
+          </div>
+        )
+      }
+      onClick={onLock}
+      xstyle={styles.whoRow}
+    />
   );
 }
 
@@ -442,6 +473,21 @@ const styles = stylex.create({
   },
   status: {
     display: "flex",
+    alignItems: "center",
+    gap: 4,
+  },
+  whoRow: {
+    flexGrow: 1,
+    minWidth: 0,
+    height: 44,
+    gap: 12,
+    paddingBlock: 0,
+    // Room around the words for the hover shade, without moving them.
+    paddingInline: 8,
+    marginInline: -8,
+  },
+  tight: {
+    lineHeight: 1.25,
   },
   // The typing area covers your half and is invisible.
   capture: {

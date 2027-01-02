@@ -20,15 +20,19 @@ const home = () => (router.canDismiss() ? router.dismiss() : router.replace("/")
 
 /** Whatever a call link shows this phone right now. */
 export function CallPage({ id }: { id: string }) {
-  const { state, answer, decline, hangUp, rename, dismiss } = useCall(id);
+  const { state, keys, answer, decline, hangUp, rename, dismiss } = useCall(id);
   const { calling, byLink, friend: ring } = useStartCall();
   /** Calling again found them gone. */
   const [offline, setOffline] = useState(false);
 
   // Whether this call is a friend ringing you, which stays so once it stops.
-  const rings = useRings().some((each) => each.id === id);
+  const incoming = useRings().find((each) => each.id === id);
+  const rings = incoming !== undefined;
   const [friendRang, setFriendRang] = useState(rings);
   if (rings && !friendRang) setFriendRang(true);
+  const secret = keys?.state === "ready" ? keys.secret : undefined;
+  // A link whose end was cut off on the way. Nothing in the call could be read or sent.
+  const incomplete = state.screen === "incoming" && !secret && !friendRang;
   // It stopped while still on the screen to answer it, as when you answer on another of your devices.
   const stopped = friendRang && !rings && state.screen === "incoming";
   useEffect(() => {
@@ -37,7 +41,8 @@ export function CallPage({ id }: { id: string }) {
 
   // A friend can ring through a finished call. The receipt is kept to come back to,
   // so after a hang-up they wait until it has arrived.
-  const nothingLeft = state.screen === "unanswered" || (state.screen === "over" && state.reason !== "leaving");
+  const nothingLeft =
+    incomplete || state.screen === "unanswered" || (state.screen === "over" && state.reason !== "leaving");
   useCallOver(state.screen === "receipt" ? "push" : nothingLeft ? "replace" : undefined);
 
   const done = () => {
@@ -72,7 +77,7 @@ export function CallPage({ id }: { id: string }) {
         friend={friend}
         busy={calling}
         onAgain={() =>
-          void ring(friend.username, true).then((why) => {
+          void ring(friend, true).then((why) => {
             if (why === "offline") setOffline(true);
             // Not friends any more, or no connection. The list says which.
             if (why === "failed") home();
@@ -86,12 +91,13 @@ export function CallPage({ id }: { id: string }) {
   if (state.screen === "over") return <Over reason={state.reason} onHome={home} />;
   if (state.screen === "receipt") return <ReceiptScreen receipt={state.receipt} onDone={done} />;
   if (state.screen === "incoming") {
+    if (incomplete) return <Over reason="incomplete" onHome={home} />;
     return (
       <Incoming
         known={friendRang}
         kind={state.kind}
         people={state.people}
-        onAnswer={answer}
+        onAnswer={(name) => answer(name, incoming)}
         onDecline={(name) => {
           decline(name);
           home();
@@ -99,14 +105,18 @@ export function CallPage({ id }: { id: string }) {
       />
     );
   }
+  // The server's link ends before the secret, which only the phones have.
+  const link = secret ? `${state.link}#${secret}` : state.link;
   if (state.view.phase === "ringing") {
     if (state.view.calling) return <Calling friend={state.view.calling} onCancel={cancel} />;
-    return <Waiting link={state.link} declinedBy={state.view.declinedBy} onCancel={cancel} />;
+    return <Waiting link={link} declinedBy={state.view.declinedBy} onCancel={cancel} />;
   }
   return (
     <LiveCall
+      id={id}
       view={state.view}
-      link={state.link}
+      keys={keys}
+      link={link}
       startedAt={state.startedAt}
       lines={state.lines}
       onHangUp={hangUp}

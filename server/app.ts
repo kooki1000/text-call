@@ -6,10 +6,11 @@ import {
   LINE_BURST,
   MAX_MESSAGE_BYTES,
   cleanName,
-  isLineState,
+  isPublicKey,
+  isReveal,
+  isSealedLine,
 } from "../shared/protocol";
 import type { ClientToServer, SeatNumber, Seated, ServerToClient } from "../shared/protocol";
-import { isTally } from "../shared/receipt";
 import { AUTH_PATH, type Account, type Auth } from "./auth";
 import { createCalls } from "./calls";
 import type { FriendsStore } from "./friends";
@@ -149,13 +150,19 @@ export function createApp({ distDir, linkBase, auth, friends }: Options) {
       reply(calls.linkState(id));
     });
 
-    phone.on("answer", (id, name, key, reply) => {
+    phone.on("answer", (id, name, key, publicKey, reply) => {
       if (typeof id !== "string" || typeof reply !== "function" || !allowRequest()) return;
       hangUp();
       // Leave first, or this phone hears that its own call is now full.
       void phone.leave(linkRoom(id));
-      const number = calls.answer(id, name, key, me);
+      const number = calls.answer(id, name, key, me, publicKey);
       reply(number === null ? null : takeSeat(phone, id, number));
+    });
+
+    phone.on("reveal", (id, key, reveal) => {
+      if (typeof id !== "string" || !isReveal(reveal) || !allowRequest()) return;
+      const number = calls.seatOf(id, key);
+      if (number !== null) calls.reveal(id, number, reveal);
     });
 
     phone.on("decline", (id, name) => {
@@ -191,13 +198,12 @@ export function createApp({ distDir, linkBase, auth, friends }: Options) {
       if (number !== null) calls.rename(id, number, name);
     });
 
-    phone.on("line", (line, tally) => {
+    phone.on("line", (line) => {
       const { seat } = phone.data;
-      if (!seat || !isLineState(line) || !isTally(tally) || !allowLine()) return;
+      if (!seat || !isSealedLine(line) || !allowLine()) return;
       // Copied field by field, so nothing else is kept or passed on.
-      const clean = { n: line.n, previous: line.previous, current: line.current };
-      const totals = { typed: tally.typed, takenBack: tally.takenBack };
-      if (calls.line(seat.id, seat.number, clean, totals)) phone.to(callRoom(seat.id)).emit("line", seat.number, clean);
+      const clean = { seq: line.seq, box: line.box, totals: line.totals };
+      if (calls.line(seat.id, seat.number, clean)) phone.to(callRoom(seat.id)).emit("line", seat.number, clean);
     });
 
     phone.on("buzz", () => {
@@ -230,13 +236,13 @@ export function createApp({ distDir, linkBase, auth, friends }: Options) {
       sendFriends(me, them);
     });
 
-    phone.on("callFriend", (username, name, reply) => {
-      if (typeof username !== "string" || typeof reply !== "function") return;
+    phone.on("callFriend", (username, name, commit, reply) => {
+      if (typeof username !== "string" || !isPublicKey(commit) || typeof reply !== "function") return;
       const friend = me && allowRequest() ? friends.friend(me, username) : undefined;
       if (!me || !friend) return reply(null);
       if (!isOnline(friend.username)) return reply("offline");
       hangUp();
-      reply(calls.create(cleanName(name) || friends.nameOf(me), me, friend));
+      reply(calls.create(cleanName(name) || friends.nameOf(me), me, { to: friend, commit }));
     });
 
     phone.on("disconnect", () => {

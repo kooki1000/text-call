@@ -1,11 +1,37 @@
+import { useLocation } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Lines, LinkState, Outcome, Person, SeatView, Seated, Someone } from "../../../shared/protocol";
+import { advance, startAnswering, withLink, type CallKeys } from "../../../shared/exchange";
+import { isSecret } from "../../../shared/protocol";
+import type {
+  Lines,
+  LinkState,
+  Outcome,
+  Person,
+  Ring,
+  SeatView,
+  SealedReceipt,
+  Seated,
+  Someone,
+} from "../../../shared/protocol";
 import type { Receipt } from "../../../shared/receipt";
 import { holdBack } from "../route";
 import { socket } from "../socket";
 import { playHangUp } from "../sound";
-import { clearSeat, loadLeaving, loadReceipt, loadSeat, newSeatKey, saveName, saveReceipt, saveSeat } from "../storage";
+import {
+  clearSeat,
+  loadKeys,
+  loadLeaving,
+  loadReceipt,
+  loadSeat,
+  newSeatKey,
+  randomBytes,
+  saveKeys,
+  saveName,
+  saveReceipt,
+  saveSeat,
+} from "../storage";
 import { leaveCall, onLeft } from "./leaving";
+import { readReceipt } from "./lock";
 
 export type CallState =
   | { screen: "loading" }
@@ -30,9 +56,30 @@ export function useCall(id: string) {
   // Who this call rang, if it was a call to a friend.
   const rang = useRef<Person>(undefined);
 
+  // The ref is for the server's messages, which can come faster than renders.
+  const [keys, setKeys] = useState(() => loadKeys(id));
+  const held = useRef(keys);
+  const keep = useCallback(
+    (next: CallKeys | undefined) => {
+      held.current = next;
+      saveKeys(id, next);
+      setKeys(next);
+    },
+    [id],
+  );
+
+  // A call link carries the secret after its #, which never reaches the server.
+  const hash = useLocation({ select: (location) => location.hash });
+  useEffect(() => {
+    if (!isSecret(hash) || loadReceipt(id)) return;
+    const next = withLink(held.current, hash);
+    if (next !== held.current) keep(next);
+  }, [id, hash, keep]);
+
   const finish = useCallback(
     (reason: Outcome | "full" | "unknown") => {
       clearSeat(id);
+      saveKeys(id, undefined);
       if (reason === "missed" && rang.current) return setState({ screen: "unanswered", friend: rang.current });
       setState({ screen: "over", reason });
     },
@@ -42,11 +89,14 @@ export function useCall(id: string) {
   const showReceipt = useCallback(
     (receipt: Receipt) => {
       clearSeat(id);
+      saveKeys(id, undefined);
       saveReceipt(id, receipt);
       setState({ screen: "receipt", receipt });
     },
     [id],
   );
+
+  const unseal = useCallback((receipt: SealedReceipt) => showReceipt(readReceipt(id, receipt)), [id, showReceipt]);
 
   const showView = useCallback(
     (view: SeatView, link?: string, lines?: Lines) => {
@@ -54,7 +104,13 @@ export function useCall(id: string) {
       if (loadLeaving(id)) return;
       if (view.calling) rang.current = view.calling;
       if (view.phase !== "ringing" && view.phase !== "live") {
-        return view.receipt ? showReceipt(view.receipt) : finish(view.phase);
+        return view.receipt ? unseal(view.receipt) : finish(view.phase);
+      }
+      // A call to a friend: take in the other phone's half, and send ours.
+      if (view.exchange && held.current) {
+        const next = advance(held.current, id, view.exchange, randomBytes);
+        if (next.keys !== held.current) keep(next.keys);
+        if (next.reveal) socket.emit("reveal", id, loadSeat(id) ?? "", next.reveal);
       }
       setState((previous) => {
         const seat = previous.screen === "seat" ? previous : undefined;
@@ -67,7 +123,7 @@ export function useCall(id: string) {
         };
       });
     },
-    [id, finish, showReceipt],
+    [id, finish, unseal, keep],
   );
 
   const showLink = useCallback(
@@ -115,7 +171,7 @@ export function useCall(id: string) {
       if (!key) return socket.emit("open", id, showLink);
       socket.emit("rejoin", id, key, (seat) => {
         if (loadLeaving(id)) return;
-        if (seat && "receipt" in seat) return showReceipt(seat.receipt);
+        if (seat && "receipt" in seat) return unseal(seat.receipt);
         if (seat) return takeSeat(seat);
         clearSeat(id);
         socket.emit("open", id, showLink);
@@ -135,13 +191,23 @@ export function useCall(id: string) {
       socket.off("call", onCall);
       socket.off("link", onLink);
     };
-  }, [id, showView, takeSeat, showLink, showReceipt]);
+  }, [id, showView, takeSeat, showLink, unseal]);
 
   return {
     state,
-    /** Shows the call straight away, so the keyboard can open within the same tap. */
-    answer(name: string) {
+    keys,
+    /**
+     * Shows the call straight away, so the keyboard can open within the same tap.
+     * `ring` is set when a friend is ringing, and starts this phone's half of agreeing on a secret.
+     */
+    answer(name: string, ring?: Ring) {
       if (state.screen !== "incoming") return;
+      let publicKey: string | null = null;
+      const mine = ring ? startAnswering(ring.commit, randomBytes, held.current, ring.from.name) : null;
+      if (mine) {
+        keep(mine.keys);
+        publicKey = mine.publicKey;
+      }
       if (name.trim()) saveName(name.trim());
       const view: SeatView = {
         phase: "live",
@@ -154,10 +220,11 @@ export function useCall(id: string) {
       // Saved before sending, so this phone can take its seat back if the reply is lost.
       const key = newSeatKey();
       saveSeat(id, key);
-      showView(view, location.href);
-      socket.emit("answer", id, name, key, (seated) => {
+      showView(view, location.origin + location.pathname);
+      socket.emit("answer", id, name, key, publicKey, (seated) => {
         if (seated) return takeSeat(seated);
         clearSeat(id);
+        if (publicKey) keep(undefined);
         socket.emit("open", id, showLink);
       });
     },

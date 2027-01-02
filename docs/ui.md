@@ -128,6 +128,7 @@ The front page says what a text call is, for someone who has never seen one. It 
 
 - Your friend is on top, you are below in blue. The two text areas are about the same height.
 - The top row has their avatar (40px), name, call timer, a grey **Add people** button and the End call button. There is no other header.
+- A small lock sits by the call timer. Their name and the timer are a button that says what the lock means. While words such as "Reconnecting…" take the timer's place, the lock makes way for them.
 - **Buzz** ends your own row, a text button with a vibrating-phone icon. It is on your half so that nobody hangs up by reaching for it. Under 360px wide it drops the icon to leave room for "N left".
 - Text is left-aligned and anchored to the bottom of each half, so typed words don't shift sideways.
 - Each half shows the previous line (17px, one line) above the current one.
@@ -149,6 +150,19 @@ The front page says what a text call is, for someone who has never seen one. It 
 - **End call** opens the Receipt, and so does the browser's Back button.
 - **Buzz** shakes your friend's screen. It reads "Buzzed" and waits 3s before it works again, and it waits too while either phone is reconnecting.
 - When you are buzzed, "Buzzed you!" takes the timer's place for 2s, the phone vibrates and a sound plays. The keyboard stays as it was.
+
+### Encryption
+
+| Light | Dark |
+| --- | --- |
+| <img src="screenshots/encryption-light.png" width="260" alt="What the lock means, in a call to a friend, light"> | <img src="screenshots/encryption-dark.png" width="260" alt="What the lock means, in a call to a friend, dark"> |
+
+- Tapping the name or the timer at the top of a call opens "End-to-end encrypted", a dialog that closes like Add people. Your typing carries on where it was.
+- It says that what you type is locked on your phone and unlocked only on the phones in the call, and that the server passes it on but can't read it.
+- In a call to a friend, it also shows four emoji and asks you to check that they see the same four, in person, by phone or in another app. A call by link has no emoji.
+- The design is the "Encryption" page of the [mockups](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA).
+- Words that can't be unlocked don't show, and "Can’t unlock their words" takes the timer's place, or shows in their row in a group.
+- The other screenshots of a call were taken before the lock was added.
 
 ### Adding people
 
@@ -311,7 +325,7 @@ A white handset beside a typing caret, on the brand blue (`app/public/icon.svg`)
 
 ## Screens without a mockup
 
-- A link with no call to join shows a title, one line and a **Home** button, centered. The titles are "Missed call", "Call ended", "Call in progress" (the call is full) and "No call here".
+- A link with no call to join shows a title, one line and a **Home** button, centered. The titles are "Missed call", "Call ended", "Call in progress" (the call is full), "No call here" and "This link is incomplete" (the part after the `#` is gone).
 - While a friend reconnects, "Reconnecting…" takes the timer's place, or shows in their row in a group. When your own phone is offline, it reads "You're offline. Reconnecting…".
 
 ## Phone app

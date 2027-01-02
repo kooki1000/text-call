@@ -47,7 +47,7 @@ export function Friends({ account }: { account: Account }) {
   );
 
   const call = (friend: Person) =>
-    void ring(friend.username).then((why) => {
+    void ring(friend).then((why) => {
       if (why === "offline") setAway(friend);
       // Without a connection, the line under the header already says so.
       if (why === "failed" && connected) showFailed();

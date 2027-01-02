@@ -16,6 +16,7 @@ The main page, at `/`, says what a text call is and has one you can try. The app
 - Or make an account, add friends by username, see who's online and call them by name.
 - Add people while you talk, up to four in a call. Leave whenever you like, and the others go on.
 - Watch each other type, letter by letter. Your last line stays above the one you're writing.
+- What you type is end-to-end encrypted. In a call to a friend, both phones show four emoji you can compare.
 - Friend gone quiet? Buzz them and their screen shakes.
 - Send one emoji on its own and it shows up big.
 - Change your name before the call or in the middle of it.
@@ -38,9 +39,9 @@ sequenceDiagram
   B->>S: Opens it, and it rings
   B->>S: Answer
   loop While they type
-    A->>S: My current line
+    A->>S: My current line, locked
     S->>B: Passed on
-    B->>S: My current line
+    B->>S: My current line, locked
     S->>A: Passed on
   end
   A->>S: Hang up
@@ -48,7 +49,7 @@ sequenceDiagram
   S->>B: Receipt
 ```
 
-Each phone sends its whole current line, at most about ten times a second, rather than single keys. That way autocorrect and a lost update sort themselves out with the next one. The server holds the current lines only while the call lasts, so a phone that drops can get them back. What people type is never written to disk.
+Each phone sends its whole current line, at most about ten times a second, rather than single keys. That way autocorrect and a lost update sort themselves out with the next one. A line is locked on the phone before it is sent, with a secret that travels in the call link after the `#` or is agreed between two friends' phones, so the server can't read it. The server holds the locked lines only while the call lasts, so a phone that drops can get them back. What people type is never written to disk.
 
 More in the [technical overview](docs/technical.md) and the [UI spec](docs/ui.md). Each part also has its own README: the [web app](app/README.md), the [phone app](mobile/README.md) and the [server](server/README.md).
 
@@ -58,6 +59,7 @@ More in the [technical overview](docs/technical.md) and the [UI spec](docs/ui.md
 - [TanStack Start](https://tanstack.com/start), which builds the main page as static HTML
 - [Astryx](https://astryx.atmeta.com) components, styled with [StyleX](https://stylexjs.com)
 - Bun and Socket.IO
+- The [noble](https://paulmillr.com/noble/) cryptography libraries
 - [Expo](https://expo.dev) and React Native for the iPhone and Android app
 - [Better Auth](https://better-auth.com) and SQLite for accounts
 
@@ -96,7 +98,7 @@ The app looks for the server at `http://localhost:3000`. To try it on a real pho
 ## Limitations
 
 - It isn't hosted. Both phones have to be on the same Wi-Fi as the computer, and some networks don't let devices reach each other.
-- The friend's link is plain HTTP, so what you type isn't encrypted on the way. Don't use it for anything private.
+- What you type is end-to-end encrypted, though names and timing aren't. Ringtype hasn't had an independent security review, so use it at your own risk and with caution.
 - It rings only while the page is open. A closed phone won't ring.
 - A call holds up to four people, and a line holds 120 characters, or 60 in Japanese, Chinese or Korean.
 - Restarting the server ends every call.

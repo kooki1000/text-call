@@ -21,6 +21,9 @@
   "dependencies": {
     "@astryxdesign/core": "0.7.36",
     "@fontsource-variable/inter": "^6.0.0",
+    "@noble/ciphers": "2.5.0",
+    "@noble/curves": "2.5.2",
+    "@noble/hashes": "2.5.1",
     "@socket.io/bun-engine": "^0.1.2",
     "@stylexjs/stylex": "^0.19.2",
     "@tanstack/react-router": "^1.172.1",

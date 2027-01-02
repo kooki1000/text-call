@@ -1,6 +1,6 @@
 # iPhone and Android app
 
-[Ringtype](../README.md) as a native app, built with Expo (SDK 58), Expo Router and React Native. It makes and joins calls by link, signs people up and in, and has the friends list. It uses the same [server](../server/README.md) as the website, so app and website users can call each other.
+[Ringtype](../README.md) as a native app, built with Expo (SDK 58), Expo Router and React Native. It makes and joins calls by link, signs people up and in, and has the friends list. What's typed is [end-to-end encrypted](../docs/technical.md#encryption). It uses the same [server](../server/README.md) as the website, so app and website users can call each other.
 
 ## What's here
 

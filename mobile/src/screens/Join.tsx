@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { callId } from "../lib/link";
+import { readLink } from "../lib/link";
 import { useColors } from "../theme";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
@@ -24,10 +24,10 @@ export function Join() {
   };
 
   const join = (text: string) => {
-    const id = callId(text);
-    if (!id) return setWrong(true);
+    const call = readLink(text);
+    if (!call) return setWrong(true);
     // Replaces this screen, so leaving the call goes Home.
-    router.replace(`/c/${id}`);
+    router.replace(call.secret ? `/c/${call.id}#${call.secret}` : `/c/${call.id}`);
   };
 
   return (
@@ -67,7 +67,7 @@ export function Join() {
                   void getStringAsync().then((text) => {
                     change(text.trim());
                     // A pasted call link needs no second tap.
-                    if (callId(text)) join(text);
+                    if (readLink(text)) join(text);
                   })
                 }
               >

@@ -4,7 +4,9 @@
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "noUncheckedIndexedAccess": true
+    "noUncheckedIndexedAccess": true,
+    // Files in ../shared find their packages here, as in metro.config.js.
+    "paths": { "@noble/*": ["./node_modules/@noble/*"] }
   },
   "include": ["index.ts", "src", "../shared"],
   "exclude": ["**/*.test.ts", "../shared/**/*.test.ts"]
