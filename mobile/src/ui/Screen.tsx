@@ -1,8 +1,8 @@
 import { StatusBar } from "expo-status-bar";
 import type { ReactNode } from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useColors } from "../theme";
+import { AboveKeyboard } from "./AboveKeyboard";
 
 interface Props {
   children?: ReactNode;
@@ -15,10 +15,10 @@ interface Props {
 export function Screen({ children, style, blueTop }: Props) {
   const colors = useColors();
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
+    <AboveKeyboard style={{ flex: 1, backgroundColor: colors.background }}>
       {/* Every screen says, or one opened over a blue one keeps its white clock. */}
       <StatusBar style={blueTop ? "light" : "auto"} />
       <View style={[{ flex: 1 }, style]}>{children}</View>
-    </KeyboardAvoidingView>
+    </AboveKeyboard>
   );
 }

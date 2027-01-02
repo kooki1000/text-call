@@ -8,6 +8,7 @@ import { useStartCall } from "../call/useStartCall";
 import { useConnected } from "../lib/socket";
 import { saveName, useSavedName } from "../lib/storage";
 import { useColors } from "../theme";
+import { useKeyboardCovers } from "../ui/AboveKeyboard";
 import { Button } from "../ui/Button";
 import { NameField } from "../ui/Field";
 import { Hero } from "../ui/Hero";
@@ -21,6 +22,7 @@ export function Home() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const typing = useKeyboardState((state) => state.isVisible);
+  const covered = useKeyboardCovers();
   const connected = useConnected();
   const savedName = useSavedName();
   /** What has been typed, and the saved name it was typed over. A newer saved name replaces it. */
@@ -42,7 +44,7 @@ export function Home() {
       <Hero back style={[styles.hero, typing && styles.tight]} onTap={Keyboard.dismiss}>
         <Pitch lede="Send a friend the link and watch each other type. What you type is never saved." small={typing} />
       </Hero>
-      <View style={[styles.form, { paddingBottom: typing ? 12 : Math.max(insets.bottom, 20) }]}>
+      <View style={[styles.form, { paddingBottom: covered ? 12 : Math.max(insets.bottom, 20) }]}>
         <NameField
           inputRef={nameRef}
           value={name}

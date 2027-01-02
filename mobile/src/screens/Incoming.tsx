@@ -7,6 +7,7 @@ import type { Someone } from "../../../shared/protocol";
 import { startRinging } from "../lib/sounds";
 import { loadName } from "../lib/storage";
 import { useColors } from "../theme";
+import { useKeyboardCovers } from "../ui/AboveKeyboard";
 import { Avatar } from "../ui/Avatar";
 import { NameField } from "../ui/Field";
 import { HangUpIcon, PhoneIcon } from "../ui/icons";
@@ -31,6 +32,7 @@ export function Incoming({ kind, people, onAnswer, onDecline, known }: Props) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const typing = useKeyboardState((state) => state.isVisible);
+  const covered = useKeyboardCovers();
   const [name, setName] = useState(loadName);
   const ringing = kind === "ringing";
   const answerLabel = ringing ? "Answer" : "Join";
@@ -68,7 +70,9 @@ export function Incoming({ kind, people, onAnswer, onDecline, known }: Props) {
           <NameField value={name} onChangeText={setName} placeholder="Friend" />
         </View>
       )}
-      <View style={[styles.buttons, { paddingTop: typing ? 12 : 40, paddingBottom: typing ? 12 : insets.bottom + 30 }]}>
+      <View
+        style={[styles.buttons, { paddingTop: typing ? 12 : 40, paddingBottom: covered ? 12 : insets.bottom + 30 }]}
+      >
         <Choice label="Decline">
           <RoundButton
             label="Decline"
