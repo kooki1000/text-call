@@ -74,6 +74,7 @@ flowchart LR
 | `app/src/site/` | The main page |
 | `app/src/ui/`, `app/src/lib/`, `app/src/receipt/` | Shared pieces, helpers and the receipt picture |
 | `mobile/` | The iPhone and Android app |
+| `demo/` | [Two phones on one computer](#demo) |
 | `server/app.ts` | Serves the built files and runs Socket.IO |
 | `server/index.ts` | Starts it over HTTP, and over HTTPS if there is a certificate |
 | `server/calls.ts` | Call states, seats and limits (tested) |
@@ -87,7 +88,7 @@ flowchart LR
 | `shared/line.ts`, `shared/throttle.ts` | What happens to a line as it is typed, and how often it is sent (tested) |
 | `shared/names.ts`, `shared/receiptRows.ts`, `shared/sounds.ts` | The list of names, the receipt's rows and the notes of the sounds |
 | `scripts/` | The local certificate and the service worker |
-| `e2e/` | The browser test of a whole call |
+| `e2e/` | Browser tests of a whole call and of the demo |
 
 The project also has commands to develop, build, start and test.
 
@@ -97,7 +98,19 @@ The project also has commands to develop, build, start and test.
 
 - `bun run check`: format, lint, types and the tests beside the code.
 - `bun run test:browser`: a call between two [Playwright](https://playwright.dev) browsers, against the built website. The friend's browser goes through a small proxy that the test cuts and restores, so it really is offline. Both type during the gap, each must then see the other's words, and the two receipts must match. It uses only what is on the screens, so a change to the messages doesn't break it.
+- The same command tries the [demo](#demo) in a browser.
 - `bun run typecheck` in `mobile/`.
+
+## Demo
+
+`bun run demo` shows both sides of a call on one computer, with what the server sees between them. It is in `demo/`, apart from the website and the phone app, and neither has any code for it.
+
+- The two phones are the built website in frames. A relay between each and the server gives it a port of its own, so the browser keeps their seats and keys apart, and closing the relay is its Wi-Fi switch.
+- The demo runs the server in its own process to list what arrives: the start of each locked line, and buzzes.
+- The page starts with a few lines already typed. It locks them itself, with a secret the demo's program never sees.
+- The copy of the website it serves has an empty service worker, so that a phone's next call isn't answered from a cache.
+
+[demo/README.md](../demo/README.md) has more, and the [UI spec](ui.md#demo) shows it.
 
 ## Phone app
 
@@ -239,7 +252,7 @@ Shown to everyone after hang-up: call length, longest pause, time typed together
 
 ## Status
 
-The web app is built: live typing, calling by link, dropped connections, the receipt, the look and sounds, and then Copy and QR sharing, Buzz, big emoji, group calls, the main page, and sign-in with a friends list.
+The web app is built: live typing, calling by link, dropped connections, the receipt, the look and sounds, and then Copy and QR sharing, Buzz, big emoji, group calls, the main page, sign-in with a friends list, end-to-end encryption and the [two-phone demo](#demo).
 
 It has been tested in desktop browsers at phone sizes, not yet on real phones. Sound, sharing, installing, Japanese typing, a group call on a small screen, signing in over HTTPS and holding a friend's name to remove them are the things to try there. The phone app has run in Expo Go on the iOS Simulator and an Android emulator, friends, calling a friend and encryption included. It hasn't run on a real phone.
 
@@ -252,6 +265,9 @@ It has been tested in desktop browsers at phone sizes, not yet on real phones. S
 | Friends list on the server, and calling a friend | Done |
 | Sign-in and friends on the website | Done |
 | One [React Native](https://reactnative.dev) app for iPhone and Android | Built |
+| [End-to-end encryption](#encryption) | Done |
+| [Two phones on one computer](#demo) | Done |
+| Trying the website and the app on real phones | Next |
 
 - Signing up takes an email, a username and a password, because Better Auth needs an email.
 - Friends are added by username only, not by email.
