@@ -11,11 +11,12 @@ import {
   View,
   type TextInputInstance,
 } from "react-native";
-import { KeyboardAvoidingView, KeyboardController, useKeyboardState } from "react-native-keyboard-controller";
+import { KeyboardController, useKeyboardState } from "react-native-keyboard-controller";
 import { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MAX_LINE, cleanName, lineWidth, type LineState, type SeatNumber } from "../../../shared/protocol";
 import { useColors } from "../theme";
+import { AboveKeyboard, useKeyboardCovers } from "../ui/AboveKeyboard";
 import { Avatar } from "../ui/Avatar";
 import { NameField } from "../ui/Field";
 import { ClearIcon, LockIcon, PencilIcon } from "../ui/icons";
@@ -58,6 +59,7 @@ export function CallScreen(props: Props) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardState((state) => state.isVisible);
+  const keyboardCovers = useKeyboardCovers();
   const input = useRef<TextInputInstance>(null);
   const nameInput = useRef<TextInputInstance>(null);
   const [focused, setFocused] = useState(false);
@@ -78,7 +80,7 @@ export function CallScreen(props: Props) {
 
   const top = Math.max(insets.top, 12);
   // The keyboard covers the home indicator, so its inset isn't needed then.
-  const bottomInset = keyboardOpen ? 0 : insets.bottom;
+  const bottomInset = keyboardCovers ? 0 : insets.bottom;
   const mineBottom = tight ? 12 : 20;
   const mineGap = tight ? 0 : 4;
 
@@ -126,7 +128,7 @@ export function CallScreen(props: Props) {
   };
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
+    <AboveKeyboard style={{ flex: 1, backgroundColor: colors.background }}>
       {/* The top half is light or dark with the phone, even over a blue screen. */}
       <StatusBar style="auto" />
       <Shake shaking={shaking} onHeight={setHeight}>
@@ -240,7 +242,7 @@ export function CallScreen(props: Props) {
           />
         </Pressable>
       </Shake>
-    </KeyboardAvoidingView>
+    </AboveKeyboard>
   );
 }
 

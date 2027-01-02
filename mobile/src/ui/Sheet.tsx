@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
-import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "../theme";
+import { AboveKeyboard, useKeyboardCovers } from "./AboveKeyboard";
 import { CloseIcon } from "./icons";
 import { Txt } from "./Txt";
 
@@ -19,7 +19,7 @@ interface Props {
 export function Sheet({ title, isOpen, onClose, onShow, children }: Props) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const keyboardOpen = useKeyboardState((state) => state.isVisible);
+  const keyboardCovers = useKeyboardCovers();
   return (
     <Modal
       visible={isOpen}
@@ -30,12 +30,12 @@ export function Sheet({ title, isOpen, onClose, onShow, children }: Props) {
       statusBarTranslucent
       navigationBarTranslucent
     >
-      <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
+      <AboveKeyboard style={styles.backdrop}>
         <Pressable accessibilityLabel="Close" onPress={onClose} style={StyleSheet.absoluteFill} />
         <View
           style={[
             styles.sheet,
-            { backgroundColor: colors.dialog, paddingBottom: keyboardOpen ? 20 : Math.max(insets.bottom, 20) },
+            { backgroundColor: colors.dialog, paddingBottom: keyboardCovers ? 20 : Math.max(insets.bottom, 20) },
           ]}
           accessibilityViewIsModal
         >
@@ -49,7 +49,7 @@ export function Sheet({ title, isOpen, onClose, onShow, children }: Props) {
           </View>
           {children}
         </View>
-      </KeyboardAvoidingView>
+      </AboveKeyboard>
     </Modal>
   );
 }
