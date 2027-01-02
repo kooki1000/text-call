@@ -262,6 +262,8 @@ export function createApp({ distDir, linkBase, auth, friends }: Options) {
       return Bun.serve({
         port,
         tls,
+        // Calls live in memory, so a second server mustn't share the port and take some of the phones.
+        reusePort: false,
         // Bun's error page would show source lines and file paths to anyone on the Wi-Fi.
         development: false,
         websocket,

@@ -31,6 +31,11 @@ function connect() {
   return new Promise<Phone>((resolve) => phone.on("connect", () => resolve(phone)));
 }
 
+// Calls live in one server's memory, so two mustn't split the phones between them.
+test("a second server can't take the same port", () => {
+  expect(() => app.serve(server.port!)).toThrow("in use");
+});
+
 const next = <E extends "call" | "link">(phone: Phone, event: E) =>
   new Promise<Parameters<ServerToClient[E]>[0]>((resolve) => phone.once(event, resolve as never));
 const nextLine = (phone: Phone) =>

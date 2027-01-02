@@ -191,39 +191,55 @@ export async function startDemo({ siteDir, pageDir, port }: Options) {
     return new Response(null, { status: 404 });
   }
 
+  /** Everything but the page's own server. */
+  async function close() {
+    hangUpOwn();
+    for (const who of PHONES) relays[who].close();
+    await site.stop(true);
+    database.close();
+    rmSync(work, { recursive: true, force: true });
+  }
+
   // Only for this computer, and only for its own page: these switches aren't for anyone else.
-  const control = Bun.serve({
-    port,
-    hostname: "127.0.0.1",
-    development: false,
-    fetch(request, server) {
-      const host = request.headers.get("Host") ?? "";
-      const origin = request.headers.get("Origin");
-      const ours = [`127.0.0.1:${server.port}`, `localhost:${server.port}`].includes(host);
-      if (!ours || (origin && origin !== `http://${host}`)) return new Response(null, { status: 403 });
-      const { pathname } = new URL(request.url);
-      if (pathname === "/live") return server.upgrade(request, { data: undefined }) ? undefined : files(request);
-      if (pathname.startsWith("/api/")) return api(pathname, request);
-      return files(request);
-    },
-    websocket: {
-      open(page) {
-        page.subscribe("snapshot");
-        page.send(JSON.stringify(snapshot));
+  const listen = () =>
+    Bun.serve({
+      port,
+      hostname: "127.0.0.1",
+      // Bun would otherwise let a second demo share the port, and each would get some of the page's requests.
+      reusePort: false,
+      development: false,
+      fetch(request, server) {
+        const host = request.headers.get("Host") ?? "";
+        const origin = request.headers.get("Origin");
+        const ours = [`127.0.0.1:${server.port}`, `localhost:${server.port}`].includes(host);
+        if (!ours || (origin && origin !== `http://${host}`)) return new Response(null, { status: 403 });
+        const { pathname } = new URL(request.url);
+        if (pathname === "/live") return server.upgrade(request, { data: undefined }) ? undefined : files(request);
+        if (pathname.startsWith("/api/")) return api(pathname, request);
+        return files(request);
       },
-      message() {},
-    },
-  });
+      websocket: {
+        open(page) {
+          page.subscribe("snapshot");
+          page.send(JSON.stringify(snapshot));
+        },
+        message() {},
+      },
+    });
+  let control: ReturnType<typeof listen>;
+  try {
+    control = listen();
+  } catch (error) {
+    await close();
+    throw error;
+  }
 
   return {
     url: `http://127.0.0.1:${control.port}`,
     async stop() {
       hangUpOwn();
       await control.stop(true);
-      for (const who of PHONES) relays[who].close();
-      await site.stop(true);
-      database.close();
-      rmSync(work, { recursive: true, force: true });
+      await close();
     },
   };
 }

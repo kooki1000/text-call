@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { io, type Socket } from "socket.io-client";
@@ -130,4 +130,14 @@ test("takes orders only from its own page", async () => {
   const { call } = await startCall();
   expect((await post("/api/lines", { id: call.id, lines: [{ who: "mia", line: "words" }] })).status).toBe(400);
   expect((await post("/api/lines", { id: "another", lines: [] })).status).toBe(409);
+});
+
+/** How many copies of the site are in the temporary folder. */
+const copies = () => readdirSync(tmpdir()).filter((name) => name.startsWith("ringtype-demo-")).length;
+
+test("a second demo can't share the first one's port, and leaves no copy of the site behind", async () => {
+  const before = copies();
+  const port = Number(new URL(demo.url).port);
+  await expect(startDemo({ siteDir: built, pageDir: built, port })).rejects.toThrow("in use");
+  expect(copies()).toBe(before);
 });
