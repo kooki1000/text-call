@@ -191,7 +191,7 @@ The front page says what a text call is, for someone who has never seen one. It 
 - A friend's caret shows only while they type. Two or three of them blinking at once would be too much.
 - When the words don't fit, the previous line goes first and then the size steps down, through 28px, 22px, 17px, 15px and 13px. With four people it starts at 22px.
 - With little height left above the keyboard (under 500px with four people, 400px with three), rows lose their avatars, names go down to 13px and the padding tightens.
-- A full line fits with about 350px above the keyboard with three people, and 420px with four. With less, it shows its last rows.
+- A full line fits with about 350px above the keyboard with three people, and 420px with four (450px in the [phone app](#phone-app)). With less, it shows its last rows.
 - **Buzz** shakes everyone else's screen. Buzzes from several friends shake it no more than once every 2.5s.
 - The red button is **Leave call**. It opens your Receipt, up to that moment, and the others go on. The call ends when one person is left.
 
@@ -357,6 +357,7 @@ The iPhone and Android app has the screens above, without the main page. It is d
 - Home has **Join with a link** under **New call**, since a phone without the website's address bar needs a way in. It opens a screen with a **Link** field and **Paste**. Pasting a call link joins straight away, and anything else reads "That isn't a call link."
 - With the keyboard open on Home, the headline shrinks and the line under it makes way for the form.
 - **Share QR code** and **Share link** are always there, since an app can open the share sheet over plain HTTP.
+- A group's rows tighten up sooner than on the website, under 525px with four people and 425px with three, counted below the status bar. Four people need about 450px there for a full line.
 - Android's Back hangs up, as the browser's does. An iPhone's swipe back is off during a call.
 - The keyboard is open from the moment a call is answered, for the caller too.
 - **Share receipt** opens the share sheet with the picture.
