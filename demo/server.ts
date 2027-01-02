@@ -57,7 +57,9 @@ export async function startDemo({ siteDir, pageDir, port }: Options) {
 
   // The demo has no accounts of its own to keep, and stays out of the real ones.
   const database = new Database(":memory:");
-  const auth = await createAuth({ database, secret: newKey(), hosts: ownHosts(config.linkHost) });
+  // Twice as long as a seat's key, or Better Auth sometimes warns that it's weak.
+  const secret = newKey() + newKey();
+  const auth = await createAuth({ database, secret, hosts: ownHosts(config.linkHost) });
   // A real link, so that Add people in the demo works from a phone on the same Wi-Fi.
   let linkBase = "";
   const app = createApp({ distDir: work, linkBase: () => linkBase, auth, friends: createFriends(database) });
