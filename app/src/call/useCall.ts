@@ -1,7 +1,7 @@
 import { useLocation } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { advance, startAnswering, withLink, type CallKeys } from "../../../shared/exchange";
-import { isSecret } from "../../../shared/protocol";
+import { cleanName, isSecret } from "../../../shared/protocol";
 import type {
   Lines,
   LinkState,
@@ -19,12 +19,14 @@ import { socket } from "../socket";
 import { playHangUp } from "../sound";
 import {
   clearSeat,
+  loadCallName,
   loadKeys,
   loadLeaving,
   loadReceipt,
   loadSeat,
   newSeatKey,
   randomBytes,
+  saveCallName,
   saveKeys,
   saveName,
   saveReceipt,
@@ -116,7 +118,8 @@ export function useCall(id: string) {
         const seat = previous.screen === "seat" ? previous : undefined;
         return {
           screen: "seat",
-          view,
+          // Your name as this phone has it, whatever the server says.
+          view: { ...view, myName: loadCallName(id) ?? view.myName },
           link: link ?? seat?.link ?? "",
           startedAt: Date.now() - view.elapsed,
           lines: lines ?? seat?.lines,
@@ -209,9 +212,11 @@ export function useCall(id: string) {
         publicKey = mine.publicKey;
       }
       if (name.trim()) saveName(name.trim());
+      // The same as the server will make of it.
+      const myName = cleanName(name) || "Friend";
       const view: SeatView = {
         phase: "live",
-        myName: name.trim() || "Friend",
+        myName,
         others: state.people,
         // The server's answer has the real number.
         room: 0,
@@ -220,6 +225,7 @@ export function useCall(id: string) {
       // Saved before sending, so this phone can take its seat back if the reply is lost.
       const key = newSeatKey();
       saveSeat(id, key);
+      saveCallName(id, myName);
       showView(view, location.origin + location.pathname);
       socket.emit("answer", id, name, key, publicKey, (seated) => {
         if (seated) return takeSeat(seated);
@@ -232,7 +238,12 @@ export function useCall(id: string) {
     hangUp,
     rename(name: string) {
       saveName(name);
+      saveCallName(id, name);
       socket.emit("name", id, loadSeat(id) ?? "", name);
+      // Yours changes at once, and goes out with your line, even while offline.
+      setState((previous) =>
+        previous.screen === "seat" ? { ...previous, view: { ...previous.view, myName: name } } : previous,
+      );
     },
     /** Done with the receipt. */
     dismiss: () => saveReceipt(id, null),

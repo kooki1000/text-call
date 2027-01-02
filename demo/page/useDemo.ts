@@ -23,7 +23,7 @@ const OPENING: [Who, LineState][] = [
 const lockOpening = (lock: Lock) =>
   OPENING.map(([who, line], index) => {
     const tally = { typed: lineLength(line.previous) + lineLength(line.current), takenBack: 0 };
-    return { who, line: lock.seal(SEATS[who], index + 1, line, tally) };
+    return { who, line: lock.seal(SEATS[who], index + 1, NAMES[who], line, tally) };
   });
 
 async function post(path: string, body?: unknown) {

@@ -167,7 +167,7 @@ The events and their types are in `shared/protocol.ts`, and only a signed-in con
 - Each person has a private, numbered seat. The caller's is 0, and a number is never used again, so a late update can't end up under someone else's name. One call hands out 12 seats at most, so people coming and going can't make its receipt grow without end.
 - Hanging up only gives up your own seat. The call goes on, even without the caller, until one person is left.
 - Declining tells the caller who declined. The call keeps ringing, since others may have the link.
-- Both people set a name before the call, on Home or on the incoming call screen, both filled with the name last used, and can change it during the call. The server keeps it with their seat and tells the other phones. Names are up to 24 characters and can't be blank: the caller has to enter one, a friend who doesn't is called "Friend", and clearing a name during a call keeps the old one.
+- Both people set a name before the call, on Home or on the incoming call screen, both filled with the name last used, and can change it during the call. The server keeps it with their seat and tells the other phones, and each phone also [locks its own name in](#lines-and-receipts) with what it types. Names are up to 24 characters and can't be blank: the caller has to enter one, a friend who doesn't is called "Friend", and clearing a name during a call keeps the old one.
 - Each phone saves a code to take back its own seat. Socket.IO's [own recovery](https://socket.io/docs/v4/connection-state-recovery/) doesn't always work. The friend's phone makes its code before answering, so a lost reply can't lock them out. Hanging up and renaming send the code too, so they still count when tapped offline.
 - An unanswered call rings for 5 minutes, then counts as missed. Cancelling does the same.
 - A ringing call stays open while the caller is away. This matters because [leaving Safari or locking an iPhone closes the connection](https://bugs.webkit.org/show_bug.cgi?id=247943), which happens when the caller goes to send the link. If a friend answers meanwhile, the caller has 2 minutes to get back.
@@ -203,15 +203,16 @@ Each call has a secret of 16 random bytes, which each phone keeps until the call
 
 ### Lines and receipts
 
-- A line and the one before it are padded to 1024 bytes and locked with a key derived from the secret and the call, with a new random nonce each time. Every locked line is the same size, so its length says nothing about what was typed.
+- A line, the one before it and their writer's name are padded to 1152 bytes and locked with a key derived from the secret and the call, with a new random nonce each time. Every locked line is the same size, so its length says nothing about what was typed.
 - Each one is tied to its call, seat and number in order. A phone can't open one that was changed or moved, and says "Can’t unlock their words". It also ignores one older than the last it got.
-- The letter counts for the receipt are locked apart from the words. A receipt carries only the counts, so someone who joins late never gets the words of someone who left.
+- The letter counts for the receipt are locked apart from the words, with the name again. A receipt carries only these, so someone who joins late never gets the words of someone who left.
+- The name in the lock is the one the writer's phone has, not one the server sent back, and it is the name the others show beside the words and the counts. A new name sends the line again. In a call to a friend it starts as the account's name, which the server keeps.
 
 ### What it doesn't cover
 
 - The server still sees who is in a call, their names and usernames, when each of them types, and the buzzes.
 - On the website, the code that does the locking comes from the server. A dishonest server, or someone who can change plain HTTP on the way, could send a page that gives the words away. The app carries its own code, so it is better protected.
-- The seat numbers, which name goes with each, and who has joined or left are the server's word. A line is tied to its seat, not to a name, so a dishonest server could show one person's words under another's name in a group.
+- The seat numbers and who has joined or left are the server's word, and so is the name by someone who hasn't typed yet.
 - Old lines are only refused while the call is on screen, so after a reload a server could show an earlier line again.
 - Anyone holding an unlocked phone in a call can read it.
 - Ringtype hasn't had an independent security review.

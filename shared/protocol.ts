@@ -8,6 +8,8 @@ export const MAX_PEOPLE = 4;
 export const MAX_LINE = 120;
 /** A phone sends at most one line update in this long. */
 export const SEND_INTERVAL_MS = 100;
+/** A name's limit in characters. */
+export const MAX_NAME = 24;
 /** The server allows bursts after a slow patch of Wi-Fi, then this many updates a second. */
 export const LINE_BURST = 120;
 export const LINES_PER_SECOND = 20;
@@ -27,13 +29,14 @@ export interface LineState {
 export const emptyLine: LineState = { n: 0, previous: "", current: "" };
 
 /**
- * A locked line is a nonce, the line padded to one size, and a tag that shows any
- * change. Its writer's letter totals are locked the same way, on their own.
- * See seal.ts.
+ * A locked line is a nonce, the line and its writer's name padded to one size, and
+ * a tag that shows any change. Their letter totals are locked the same way, on
+ * their own, with the name again for the receipt. See seal.ts.
  */
 export const NONCE_BYTES = 24;
-export const PLAIN_BYTES = 1024;
-export const TOTALS_BYTES = 8;
+export const PLAIN_BYTES = 1152;
+/** Two counts, then the name after its length, at up to four bytes a character. */
+export const TOTALS_BYTES = 8 + 2 + MAX_NAME * 4;
 export const TAG_BYTES = 16;
 /** A call's secret, and a public key or fingerprint while two friends' phones agree on one. */
 export const SECRET_BYTES = 16;
@@ -128,8 +131,6 @@ export function isLineState(value: unknown): value is LineState {
   const { n, previous, current } = value as Record<string, unknown>;
   return Number.isSafeInteger(n) && (n as number) >= 0 && isLine(previous) && isLine(current);
 }
-
-export const MAX_NAME = 24;
 
 /** Names are cut off with "…" where they don't fit, so every character counts as one. */
 export const clampName = (text: string) => clamp(text, MAX_NAME, lineLength);

@@ -43,7 +43,18 @@ export const useSavedName = () => useSyncExternalStore(onName, loadName);
 
 export const loadSeat = (id: string) => read(seatKey(id));
 export const saveSeat = (id: string, key: string) => write(seatKey(id), key);
-export const clearSeat = (id: string) => write(seatKey(id), null);
+
+// What you're called in one call. It is locked with your words, so this phone keeps
+// it rather than take the server's word for it.
+const callNameKey = (id: string) => `ringtype.callName.${id}`;
+
+export const loadCallName = (id: string) => read(callNameKey(id));
+export const saveCallName = (id: string, name: string) => write(callNameKey(id), name);
+
+export function clearSeat(id: string) {
+  write(seatKey(id), null);
+  write(callNameKey(id), null);
+}
 
 // What locks the words of a call, kept until it is over.
 const keysKey = (id: string) => `ringtype.keys.${id}`;

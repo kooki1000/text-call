@@ -28,8 +28,10 @@ function useDemoLine(start: LineState) {
       erase: () => change((before) => typeLine(before, before.current.slice(0, -1))),
       enter: (text?: string) => change((before) => enterLine(text === undefined ? before : typeLine(before, text))),
       clear: () => setLine(emptyLine),
-      // A real line is restored after a dropped connection. There is none here.
+      // A real line is restored after a dropped connection, and sent again after a
+      // new name. Neither happens here.
       restore: () => {},
+      resend: () => {},
     }),
     [change],
   );

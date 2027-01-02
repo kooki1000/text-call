@@ -33,7 +33,22 @@ export const loadName = () => read("ringtype.name") ?? "";
 export const saveName = (name: string) => write("ringtype.name", name);
 export const loadSeat = (id: string) => read(seatKey(id));
 export const saveSeat = (id: string, key: string) => write(seatKey(id), key);
-export const clearSeat = (id: string) => write(seatKey(id), null);
+
+// What you're called in one call. It is locked with your words, so this phone keeps
+// it rather than take the server's word for it.
+const callNameKey = (id: string) => `ringtype.callName.${id}`;
+
+export const loadCallName = (id: string) => read(callNameKey(id));
+export const saveCallName = (id: string, name: string) => write(callNameKey(id), name);
+
+export function clearSeat(id: string) {
+  write(seatKey(id), null);
+  write(callNameKey(id), null);
+}
+
+/** The account's name, as this phone last heard it. A call to a friend starts with it. */
+export const loadAccountName = () => read("ringtype.accountName") ?? "";
+export const saveAccountName = (name: string) => write("ringtype.accountName", name);
 
 // What locks and opens the words of a call, kept until it's over for this phone.
 const keysKey = (id: string) => `ringtype.keys.${id}`;
