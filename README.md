@@ -78,7 +78,15 @@ bun run start
 
 To work on the code, run `bun run dev` and open http://localhost:5173. Before committing, `bun run check` runs the format check, the linter, the type check and the tests. `bun run fmt` formats the code with [Oxfmt](https://oxc.rs), and `bun run lint:fix` fixes what [Oxlint](https://oxc.rs) can.
 
-`bun run test:browser` builds the website and makes a whole call in two browsers, with one of them losing its connection partway. It needs a browser the first time: `bunx playwright install chromium`. GitHub runs both commands and the phone app's type check on every pull request.
+`bun run test:browser` builds the website and makes a whole call in two browsers, with one of them losing its connection partway. It also tries the [two-phone demo](#two-phones-on-one-computer). It needs a browser the first time: `bunx playwright install chromium`. GitHub runs both commands and the phone app's type check on every pull request.
+
+### Two phones on one computer
+
+```sh
+bun run demo
+```
+
+This opens nothing by itself: go to the address it prints. The page has both sides of a call, what the server sees between them and a Wi-Fi switch for each phone. See the [demo's README](demo/README.md).
 
 ### The app for iPhone and Android
 

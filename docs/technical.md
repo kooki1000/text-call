@@ -74,6 +74,7 @@ flowchart LR
 | `app/src/site/` | The main page |
 | `app/src/ui/`, `app/src/lib/`, `app/src/receipt/` | Shared pieces, helpers and the receipt picture |
 | `mobile/` | The iPhone and Android app |
+| `demo/` | [Two phones on one computer](#demo) |
 | `server/app.ts` | Serves the built files and runs Socket.IO |
 | `server/index.ts` | Starts it over HTTP, and over HTTPS if there is a certificate |
 | `server/calls.ts` | Call states, seats and limits (tested) |
@@ -97,7 +98,19 @@ The project also has commands to develop, build, start and test.
 
 - `bun run check`: format, lint, types and the tests beside the code.
 - `bun run test:browser`: a call between two [Playwright](https://playwright.dev) browsers, against the built website. The friend's browser goes through a small proxy that the test cuts and restores, so it really is offline. Both type during the gap, each must then see the other's words, and the two receipts must match. It uses only what is on the screens, so a change to the messages doesn't break it.
+- The same command tries the [demo](#demo) in a browser.
 - `bun run typecheck` in `mobile/`.
+
+## Demo
+
+`bun run demo` shows both sides of a call on one computer, with what the server sees between them. It is in `demo/`, apart from the website and the phone app, and neither has any code for it.
+
+- The two phones are the built website in frames. A relay between each and the server gives it a port of its own, so the browser keeps their seats and keys apart, and closing the relay is its Wi-Fi switch.
+- The demo runs the server in its own process to list what arrives: the start of each locked line, and buzzes.
+- The page starts with a few lines already typed. It locks them itself, with a secret the demo's program never sees.
+- The copy of the website it serves has an empty service worker, so that a phone's next call isn't answered from a cache.
+
+[demo/README.md](../demo/README.md) has more, and the [UI spec](ui.md#demo) shows it.
 
 ## Phone app
 

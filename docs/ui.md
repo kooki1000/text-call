@@ -286,6 +286,22 @@ The front page says what a text call is, for someone who has never seen one. It 
 - **Email** is shown only to you.
 - **Sign out** goes back to Home.
 
+## Demo
+
+`bun run demo` opens two phones in one call on a computer screen, for showing the app to someone. It isn't part of the website. The design is the "Demo" page of the [mockups](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA#page-demo).
+
+| Sam's Wi-Fi off, light | Sam's Wi-Fi off, dark |
+| --- | --- |
+| <img src="screenshots/demo-light.png" width="420" alt="The demo with Sam's Wi-Fi off, light"> | <img src="screenshots/demo-dark.png" width="420" alt="The demo with Sam's Wi-Fi off, dark"> |
+
+- Mia's phone is on the left and Sam's on the right, each the app's own call screen at 390px wide, scaled to fit and cut off where its keyboard would start. Typing starts on Mia's.
+- Above each is a **Wi-Fi** switch. Off is a slate grey. Using it leaves the keyboard on the phone being typed on.
+- The middle is light grey, dark grey in the dark theme, with generous space above and below: **Type on either phone**, then **What the server sees**, a sentence on what is happening, and a list of what has arrived. Only whole rows show, the newest at the bottom.
+- A row is the call time, who sent it and the start of the locked line, or "Buzz". While one phone is offline, the other's last line reads "Kept for Sam".
+- The server holds a dropped phone's place for 30 seconds. After that the call is over, and **Start over** makes a new one.
+- **Ringtype** goes to the main page and **Code** to the repository.
+- Under 1080px wide, the middle goes below the two phones.
+
 ## Motion
 
 | What | How |
