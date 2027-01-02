@@ -1,6 +1,16 @@
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from "react-native";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import {
+  Animated,
+  AppState,
+  Easing,
+  Platform,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+  type TextInputInstance,
+} from "react-native";
 import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-controller";
 import { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -82,6 +92,30 @@ export function CallScreen(props: Props) {
     if (input.current?.isFocused() && !keyboardOpen) input.current.blur();
     input.current?.focus();
   };
+
+  const typeAgain = useEffectEvent(() => {
+    // Not over your name as you change it, since leaving that field saves it.
+    if (!nameInput.current?.isFocused()) type();
+  });
+
+  // Android also does that when you come back to the app, and drops autoFocus if the call opens
+  // before the window is ready. So ask for the keyboard then too, without waiting for a tap.
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    let timer: ReturnType<typeof setTimeout>;
+    // After a moment, as the window isn't ready for it at once.
+    const soon = () => {
+      clearTimeout(timer);
+      timer = setTimeout(typeAgain, 200);
+    };
+    soon();
+    // The window getting focus: back from another app, or from a dialog over the call.
+    const listener = AppState.addEventListener("focus", soon);
+    return () => {
+      clearTimeout(timer);
+      listener.remove();
+    };
+  }, []);
 
   const saveName = () => {
     const name = cleanName(draft);
