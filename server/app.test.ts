@@ -48,9 +48,11 @@ const random = (count: number) => crypto.getRandomValues(new Uint8Array(count));
 const secret = newSecret(random);
 let lock: ReturnType<typeof createLock>;
 let sent = 0;
+/** Who takes each seat in these tests. */
+const names = ["Koki", "Sam", "Mia"];
 /** A line as a phone sends it, locked for one call and seat. */
 const locked = (seat: SeatNumber, line: LineState, totals: Tally = tally): SealedLine =>
-  lock.seal(seat, ++sent, line, totals);
+  lock.seal(seat, ++sent, names[seat]!, line, totals);
 const lockCall = (id: string) => (lock = createLock(id, secret, random));
 
 const hi: LineState = { n: 0, previous: "", current: "hi" };

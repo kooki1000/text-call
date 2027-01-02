@@ -55,9 +55,15 @@ export function useMyLine(send: (line: LineState, tally: Tally, seq: number) => 
     return () => listener.remove();
   }, [throttle]);
 
+  /** Sends the line again as it stands, for a new name to go with it. It isn't typing, so `seq` stays. */
+  const resend = useCallback(() => {
+    if (seq.current) push(latest.current);
+  }, [push]);
+
   return {
     line,
     typing,
+    resend,
     /** A key, which comes before the text it changes. */
     press: (key: string) => kept.pressed(key),
     type: (text: string) => change(typeLine(latest.current, kept.typed(text))),
@@ -97,10 +103,13 @@ export function useMyLine(send: (line: LineState, tally: Tally, seq: number) => 
 
 export type MyLine = ReturnType<typeof useMyLine>;
 
-/** Only newer lines replace one, so a server can't put an old one back while this screen is open. */
+/**
+ * An older line never replaces a newer one, so a server can't put one back while
+ * this screen is open. The same one sent again may, with a new name.
+ */
 function keep(before: ReadonlyMap<SeatNumber, SealedLine>, seat: SeatNumber, sealed: SealedLine) {
   const had = before.get(seat);
-  return had && sealed.seq <= had.seq ? before : new Map(before).set(seat, sealed);
+  return had && sealed.seq < had.seq ? before : new Map(before).set(seat, sealed);
 }
 
 /**
@@ -114,12 +123,14 @@ export function useTheirLines(lock: Lock | undefined) {
   const [typing, touch] = useBrieflyEach(TYPING_CARET_MS);
 
   const lines = useMemo(
-    () => new Map(Array.from(held, ([seat, sealed]) => [seat, lock?.open(seat, sealed)?.line])),
+    () => new Map(Array.from(held, ([seat, sealed]) => [seat, lock?.open(seat, sealed)])),
     [held, lock],
   );
 
   return {
-    lineOf: (seat: SeatNumber) => lines.get(seat) ?? emptyLine,
+    lineOf: (seat: SeatNumber) => lines.get(seat)?.line ?? emptyLine,
+    /** What they called themselves, once a line of theirs is here. */
+    nameOf: (seat: SeatNumber) => lines.get(seat)?.name,
     typing,
     unreadable,
     receive: useCallback(

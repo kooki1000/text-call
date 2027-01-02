@@ -5,7 +5,7 @@ import { createAuthClient } from "better-auth/react";
 import { useEffect } from "react";
 import { MIN_PASSWORD } from "../../../shared/account";
 import { forgetFriends, socket } from "../socket";
-import { saveName } from "../storage";
+import { saveAccountName, saveName } from "../storage";
 
 const client = createAuthClient({ plugins: [usernameClient()] });
 
@@ -104,7 +104,9 @@ export function useAccount(): { loading: boolean; account?: Account } {
   const user = data?.user;
   // Calls by link use the same name.
   useEffect(() => {
-    if (user?.name) saveName(user.name);
+    if (!user?.name) return;
+    saveName(user.name);
+    saveAccountName(user.name);
   }, [user?.name]);
   if (!user?.username) return { loading: isPending };
   return { loading: false, account: { username: user.username, name: user.name, email: user.email } };

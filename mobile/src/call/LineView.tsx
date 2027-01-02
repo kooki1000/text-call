@@ -75,6 +75,7 @@ export function LineView({ line, typing, mine, caret = true, people = 2, placeho
                 style={[
                   styles.current,
                   { lineHeight: fontSize * 1.25, letterSpacing: -0.015 * fontSize },
+                  hidePrevious && styles.alone,
                   big && styles.big,
                 ]}
               >
@@ -120,11 +121,13 @@ const styles = StyleSheet.create({
   unbounded: { position: "absolute", left: 0, right: 0, bottom: 0, height: 2000, justifyContent: "flex-end" },
   previous: { height: 23 },
   current: { marginTop: 6, includeFontPadding: false },
+  // The space above is to set it apart from the previous line.
+  alone: { marginTop: 0 },
   big: { textAlign: "center" },
 });
 
 interface Step {
-  size: 28 | 22 | 17 | 15;
+  size: 28 | 22 | 17 | 15 | 13;
   /** Without the previous line. */
   alone?: boolean;
 }
@@ -133,6 +136,7 @@ const size28: Step = { size: 28 };
 const size22: Step = { size: 22 };
 const size17: Step = { size: 17 };
 const size15: Step = { size: 15 };
+const size13: Step = { size: 13 };
 const alone = (step: Step): Step => ({ ...step, alone: true });
 
 // What to try until the words fit. A line wider than 72 letters starts a size down.
@@ -140,8 +144,8 @@ const alone = (step: Step): Step => ({ ...step, alone: true });
 // less room, so the previous line goes first and what's being typed stays readable.
 const forTwo = {
   short: [size28, size22, size17, alone(size17)],
-  long: [size22, size17, size15, alone(size15)],
+  long: [size22, size17, size15, alone(size15), alone(size13)],
 };
-const longInGroup = [size22, alone(size22), size17, alone(size17), alone(size15)];
+const longInGroup = [size22, alone(size22), size17, alone(size17), alone(size15), alone(size13)];
 const forThree = { short: [size28, alone(size28), ...longInGroup], long: longInGroup };
 const forFour = { short: longInGroup, long: longInGroup };

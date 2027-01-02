@@ -38,7 +38,7 @@ Inter in weights 400, 500 and 600, falling back to the system font.
 | 28px | 600 | Screen title, caller's name |
 | 28px, line height 1.25 | 400 | Current line in a call (22px past 72 characters, or 36 in Japanese) |
 | 17px, line height 1.35 | 400, 500, 600 | Body text, buttons, names, title of the Add people dialog |
-| 13px | 400 | Call timer, what a friend in a group is doing, characters left, column names, labels under call buttons, headings in Friends, hints under fields |
+| 13px | 400 | Call timer, what a friend in a group is doing, characters left, column names, labels under call buttons, headings in Friends, hints under fields, and a long line in a call with very little room |
 
 ## Layout
 
@@ -132,7 +132,7 @@ The front page says what a text call is, for someone who has never seen one. It 
 - **Buzz** ends your own row, a text button with a vibrating-phone icon. It is on your half so that nobody hangs up by reaching for it. Under 360px wide it drops the icon to leave room for "N left".
 - Text is left-aligned and anchored to the bottom of each half, so typed words don't shift sideways.
 - Each half shows the previous line (17px, one line) above the current one.
-- When both lines don't fit, as on a small phone with the keyboard open, the current line steps down through 22px, 17px and 15px. If it still doesn't fit, the previous line is hidden. With very little room, about 300px above the keyboard or less, a full line can still lose its first rows. They go a whole row at a time.
+- When both lines don't fit, as on a small phone with the keyboard open, the current line steps down through 22px, 17px and 15px. If it still doesn't fit, the previous line is hidden, and then the current one goes to 13px. A full line fits with 280px or more above the keyboard. With less, it can lose its first rows. They go a whole row at a time.
 
 **Behavior**
 
@@ -189,8 +189,9 @@ The front page says what a text call is, for someone who has never seen one. It 
 - "Mia joined" or "Jun left" takes the timer's place for 2.5s.
 - At the right of a friend's row: "Just joined", "Buzzed you!" or "Reconnecting…". While they reconnect, their words turn grey.
 - A friend's caret shows only while they type. Two or three of them blinking at once would be too much.
-- When the words don't fit, the previous line goes first and then the size steps down, through 28px, 22px, 17px and 15px. With four people it starts at 22px.
-- With little height left above the keyboard (under 474px with four people, 376px with three), rows lose their avatars, names go down to 13px and the padding tightens.
+- When the words don't fit, the previous line goes first and then the size steps down, through 28px, 22px, 17px, 15px and 13px. With four people it starts at 22px.
+- With little height left above the keyboard (under 500px with four people, 400px with three), rows lose their avatars, names go down to 13px and the padding tightens.
+- A full line fits with about 350px above the keyboard with three people, and 420px with four (450px in the [phone app](#phone-app)). With less, it shows its last rows.
 - **Buzz** shakes everyone else's screen. Buzzes from several friends shake it no more than once every 2.5s.
 - The red button is **Leave call**. It opens your Receipt, up to that moment, and the others go on. The call ends when one person is left.
 
@@ -356,6 +357,7 @@ The iPhone and Android app has the screens above, without the main page. It is d
 - Home has **Join with a link** under **New call**, since a phone without the website's address bar needs a way in. It opens a screen with a **Link** field and **Paste**. Pasting a call link joins straight away, and anything else reads "That isn't a call link."
 - With the keyboard open on Home, the headline shrinks and the line under it makes way for the form.
 - **Share QR code** and **Share link** are always there, since an app can open the share sheet over plain HTTP.
+- A group's rows tighten up sooner than on the website, under 525px with four people and 425px with three, counted below the status bar. Four people need about 450px there for a full line.
 - Android's Back hangs up, as the browser's does. An iPhone's swipe back is off during a call.
 - The keyboard is open from the moment a call is answered, for the caller too.
 - **Share receipt** opens the share sheet with the picture.

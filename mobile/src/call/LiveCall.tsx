@@ -40,20 +40,27 @@ export function LiveCall({ id, view, keys, link, startedAt, lines, onHangUp, onR
   const lock = useMemo(() => (secret ? lockFor(id, secret) : undefined), [id, secret]);
 
   // A line typed before the lock is here, or the seat is known, goes once they are.
-  const sealer = useRef<{ lock: Lock; seat: number }>(undefined);
+  const { myName } = view;
+  const sealer = useRef<{ lock: Lock; seat: number; name: string }>(undefined);
   useEffect(() => {
-    sealer.current = lock && mySeat !== undefined ? { lock, seat: mySeat } : undefined;
-  }, [lock, mySeat]);
+    sealer.current = lock && mySeat !== undefined ? { lock, seat: mySeat, name: myName } : undefined;
+  }, [lock, mySeat, myName]);
   const [send] = useState(() => (line: LineState, tally: Tally, seq: number) => {
     const at = sealer.current;
-    if (at) sendLine(at.lock.seal(at.seat, seq, line, tally));
+    if (at) sendLine(at.lock.seal(at.seat, seq, at.name, line, tally));
   });
 
-  const { lineOf, typing, unreadable, receive, restore: restoreTheirs } = useTheirLines(lock);
+  const { lineOf, nameOf, typing, unreadable, receive, restore: restoreTheirs } = useTheirLines(lock);
   const mine = useMyLine(send);
-  const { restore: restoreMine } = mine;
-  const { buzzers, shaking, sent, buzz } = useBuzz(others);
-  const { news, joined } = useArrivals(others);
+  const { restore: restoreMine, resend } = mine;
+  // A new name goes out with your line, so it changes beside your words on the others' phones.
+  useEffect(() => {
+    if (myName) resend();
+  }, [myName, resend]);
+  // The name locked with someone's words goes beside them, whatever the server says they're called.
+  const people = others.map((person) => ({ ...person, name: nameOf(person.seat) || person.name }));
+  const { buzzers, shaking, sent, buzz } = useBuzz(people);
+  const { news, joined } = useArrivals(people);
 
   const [explaining, setExplaining] = useState(false);
   const stopExplaining = useCallback(() => setExplaining(false), []);
@@ -79,7 +86,7 @@ export function LiveCall({ id, view, keys, link, startedAt, lines, onHangUp, onR
     restoreMine(saved?.line ?? emptyLine, saved?.tally ?? emptyTally, lines.mine?.seq ?? 0);
   }, [lines, lock, mySeat, restoreTheirs, restoreMine]);
 
-  const friends = others.map(({ seat, name, here }) => {
+  const friends = people.map(({ seat, name, here }) => {
     let status;
     if (!here) status = "Reconnecting…";
     else if (unreadable.has(seat)) status = "Can’t unlock their words";
@@ -89,7 +96,7 @@ export function LiveCall({ id, view, keys, link, startedAt, lines, onHangUp, onR
   });
 
   // Without the secret nothing can be sent. A friend's phone waits for the caller's half of it.
-  const caller = others.find((other) => other.seat === 0);
+  const caller = people.find((other) => other.seat === 0);
   let trouble;
   if (keys?.state === "answering") trouble = caller && !caller.here ? `Waiting for ${caller.name}’s phone…` : undefined;
   else if (!secret) trouble = "Can’t lock this call";
@@ -104,7 +111,7 @@ export function LiveCall({ id, view, keys, link, startedAt, lines, onHangUp, onR
       <CallScreen
         friends={friends}
         mine={mine}
-        myName={view.myName}
+        myName={myName}
         onRename={onRename}
         status={words || clock}
         onLock={secret ? () => setExplaining(true) : undefined}

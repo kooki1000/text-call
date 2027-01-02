@@ -69,8 +69,8 @@ async function startCall() {
   await post("/api/lines", {
     id: call.id,
     lines: [
-      { who: "mia", line: lock.seal(0, 1, line("hello"), tally) },
-      { who: "sam", line: lock.seal(1, 2, line("hi"), tally) },
+      { who: "mia", line: lock.seal(0, 1, "Mia", line("hello"), tally) },
+      { who: "sam", line: lock.seal(1, 2, "Sam", line("hi"), tally) },
     ],
   });
   return { call, lock };
@@ -84,7 +84,7 @@ test("each phone is given a seat that holds what was typed, still locked", async
   expect(lock.open(0, seat.lines.mine!)?.line.current).toBe("hello");
   expect(lock.open(1, seat.lines.others[0]!.line!)?.line.current).toBe("hi");
 
-  mia.emit("line", lock.seal(0, 3, line("a secret"), tally));
+  mia.emit("line", lock.seal(0, 3, "Mia", line("a secret"), tally));
   const { rows } = await until((snapshot) => snapshot.rows.length === 3);
   expect(rows.map((row) => row.name)).toEqual(["Mia", "Sam", "Mia"]);
   expect(JSON.stringify(rows)).not.toContain("a secret");

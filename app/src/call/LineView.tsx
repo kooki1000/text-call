@@ -31,11 +31,18 @@ export function LineView({ line, typing, mine, caret = true, people = 2, placeho
   const big = isBigEmoji(line.current);
 
   return (
-    <div ref={lines} {...stylex.props(styles.lines, size === "size15" && !big && styles.wholeLines)}>
+    <div
+      ref={lines}
+      {...stylex.props(
+        styles.lines,
+        !big && size === "size15" && styles.wholeLines15,
+        !big && size === "size13" && styles.wholeLines13,
+      )}
+    >
       {/* A new key replays the slide each time a line starts. */}
       <div key={line.n} {...stylex.props(line.n > 0 && styles.newLine)}>
         <div {...stylex.props(styles.previous, mine && styles.faded, alone && styles.gone)}>{line.previous}</div>
-        <div {...stylex.props(styles.current, big ? styles.big : styles[size])}>
+        <div {...stylex.props(styles.current, alone && styles.alone, big ? styles.big : styles[size])}>
           {/* A space beside a big emoji would push it off center. */}
           {big ? line.current.trim() : line.current}
           {caret && (
@@ -73,10 +80,13 @@ const styles = stylex.create({
     // A big emoji is sized from this box.
     containerType: "size",
   },
-  // At the smallest size, words that still don't fit lose whole lines from the top, never half of one.
+  // At the smallest sizes, words that still don't fit lose whole lines from the top, never half of one.
   // The spare pixels are for a box that only cuts into the space above a line.
-  wholeLines: {
+  wholeLines15: {
     maskImage: "linear-gradient(to top, black round(down, 100% + 4px, 18.75px), transparent 0)",
+  },
+  wholeLines13: {
+    maskImage: "linear-gradient(to top, black round(down, 100% + 4px, 16.25px), transparent 0)",
   },
   previous: {
     color: colorVars["--color-text-secondary"],
@@ -98,10 +108,13 @@ const styles = stylex.create({
     whiteSpace: "pre-wrap",
     overflowWrap: "anywhere",
   },
+  // The space above is to set it apart from the previous line.
+  alone: { marginTop: 0 },
   size28: { fontSize: 28 },
   size22: { fontSize: 22 },
   size17: { fontSize: 17 },
   size15: { fontSize: 15 },
+  size13: { fontSize: 13 },
   // Up to 128px: an iPhone's emoji are pictures, and go soft when stretched far.
   // It fits under the previous line, which takes 30px. Below 64px that line goes
   // instead, so the emoji still stands out on a short screen.
@@ -122,7 +135,7 @@ const styles = stylex.create({
 });
 
 interface Step {
-  size: "size28" | "size22" | "size17" | "size15";
+  size: "size28" | "size22" | "size17" | "size15" | "size13";
   /** Without the previous line. */
   alone?: boolean;
 }
@@ -131,6 +144,7 @@ const size28: Step = { size: "size28" };
 const size22: Step = { size: "size22" };
 const size17: Step = { size: "size17" };
 const size15: Step = { size: "size15" };
+const size13: Step = { size: "size13" };
 const alone = (step: Step): Step => ({ ...step, alone: true });
 
 // What to try until the words fit. A line wider than 72 letters starts a size down.
@@ -138,8 +152,8 @@ const alone = (step: Step): Step => ({ ...step, alone: true });
 // less room, so the previous line goes first and what's being typed stays readable.
 const forTwo = {
   short: [size28, size22, size17, alone(size17)],
-  long: [size22, size17, size15, alone(size15)],
+  long: [size22, size17, size15, alone(size15), alone(size13)],
 };
-const longInGroup = [size22, alone(size22), size17, alone(size17), alone(size15)];
+const longInGroup = [size22, alone(size22), size17, alone(size17), alone(size15), alone(size13)];
 const forThree = { short: [size28, alone(size28), ...longInGroup], long: longInGroup };
 const forFour = { short: longInGroup, long: longInGroup };

@@ -304,8 +304,8 @@ const shake = stylex.keyframes({
 
 // With the keyboard open on a small phone, a group drops its avatars and tightens
 // up, which leaves each person room for a second line of words.
-const tightForThree = "@container call (max-height: 375px)";
-const tightForFour = "@container call (max-height: 473px)";
+const tightForThree = "@container call (max-height: 399px)";
+const tightForFour = "@container call (max-height: 499px)";
 
 const styles = stylex.create({
   shaking: {
