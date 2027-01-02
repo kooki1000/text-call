@@ -241,7 +241,7 @@ Shown to everyone after hang-up: call length, longest pause, time typed together
 
 The web app is built: live typing, calling by link, dropped connections, the receipt, the look and sounds, and then Copy and QR sharing, Buzz, big emoji, group calls, the main page, and sign-in with a friends list.
 
-It has been tested in desktop browsers at phone sizes, not yet on real phones. Encryption in the phone app has only been tried in a web build of the app, not yet in the simulator or emulator. Sound, sharing, installing, Japanese typing, a group call on a small screen, signing in over HTTPS and holding a friend's name to remove them are the things to try there. The phone app has run in Expo Go on the iOS Simulator and an Android emulator, friends and calling a friend included. It hasn't run on a real phone.
+It has been tested in desktop browsers at phone sizes, not yet on real phones. Sound, sharing, installing, Japanese typing, a group call on a small screen, signing in over HTTPS and holding a friend's name to remove them are the things to try there. The phone app has run in Expo Go on the iOS Simulator and an Android emulator, friends, calling a friend and encryption included. It hasn't run on a real phone.
 
 ## What comes next
 
