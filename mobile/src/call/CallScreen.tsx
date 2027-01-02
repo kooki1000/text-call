@@ -96,12 +96,12 @@ export function CallScreen(props: Props) {
     input.current?.focus();
   };
 
-  const typeAgain = useEffectEvent(() => {
+  const typeAgain = useEffectEvent((mayMoveFocus: boolean) => {
     // Not over your name as you change it, since leaving that field saves it.
     if (nameInput.current?.isFocused()) return;
     // Not type(), whose blur would hide a keyboard the app can't see, such as a floating one.
     if (input.current?.isFocused()) KeyboardController.setFocusTo("current");
-    else input.current?.focus();
+    else if (mayMoveFocus) input.current?.focus();
   });
 
   // Android drops autoFocus if the call opens before its window can take a keyboard, as when your
@@ -110,12 +110,11 @@ export function CallScreen(props: Props) {
   // it back by itself.
   useEffect(() => {
     if (Platform.OS !== "android" || hadKeyboard) return;
-    // Stop after half a minute, as with a real keyboard attached none comes up.
+    // A shade left down still counts as "active", so this can't stop at a set time. With a real
+    // keyboard attached none comes up, so after half a minute leave focus wherever it has moved to.
     let tries = 60;
     const timer = setInterval(() => {
-      if (AppState.currentState !== "active") return;
-      typeAgain();
-      if (--tries === 0) clearInterval(timer);
+      if (AppState.currentState === "active") typeAgain(tries-- > 0);
     }, 500);
     return () => clearInterval(timer);
   }, [hadKeyboard]);
