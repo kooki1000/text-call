@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "types": ["bun"]
   },
-  "include": ["server", "shared", "scripts", "e2e", "app/src/**/*.test.ts"]
+  "include": ["server", "demo/*.ts", "shared", "scripts", "e2e", "app/src/**/*.test.ts"]
 }

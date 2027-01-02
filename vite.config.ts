@@ -8,19 +8,25 @@ import { config } from "./server/config";
 // A path as a glob that matches only itself.
 const literal = (path: string) => path.replace(/[()[\]{}*?!+@|]/g, "\\$&");
 
+/** StyleX has to run before React. The demo's page is built the same way. */
+export const styling = (dev: boolean) =>
+  // The package types declare only the default export.
+  // oxlint-disable-next-line import/no-named-as-default-member
+  stylex.vite({
+    dev,
+    // Astryx's class names start with "x". A shared class would lift its style above the theme.
+    classNamePrefix: "rt",
+    // Astryx's layers come first, so the app's own styles win over the library's.
+    useCSSLayers: { before: ["reset", "astryx-base", "astryx-theme"] },
+  });
+
+// Astryx colors use light-dark(). Older targets would rewrite it and break dark mode.
+export const cssTarget = ["chrome123", "edge123", "firefox120", "safari17.5"];
+
 export default defineConfig(({ command }) => ({
   root: "app",
   plugins: [
-    // StyleX has to run before React.
-    // The package types declare only the default export.
-    // oxlint-disable-next-line import/no-named-as-default-member
-    stylex.vite({
-      dev: command === "serve",
-      // Astryx's class names start with "x". A shared class would lift its style above the theme.
-      classNamePrefix: "rt",
-      // Astryx's layers come first, so the app's own styles win over the library's.
-      useCSSLayers: { before: ["reset", "astryx-base", "astryx-theme"] },
-    }),
+    styling(command === "serve"),
     // The main page is written out as HTML at build time. A call link can't be,
     // so it opens an empty shell that the browser fills in.
     tanstackStart({
@@ -35,8 +41,7 @@ export default defineConfig(({ command }) => ({
     // Absolute, or the step that writes out the pages looks a folder too high.
     outDir: resolve(import.meta.dirname, "dist"),
     emptyOutDir: true,
-    // Astryx colors use light-dark(). Older targets would rewrite it and break dark mode.
-    cssTarget: ["chrome123", "edge123", "firefox120", "safari17.5"],
+    cssTarget,
   },
   server: {
     host: true,

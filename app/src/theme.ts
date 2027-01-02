@@ -50,6 +50,13 @@ export const ringtypeTheme = defineTheme({
         lineHeight: "var(--label-leading, var(--text-label-leading))",
       },
     },
+    // A switch that is off is a grey that still shows on white, and its knob is white in both themes.
+    switch: {
+      base: {
+        ":not([data-checked])": { backgroundColor: "light-dark(#8a919d, #5c6675)" },
+      },
+    },
+    "switch-thumb": { base: { backgroundColor: "#FFFFFF" } },
     // Grey behind a friend's initial, not a color of its own. A screen can set the variables to change it.
     "avatar-fallback": {
       base: {
