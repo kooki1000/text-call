@@ -4,6 +4,7 @@ import { Keyboard, StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView, useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "../theme";
+import { useKeyboardCovers } from "./AboveKeyboard";
 import { Hero } from "./Hero";
 import { Txt, titleLine } from "./Txt";
 
@@ -18,6 +19,7 @@ export function FormScreen({ title, lede, children }: Props) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const typing = useKeyboardState((state) => state.isVisible);
+  const covered = useKeyboardCovers();
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <StatusBar style="light" />
@@ -46,7 +48,7 @@ export function FormScreen({ title, lede, children }: Props) {
         // The other mode wraps the scroll view in a view that stretches, and `fields` wouldn't reach it.
         mode="layout"
       >
-        <View style={[styles.form, { paddingBottom: typing ? 12 : Math.max(insets.bottom, 20) }]}>{children}</View>
+        <View style={[styles.form, { paddingBottom: covered ? 12 : Math.max(insets.bottom, 20) }]}>{children}</View>
       </KeyboardAwareScrollView>
     </View>
   );
