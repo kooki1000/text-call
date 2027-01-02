@@ -88,7 +88,7 @@ flowchart LR
 | `shared/line.ts`, `shared/throttle.ts` | What happens to a line as it is typed, and how often it is sent (tested) |
 | `shared/names.ts`, `shared/receiptRows.ts`, `shared/sounds.ts` | The list of names, the receipt's rows and the notes of the sounds |
 | `scripts/` | The local certificate and the service worker |
-| `e2e/` | The browser test of a whole call |
+| `e2e/` | Browser tests of a whole call and of the demo |
 
 The project also has commands to develop, build, start and test.
 
@@ -252,7 +252,7 @@ Shown to everyone after hang-up: call length, longest pause, time typed together
 
 ## Status
 
-The web app is built: live typing, calling by link, dropped connections, the receipt, the look and sounds, and then Copy and QR sharing, Buzz, big emoji, group calls, the main page, and sign-in with a friends list.
+The web app is built: live typing, calling by link, dropped connections, the receipt, the look and sounds, and then Copy and QR sharing, Buzz, big emoji, group calls, the main page, sign-in with a friends list, end-to-end encryption and the [two-phone demo](#demo).
 
 It has been tested in desktop browsers at phone sizes, not yet on real phones. Encryption in the phone app has only been tried in a web build of the app, not yet in the simulator or emulator. Sound, sharing, installing, Japanese typing, a group call on a small screen, signing in over HTTPS and holding a friend's name to remove them are the things to try there. The phone app has run in Expo Go on the iOS Simulator and an Android emulator, friends and calling a friend included. It hasn't run on a real phone.
 
@@ -265,6 +265,9 @@ It has been tested in desktop browsers at phone sizes, not yet on real phones. E
 | Friends list on the server, and calling a friend | Done |
 | Sign-in and friends on the website | Done |
 | One [React Native](https://reactnative.dev) app for iPhone and Android | Built |
+| [End-to-end encryption](#encryption) | Done |
+| [Two phones on one computer](#demo) | Done |
+| Trying the website and the app on real phones | Next |
 
 - Signing up takes an email, a username and a password, because Better Auth needs an email.
 - Friends are added by username only, not by email.

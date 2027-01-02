@@ -1,6 +1,6 @@
 # UI spec
 
-The design for the client app (working name Ringtype), drawn for a 390 × 844 phone. Home, Waiting, Incoming call and the screens for accounts and friends are screenshots of the app, and so is changing your name in a call, over the mockup's keyboard. The others come from the mockup. There is a light theme (Cobalt) and a dark one (Midnight). Only the colors differ.
+The design for the client app (working name Ringtype), drawn for a 390 × 844 phone. The receipts come from the mockup and the other screenshots from the app, with the mockup's keyboard under the ones of a call. There is a light theme (Cobalt) and a dark one (Midnight). Only the colors differ.
 
 The site starts with a main page at `/`, and the app itself is at `/call`. The caller goes through Home, Waiting, Live call and Receipt. The friend opens the link on Incoming call, then joins the Live call and gets the same Receipt. Up to four people can be in a call. Whoever opens the link once it has started can join it from the same screen. None of that needs an account. Signed in, `/call` shows your [friends](#friends) in place of Home, and you can call one without sending a link.
 
@@ -162,7 +162,6 @@ The front page says what a text call is, for someone who has never seen one. It 
 - In a call to a friend, it also shows four emoji and asks you to check that they see the same four, in person, by phone or in another app. A call by link has no emoji.
 - The design is the "Encryption" page of the [mockups](https://claude.ai/artifact/9abFKdPz76X11r6B6DrNZA).
 - Words that can't be unlocked don't show, and "Can’t unlock their words" takes the timer's place, or shows in their row in a group.
-- The other screenshots of a call were taken before the lock was added.
 
 ### Adding people
 
