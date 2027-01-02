@@ -198,7 +198,7 @@ export function CallScreen(props: Props) {
           people={people}
           line={mine.line}
           typing={mine.typing}
-          caret={focused || embedded}
+          caret={focused || !!embedded}
           placeholder={editing ? undefined : focused || embedded ? "Start typing" : "Tap to type"}
         />
         <textarea
