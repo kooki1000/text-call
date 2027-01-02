@@ -65,6 +65,9 @@ export function CallScreen(props: Props) {
   /** The name being typed, or null when it isn't being changed. */
   const [draft, setDraft] = useState<string | null>(null);
   const editing = draft !== null;
+  /** Whether the keyboard has come up since the call opened. */
+  const [cameUp, setCameUp] = useState(false);
+  if (keyboardOpen && !cameUp) setCameUp(true);
   const only = friends.length === 1 ? friends[0] : undefined;
   const people = friends.length + 1;
   const left = Math.max(0, MAX_LINE - lineWidth(mine.line.current));
@@ -98,24 +101,21 @@ export function CallScreen(props: Props) {
     if (!nameInput.current?.isFocused()) type();
   });
 
-  // Android also does that when you come back to the app, and drops autoFocus if the call opens
-  // before the window is ready. So ask for the keyboard then too, without waiting for a tap.
+  // Android drops autoFocus if the call opens before its window can take a keyboard, as when your
+  // friend answers while the phone is locked or the notification shade is down. Expo Go doesn't say
+  // when the window is ready, so keep asking until the keyboard has come up once. After that Android
+  // brings it back by itself.
   useEffect(() => {
-    if (Platform.OS !== "android") return;
-    let timer: ReturnType<typeof setTimeout>;
-    // After a moment, as the window isn't ready for it at once.
-    const soon = () => {
-      clearTimeout(timer);
-      timer = setTimeout(typeAgain, 200);
-    };
-    soon();
-    // The window getting focus: back from another app, or from a dialog over the call.
-    const listener = AppState.addEventListener("focus", soon);
-    return () => {
-      clearTimeout(timer);
-      listener.remove();
-    };
-  }, []);
+    if (Platform.OS !== "android" || cameUp) return;
+    // Stop after half a minute, as with a real keyboard attached none comes up.
+    let tries = 60;
+    const timer = setInterval(() => {
+      if (AppState.currentState !== "active") return;
+      typeAgain();
+      if (--tries === 0) clearInterval(timer);
+    }, 500);
+    return () => clearInterval(timer);
+  }, [cameUp]);
 
   const saveName = () => {
     const name = cleanName(draft);
