@@ -76,7 +76,7 @@ export function CallScreen(props: Props) {
 
   // With the keyboard open on a small phone, a group drops its avatars and tightens
   // up, which leaves each person room for a second line of words.
-  const tight = height > 0 && ((people === 3 && height < 376) || (people > 3 && height < 474));
+  const tight = height > 0 && ((people === 3 && height < 400) || (people > 3 && height < 500));
 
   const top = Math.max(insets.top, 12);
   // The keyboard covers the home indicator, so its inset isn't needed then.
